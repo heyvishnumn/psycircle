@@ -612,3 +612,11 @@ do $$ begin
   create policy "avatar update own" on storage.objects for update to authenticated
     using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 exception when duplicate_object then null; end $$;
+
+-- ---------- API access ----------
+-- Newer Supabase projects may not expose new tables automatically, so grant explicitly.
+-- Row level security above still decides which rows each member can see or change.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant execute on all functions in schema public to authenticated;
+revoke execute on function _pol(text, text, text) from authenticated, public;
