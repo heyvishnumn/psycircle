@@ -552,15 +552,11 @@ select _pol('notifications','read own','for select to authenticated using (user_
 select _pol('notifications','update own','for update to authenticated using (user_id = auth.uid())');
 select _pol('notifications','delete own','for delete to authenticated using (user_id = auth.uid())');
 
-select _pol('rooms','read','for select to authenticated using (not is_private or host = auth.uid() or exists (select 1 from room_invites i where i.room_id = id and i.user_id = auth.uid()) or exists (select 1 from room_participants p where p.room_id = id and p.user_id = auth.uid()))');
 select _pol('rooms','create','for insert to authenticated with check (host = auth.uid() and is_active())');
 select _pol('rooms','host update','for update to authenticated using (host = auth.uid() or is_admin())');
 select _pol('room_participants','read','for select to authenticated using (true)');
 select _pol('room_participants','join self','for insert to authenticated with check (user_id = auth.uid() and is_active() and room_role_allowed(room_id, role))');
 select _pol('room_participants','update','for update to authenticated using (user_id = auth.uid() or is_room_mod(room_participants.room_id))');
-select _pol('room_participants','leave','for delete to authenticated using (user_id = auth.uid() or exists (select 1 from rooms r where r.id = room_id and r.host = auth.uid()))');
-select _pol('room_invites','read','for select to authenticated using (user_id = auth.uid() or exists (select 1 from rooms r where r.id = room_id and r.host = auth.uid()))');
-select _pol('room_invites','host invites','for insert to authenticated with check (exists (select 1 from rooms r where r.id = room_id and r.host = auth.uid()))');
 
 select _pol('invites','read','for select to authenticated using (true)');
 select _pol('invites','create own','for insert to authenticated with check (inviter = auth.uid())');
@@ -612,6 +608,28 @@ do $$ begin
   create policy "avatar update own" on storage.objects for update to authenticated
     using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 exception when duplicate_object then null; end $$;
+
+-- ---------- Room visibility (helpers avoid policy loops) ----------
+create or replace function is_room_host(rid uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from rooms where id = rid and host = auth.uid());
+$$;
+create or replace function can_see_room(rid uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from rooms r where r.id = rid and (not r.is_private or r.host = auth.uid()))
+      or exists (select 1 from room_invites where room_id = rid and user_id = auth.uid())
+      or exists (select 1 from room_participants where room_id = rid and user_id = auth.uid());
+$$;
+grant execute on function is_room_host(uuid), can_see_room(uuid) to authenticated;
+
+drop policy if exists "read" on rooms;
+create policy "read" on rooms for select to authenticated using (not is_private or host = auth.uid() or can_see_room(id));
+drop policy if exists "read" on room_invites;
+create policy "read" on room_invites for select to authenticated using (user_id = auth.uid() or is_room_host(room_id));
+drop policy if exists "host invites" on room_invites;
+create policy "host invites" on room_invites for insert to authenticated with check (is_room_host(room_id));
+drop policy if exists "leave" on room_participants;
+create policy "leave" on room_participants for delete to authenticated using (user_id = auth.uid() or is_room_host(room_id));
 
 -- ---------- API access ----------
 -- Newer Supabase projects may not expose new tables automatically, so grant explicitly.

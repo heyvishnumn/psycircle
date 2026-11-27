@@ -15,6 +15,8 @@ export default function Rooms() {
   const [title, setTitle] = useState("");
   const [priv, setPriv] = useState(false);
   const [show, setShow] = useState(false);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     const load = () => sb().from("rooms").select("id,title,is_private,created_at,host:profiles!rooms_host_fkey(*),room_participants(user_id)").eq("live", true).order("created_at", { ascending: false })
@@ -30,16 +32,20 @@ export default function Rooms() {
       <p className="muted">Live audio conversations. Rooms aren&apos;t recorded. Public rooms: anyone can listen and raise a hand to speak. Private rooms: only people you invite can join, and everyone can speak.</p>
       {show && (
         <form className="card space-y-3" onSubmit={async (e) => {
-          e.preventDefault();
+          e.preventDefault(); setErr(""); setBusy(true);
           const { data, error } = await sb().from("rooms").insert({ host: me!.id, title, is_private: priv }).select("id").single();
-          if (!error) { await sb().from("room_participants").insert({ room_id: data.id, user_id: me!.id, role: "host" }); router.push(`/rooms/${data.id}`); }
+          if (error) { setBusy(false); setErr("Couldn't start the room: " + error.message); return; }
+          const p = await sb().from("room_participants").insert({ room_id: data.id, user_id: me!.id, role: "host" });
+          if (p.error) { setBusy(false); setErr("Room created but couldn't join it: " + p.error.message); return; }
+          router.push(`/rooms/${data.id}`);
         }}>
           <input className="input" required placeholder="What's the room about?" value={title} onChange={(e) => setTitle(e.target.value)} />
           <div className="flex gap-2">
             <button type="button" onClick={() => setPriv(false)} className={`flex-1 rounded-xl border p-3 text-left text-sm ${!priv ? "border-ink bg-ink text-cream" : "border-mist"}`}><b>Public</b><br />Anyone can join and listen</button>
             <button type="button" onClick={() => setPriv(true)} className={`flex-1 rounded-xl border p-3 text-left text-sm ${priv ? "border-ink bg-ink text-cream" : "border-mist"}`}><b>Private</b><br />Invite only, all can speak</button>
           </div>
-          <button className="btn-primary w-full">Go live</button>
+          <button className="btn-primary w-full" disabled={busy}>{busy ? "Starting…" : "Go live"}</button>
+          {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>}
         </form>
       )}
       {rooms.length === 0 && <div className="card muted">No live rooms right now.</div>}

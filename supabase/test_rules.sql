@@ -88,3 +88,10 @@ select role, hand_raised from room_participants where user_id = '00000000-0000-0
 
 \echo == data export has profile
 select (export_my_data()->'profile'->>'username') as exported;
+
+\echo == rooms readable without policy loop; private room hidden from non-invitees
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+insert into rooms (host, title, is_private) values (auth.uid(), 'Private circle', true) returning title;
+select count(*) as a_sees from rooms;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select count(*) as c_sees_public_only from rooms;
