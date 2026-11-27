@@ -1,7 +1,7 @@
 "use client";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Room as LkRoom, RoomEvent, Track } from "livekit-client";
+import { DisconnectReason, Room as LkRoom, RoomEvent, Track } from "livekit-client";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
@@ -60,9 +60,11 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
       r.on(RoomEvent.ActiveSpeakersChanged, (sp) => setSpeaking(sp.map((x) => x.identity)));
       r.on(RoomEvent.Reconnecting, () => setStatus("Connection dropped, reconnecting…"));
       r.on(RoomEvent.Reconnected, () => setStatus(""));
-      r.on(RoomEvent.Disconnected, () => {
+      r.on(RoomEvent.Disconnected, (reason?: DisconnectReason) => {
         if (lk.current !== r || leaving.current || !roomRef.current?.live) return;
-        setStatus("Reconnecting…");
+        const why = reason !== undefined ? DisconnectReason[reason] : "UNKNOWN";
+        if (why === "DUPLICATE_IDENTITY") { setStatus("You joined this room on another device or tab, so this one was disconnected."); return; }
+        setStatus(`Reconnecting… (${why})`);
         setTimeout(() => { if (!leaving.current && document.visibilityState === "visible") connect(); }, 2000);
       });
       await r.connect(j.url, j.token);
