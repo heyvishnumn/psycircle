@@ -1,5 +1,10 @@
 import Link from "next/link";
-export default function Landing() {
+import { redirect } from "next/navigation";
+
+export default async function Landing({ searchParams }: { searchParams: Promise<{ code?: string }> }) {
+  // Email confirmation links land here with ?code=...; finish sign-in on the callback page.
+  const { code } = await searchParams;
+  if (code) redirect(`/auth/callback?code=${encodeURIComponent(code)}`);
   return (
     <div className="min-h-screen bg-ink text-cream">
       <div className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center px-6 py-16">
