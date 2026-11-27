@@ -34,39 +34,79 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
     setParts((data || []) as Part[]);
   }, [id]);
 
+  // Keep the latest values in refs so the join/leave effect below runs only once per room.
+  const sessionRef = useRef(session); sessionRef.current = session;
+  const roomRef = useRef<RoomRow | null>(null); roomRef.current = room;
+  const leaving = useRef(false);
+  const connecting = useRef(false);
+
+  const ensureJoined = useCallback(async (r: RoomRow) => {
+    await sb().from("room_participants").upsert(
+      { room_id: id, user_id: me!.id, role: r.host === me!.id ? "host" : r.is_private ? "speaker" : "listener" },
+      { onConflict: "room_id,user_id", ignoreDuplicates: true });
+  }, [id, me]);
+
   const connect = useCallback(async () => {
-    lk.current?.disconnect();
-    const res = await fetch("/api/livekit-token", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${session!.access_token}` }, body: JSON.stringify({ roomId: id }) });
-    const j = await res.json();
-    if (!res.ok) { setStatus(j.error); return; }
-    const r = new LkRoom({ adaptiveStream: true });
-    r.on(RoomEvent.TrackSubscribed, (track) => { if (track.kind === Track.Kind.Audio) audioBox.current?.appendChild(track.attach()); });
-    r.on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((el) => el.remove()));
-    r.on(RoomEvent.ActiveSpeakersChanged, (sp) => setSpeaking(sp.map((s) => s.identity)));
-    r.on(RoomEvent.Disconnected, () => setStatus("Disconnected"));
-    await r.connect(j.url, j.token);
-    await r.startAudio();
-    lk.current = r; setCanSpeak(j.canSpeak); setMicOn(false); setStatus("");
-  }, [id, session]);
+    if (connecting.current) return;
+    connecting.current = true;
+    try {
+      const old = lk.current; lk.current = null; old?.disconnect();
+      const res = await fetch("/api/livekit-token", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${sessionRef.current!.access_token}` }, body: JSON.stringify({ roomId: id }) });
+      const j = await res.json();
+      if (!res.ok) { setStatus(j.error); return; }
+      const r = new LkRoom({ adaptiveStream: true });
+      r.on(RoomEvent.TrackSubscribed, (track) => { if (track.kind === Track.Kind.Audio) audioBox.current?.appendChild(track.attach()); });
+      r.on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((el) => el.remove()));
+      r.on(RoomEvent.ActiveSpeakersChanged, (sp) => setSpeaking(sp.map((x) => x.identity)));
+      r.on(RoomEvent.Reconnecting, () => setStatus("Connection dropped, reconnecting…"));
+      r.on(RoomEvent.Reconnected, () => setStatus(""));
+      r.on(RoomEvent.Disconnected, () => {
+        if (lk.current !== r || leaving.current || !roomRef.current?.live) return;
+        setStatus("Reconnecting…");
+        setTimeout(() => { if (!leaving.current && document.visibilityState === "visible") connect(); }, 2000);
+      });
+      await r.connect(j.url, j.token);
+      lk.current = r; setCanSpeak(j.canSpeak); setMicOn(false); setStatus("");
+      r.startAudio().catch(() => setStatus("Tap anywhere to turn on sound"));
+    } catch {
+      setStatus("Couldn't connect to the voice server. Retrying…");
+      setTimeout(() => { if (!leaving.current) connect(); }, 3000);
+    } finally { connecting.current = false; }
+  }, [id]);
 
   useEffect(() => {
+    leaving.current = false;
     (async () => {
       const { data } = await sb().from("rooms").select("*").eq("id", id).single();
       if (!data) { setStatus("This room is private or doesn't exist."); return; }
-      setRoom(data);
+      setRoom(data); roomRef.current = data;
       if (!data.live) { setStatus("This room has ended."); return; }
-      await sb().from("room_participants").upsert({ room_id: id, user_id: me!.id, role: data.host === me!.id ? "host" : data.is_private ? "speaker" : "listener" }, { onConflict: "room_id,user_id", ignoreDuplicates: true });
+      await ensureJoined(data);
       await loadParts();
       connect();
     })();
     const ch = sb().channel("room-" + id)
       .on("postgres_changes", { event: "*", schema: "public", table: "room_participants", filter: `room_id=eq.${id}` }, loadParts)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "rooms", filter: `id=eq.${id}` }, (p: { new: RoomRow }) => { setRoom(p.new); if (!p.new.live) { lk.current?.disconnect(); setStatus("The host ended this room."); } })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "rooms", filter: `id=eq.${id}` }, (p: { new: RoomRow }) => { setRoom(p.new); if (!p.new.live) { leaving.current = true; lk.current?.disconnect(); setStatus("The host ended this room."); } })
       .subscribe();
-    const leave = () => { sb().from("room_participants").delete().match({ room_id: id, user_id: me!.id }); };
-    window.addEventListener("pagehide", leave);
-    return () => { sb().removeChannel(ch); lk.current?.disconnect(); window.removeEventListener("pagehide", leave); leave(); };
-  }, [id, me, loadParts, connect]);
+    // Phones pause pages in the background: when the person comes back, rejoin and reconnect if needed.
+    const onVisible = async () => {
+      if (document.visibilityState !== "visible" || leaving.current || !roomRef.current?.live) return;
+      await ensureJoined(roomRef.current); loadParts();
+      if (!lk.current || lk.current.state === "disconnected") connect();
+      else lk.current.startAudio().catch(() => {});
+    };
+    const unlockAudio = () => lk.current?.startAudio().then(() => setStatus((s) => (s.startsWith("Tap anywhere") ? "" : s))).catch(() => {});
+    document.addEventListener("visibilitychange", onVisible);
+    document.addEventListener("click", unlockAudio);
+    return () => {
+      leaving.current = true;
+      sb().removeChannel(ch); lk.current?.disconnect();
+      document.removeEventListener("visibilitychange", onVisible);
+      document.removeEventListener("click", unlockAudio);
+      sb().from("room_participants").delete().match({ room_id: id, user_id: me!.id });
+    };
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // When promoted to speaker, reconnect with microphone rights.
   const prevRole = useRef<string | undefined>(undefined);
@@ -90,8 +130,8 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
   const stage = parts.filter((p) => room?.is_private || ["host", "moderator", "speaker"].includes(p.role));
   const audience = parts.filter((p) => !stage.includes(p));
 
-  const Person = ({ p }: { p: Part }) => (
-    <div className="flex flex-col items-center gap-1 text-center">
+  const person = (p: Part) => (
+    <div key={p.user_id} className="flex flex-col items-center gap-1 text-center">
       <div className={`rounded-full p-0.5 ${speaking.includes(p.user_id) ? "ring-4 ring-coral" : ""}`}><Avatar p={p.profiles} size={56} /></div>
       <div className="max-w-20 truncate text-xs font-semibold">{p.hand_raised && "✋ "}{p.profiles.full_name.split(" ")[0]}</div>
       <div className="text-[10px] text-ink/50">{p.role !== "listener" && p.role !== "speaker" ? p.role : ""}</div>
@@ -129,9 +169,9 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
       {actErr && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{actErr}</p>}
       <div className="card">
         <div className="label">On stage</div>
-        <div className="grid grid-cols-4 gap-4 sm:grid-cols-6">{stage.map((p) => <Person key={p.user_id} p={p} />)}</div>
+        <div className="grid grid-cols-4 gap-4 sm:grid-cols-6">{stage.map(person)}</div>
         {audience.length > 0 && (<><div className="label mt-5">Listening ({audience.length})</div>
-          <div className="grid grid-cols-4 gap-4 sm:grid-cols-6">{audience.map((p) => <Person key={p.user_id} p={p} />)}</div></>)}
+          <div className="grid grid-cols-4 gap-4 sm:grid-cols-6">{audience.map(person)}</div></>)}
       </div>
       {room?.live && (
         <div className="flex flex-wrap gap-2">
