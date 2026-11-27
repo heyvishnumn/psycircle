@@ -41,6 +41,7 @@ Refresh the site and an **Admin** tab appears.
 3. On the **Products** tab, add **Sign In with LinkedIn using OpenID Connect**.
 4. On the **Auth** tab, add the redirect URL shown in Supabase under **Authentication → Providers → LinkedIn (OIDC)**.
 5. Paste the LinkedIn Client ID and Secret into that Supabase LinkedIn provider and turn it on.
+6. In Vercel add `NEXT_PUBLIC_LINKEDIN_ENABLED` = `true` and redeploy, so the LinkedIn button appears.
 
 ## Installing on a phone
 - **Android (Chrome):** open the link, tap ⋮ → **Install app** / **Add to Home screen**.

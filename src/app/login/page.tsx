@@ -14,8 +14,8 @@ function LoginForm() {
   const [busy, setBusy] = useState(false);
   return (
     <AuthCard title="Welcome back" sub="Sign in to your PsyCircle account.">
-      <LinkedInButton />
-      <Divider />
+      {process.env.NEXT_PUBLIC_LINKEDIN_ENABLED === "true" && <><LinkedInButton />
+      <Divider /></>}
       <form
         className="space-y-3"
         onSubmit={async (e) => {

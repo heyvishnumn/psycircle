@@ -11,8 +11,8 @@ export default function Signup() {
   }, []);
   return (
     <AuthCard title="Join PsyCircle" sub="Free for psychologists, psychology professionals, researchers and students.">
-      <LinkedInButton label="Sign up with LinkedIn" />
-      <Divider />
+      {process.env.NEXT_PUBLIC_LINKEDIN_ENABLED === "true" && <><LinkedInButton label="Sign up with LinkedIn" />
+      <Divider /></>}
       <OtpFlow mode="signup" />
       <p className="mt-4 text-center text-sm">Already a member? <Link href="/login" className="font-semibold underline">Sign in</Link></p>
     </AuthCard>
