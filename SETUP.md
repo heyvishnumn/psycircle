@@ -7,15 +7,16 @@ All services below are free at pilot size. Do them in this order. Claude can do 
 2. Name: `psycircle`. Region: **South Asia (Mumbai)**. Choose a strong database password and save it somewhere safe.
 3. When it's ready, open **SQL Editor → New query**, paste the whole of `supabase/schema.sql`, and click **Run**.
 4. **Authentication → Sign In / Providers → Email**: keep Email on, turn **Confirm email** on.
-5. **Authentication → Emails → Templates → Magic Link**: replace the body with:
+5. After SMTP is set up (step 2), edit BOTH **Authentication → Emails → Templates → Confirm signup** and **Magic Link** so the body shows the code, e.g.:
    `<h2>Your PsyCircle code</h2><p>Enter this code to continue: <b>{{ .Token }}</b></p><p>It expires in 1 hour.</p>`
 6. **Project Settings → API**: copy the **Project URL** and the **anon public key**. These go into Vercel (step 3).
 
 ## 2. Resend (sends the email codes) — about 10 minutes
 Supabase's built-in email only sends a few emails an hour, which isn't enough for testers.
 1. Sign up at https://resend.com. Create an API key.
-2. In Supabase: **Project Settings → Authentication → SMTP Settings → Enable custom SMTP**.
+2. In Supabase: **Authentication → Emails → SMTP Settings → Enable custom SMTP**.
    Host `smtp.resend.com`, port `465`, user `resend`, password = your Resend API key, sender `PsyCircle <onboarding@resend.dev>`.
+   **Pilot setup actually used:** Gmail. Host `smtp.gmail.com`, port `465`, username and sender = `psycircle.team@gmail.com`, password = a Google app password created in that account (myaccount.google.com/apppasswords, needs 2-Step Verification), with spaces removed.
    (Until you own a domain, Resend's test sender only delivers to your own email. Buying a domain later removes this limit. See the note at the end.)
 
 ## 3. Vercel (the website) — about 5 minutes
