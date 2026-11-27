@@ -10,7 +10,7 @@ export async function POST(req: NextRequest) {
   if (!process.env.LIVEKIT_API_KEY || !process.env.LIVEKIT_API_SECRET || !process.env.NEXT_PUBLIC_LIVEKIT_URL)
     return NextResponse.json({ error: "Voice rooms aren't switched on yet (LiveKit keys missing)." }, { status: 503 });
 
-  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!, {
     global: { headers: { Authorization: `Bearer ${jwt}` } },
   });
   const { data: u } = await db.auth.getUser(jwt);

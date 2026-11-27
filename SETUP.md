@@ -21,7 +21,7 @@ Supabase's built-in email only sends a few emails an hour, which isn't enough fo
 ## 3. Vercel (the website) — about 5 minutes
 1. Sign up at https://vercel.com with your GitHub account.
 2. **Add New → Project → Import** the `psycircle` repository.
-3. Under **Environment Variables**, add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` from step 1.6.
+3. Under **Environment Variables**, add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from step 1.6 (Supabase "Connect" button → .env.local).
 4. Click **Deploy**. You'll get a link like `https://psycircle.vercel.app`.
 5. Back in Supabase: **Authentication → URL Configuration**. Set **Site URL** to your Vercel link and add `https://YOUR-LINK/auth/callback` under Redirect URLs.
 
