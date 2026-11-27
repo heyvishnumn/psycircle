@@ -75,7 +75,18 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
     prevRole.current = mine?.role;
   }, [mine?.role, room?.live, connect]);
 
-  const setRole = (uid: string, role: string) => sb().from("room_participants").update({ role, hand_raised: false }).match({ room_id: id, user_id: uid });
+  const [actErr, setActErr] = useState("");
+  const setRole = async (uid: string, role: string) => {
+    const { error } = await sb().from("room_participants").update({ role, hand_raised: false }).match({ room_id: id, user_id: uid });
+    setActErr(error ? error.message : ""); loadParts();
+  };
+  const toggleHand = async () => {
+    const { error } = await sb().from("room_participants").update({ hand_raised: !mine?.hand_raised }).match({ room_id: id, user_id: me!.id });
+    setActErr(error ? error.message : ""); loadParts();
+  };
+  // Fallback refresh every 4s in case live updates are slow or blocked.
+  useEffect(() => { const t = setInterval(loadParts, 4000); return () => clearInterval(t); }, [loadParts]);
+  const hands = parts.filter((p) => p.hand_raised && p.role === "listener");
   const stage = parts.filter((p) => room?.is_private || ["host", "moderator", "speaker"].includes(p.role));
   const audience = parts.filter((p) => !stage.includes(p));
 
@@ -103,6 +114,19 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
         <h1 className="mt-1 font-serif text-2xl font-semibold">{room?.title}</h1>
         {status && <p className="mt-2 text-sm text-coral">{status}</p>}
       </div>
+      {isMod && hands.length > 0 && (
+        <div className="card space-y-2 border-coral">
+          <div className="label">✋ Hands raised</div>
+          {hands.map((h) => (
+            <div key={h.user_id} className="flex items-center gap-3">
+              <Avatar p={h.profiles} size={30} /><span className="flex-1 text-sm font-semibold">{displayName(h.profiles)}</span>
+              <button className="btn-primary" onClick={() => setRole(h.user_id, "speaker")}>Let them speak</button>
+              <button className="btn-ghost" onClick={async () => { await sb().from("room_participants").update({ hand_raised: false }).match({ room_id: id, user_id: h.user_id }); loadParts(); }}>Dismiss</button>
+            </div>
+          ))}
+        </div>
+      )}
+      {actErr && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{actErr}</p>}
       <div className="card">
         <div className="label">On stage</div>
         <div className="grid grid-cols-4 gap-4 sm:grid-cols-6">{stage.map((p) => <Person key={p.user_id} p={p} />)}</div>
@@ -114,7 +138,7 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
           {canSpeak ? (
             <button className={micOn ? "btn-coral" : "btn-primary"} onClick={async () => { await lk.current?.localParticipant.setMicrophoneEnabled(!micOn); setMicOn(!micOn); }}>{micOn ? "Mute" : "Unmute mic"}</button>
           ) : (
-            <button className="btn-primary" onClick={() => sb().from("room_participants").update({ hand_raised: !mine?.hand_raised }).match({ room_id: id, user_id: me!.id })}>{mine?.hand_raised ? "Lower hand" : "✋ Raise hand"}</button>
+            <button className="btn-primary" onClick={toggleHand}>{mine?.hand_raised ? "Lower hand" : "✋ Raise hand"}</button>
           )}
           {mine?.role === "host" && room.is_private && <button className="btn-ghost" onClick={async () => { setInviting(!inviting); setFriends((await myConnections(me!.id)).filter((c) => c.status === "accepted").map((c) => other(c, me!.id))); }}>Invite</button>}
           {room.is_private && <button className="btn-ghost" onClick={() => navigator.clipboard.writeText(`${location.origin}/rooms/join/${room.invite_code}`).then(() => alert("Room link copied. Paste it into a chat."))}>Copy room link</button>}
