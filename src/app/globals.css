@@ -2,20 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+body { background: #F4F1EC; color: #0F2A2E; }
+@layer components {
+  .card { @apply bg-white rounded-2xl border border-mist p-4; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition disabled:opacity-50; }
+  .btn-primary { @apply btn bg-ink text-cream hover:bg-[#1b3f44]; }
+  .btn-coral { @apply btn bg-coral text-ink hover:brightness-95; }
+  .btn-ghost { @apply btn border border-mist bg-white hover:bg-cream; }
+  .input { @apply w-full rounded-xl border border-mist bg-white px-3 py-2 text-sm outline-none focus:border-ink; }
+  .label { @apply block text-xs font-semibold uppercase tracking-wide text-ink/60 mb-1; }
+  .h1 { @apply font-serif text-2xl font-semibold; }
+  .muted { @apply text-sm text-ink/60; }
 }

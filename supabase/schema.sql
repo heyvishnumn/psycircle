@@ -1,0 +1,614 @@
+-- PsyCircle MVP database schema (Supabase / Postgres)
+-- Run this once in Supabase: SQL Editor -> New query -> paste -> Run.
+
+create extension if not exists "pgcrypto";
+
+-- ---------- Types ----------
+do $$ begin
+  create type member_role as enum ('registered', 'unregistered', 'researcher', 'student');
+exception when duplicate_object then null; end $$;
+do $$ begin
+  create type account_status as enum ('active', 'on_hold', 'suspended');
+exception when duplicate_object then null; end $$;
+
+-- ---------- Profiles ----------
+create table if not exists profiles (
+  id uuid primary key references auth.users on delete cascade,
+  username text unique not null,
+  username_changed_at timestamptz,
+  salutation text,
+  full_name text not null default '',
+  headline text,
+  bio text,
+  role member_role not null default 'student',
+  organisation text,
+  hide_organisation boolean not null default false,
+  country text default 'India',
+  city text,
+  avatar_url text,
+  experience_years int default 0,
+  experience_months int default 0,
+  licence_number text,
+  licence_body text,            -- e.g. RCI; null + not_registered = true means "Not registered with any body"
+  not_registered boolean not null default false,
+  specialisations text[] default '{}',
+  languages text[] default '{}',
+  accepts_referrals boolean not null default true,
+  linkedin_id text unique,
+  signup_method text default 'email',
+  consent_at timestamptz,
+  consent_marketing boolean not null default false,
+  email_notifications boolean not null default true,
+  is_admin boolean not null default false,
+  status account_status not null default 'active',
+  hold_reason text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists work_history (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references profiles on delete cascade,
+  title text not null,
+  organisation text,
+  start_date date,
+  end_date date,
+  created_at timestamptz not null default now()
+);
+
+-- ---------- Connections & blocks ----------
+create table if not exists connections (
+  id uuid primary key default gen_random_uuid(),
+  requester uuid not null references profiles on delete cascade,
+  addressee uuid not null references profiles on delete cascade,
+  status text not null default 'pending' check (status in ('pending','accepted','declined')),
+  note text,
+  created_at timestamptz not null default now(),
+  responded_at timestamptz,
+  unique (requester, addressee),
+  check (requester <> addressee)
+);
+
+create table if not exists blocks (
+  blocker uuid not null references profiles on delete cascade,
+  blocked uuid not null references profiles on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (blocker, blocked)
+);
+
+create or replace function are_connected(a uuid, b uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from connections
+    where status = 'accepted'
+      and ((requester = a and addressee = b) or (requester = b and addressee = a))
+  ) and not exists (
+    select 1 from blocks where (blocker = a and blocked = b) or (blocker = b and blocked = a)
+  );
+$$;
+
+create or replace function is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select is_admin from profiles where id = auth.uid()), false);
+$$;
+
+create or replace function is_active() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select status = 'active' from profiles where id = auth.uid()), false);
+$$;
+
+-- ---------- Messaging (1:1 and groups) ----------
+create table if not exists conversations (
+  id uuid primary key default gen_random_uuid(),
+  is_group boolean not null default false,
+  title text,
+  created_by uuid references profiles on delete set null,
+  created_at timestamptz not null default now(),
+  last_message_at timestamptz not null default now()
+);
+
+create table if not exists conversation_members (
+  conversation_id uuid not null references conversations on delete cascade,
+  user_id uuid not null references profiles on delete cascade,
+  is_admin boolean not null default false,
+  last_read_at timestamptz not null default now(),
+  primary key (conversation_id, user_id)
+);
+
+create table if not exists messages (
+  id uuid primary key default gen_random_uuid(),
+  conversation_id uuid not null references conversations on delete cascade,
+  sender uuid not null references profiles on delete cascade,
+  body text not null check (length(body) between 1 and 4000),
+  created_at timestamptz not null default now()
+);
+create index if not exists messages_conv_idx on messages (conversation_id, created_at);
+
+create or replace function is_member(conv uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from conversation_members where conversation_id = conv and user_id = auth.uid());
+$$;
+
+-- Members can post in groups they belong to; 1:1 chats need a current connection and no block.
+create or replace function can_send(conv uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select is_member(conv) and (
+    (select is_group from conversations where id = conv)
+    or exists (select 1 from conversation_members m where m.conversation_id = conv and m.user_id <> auth.uid() and are_connected(auth.uid(), m.user_id))
+  );
+$$;
+
+-- Start (or reuse) a 1:1 chat. Only allowed between connections.
+create or replace function start_direct_chat(other uuid) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare conv uuid;
+begin
+  if not are_connected(auth.uid(), other) then
+    raise exception 'You can only message your connections';
+  end if;
+  select c.id into conv from conversations c
+    join conversation_members m1 on m1.conversation_id = c.id and m1.user_id = auth.uid()
+    join conversation_members m2 on m2.conversation_id = c.id and m2.user_id = other
+    where not c.is_group limit 1;
+  if conv is null then
+    insert into conversations (is_group, created_by) values (false, auth.uid()) returning id into conv;
+    insert into conversation_members (conversation_id, user_id) values (conv, auth.uid()), (conv, other);
+  end if;
+  return conv;
+end $$;
+
+-- Create a group (3-50 people, all must be your connections).
+create or replace function create_group_chat(group_title text, members uuid[]) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare conv uuid; m uuid;
+begin
+  if array_length(members, 1) is null or array_length(members, 1) < 2 or array_length(members, 1) > 49 then
+    raise exception 'A group needs 3 to 50 people including you';
+  end if;
+  foreach m in array members loop
+    if not are_connected(auth.uid(), m) then raise exception 'Everyone in a group must be your connection'; end if;
+  end loop;
+  insert into conversations (is_group, title, created_by) values (true, group_title, auth.uid()) returning id into conv;
+  insert into conversation_members (conversation_id, user_id, is_admin) values (conv, auth.uid(), true);
+  insert into conversation_members (conversation_id, user_id) select conv, unnest(members);
+  return conv;
+end $$;
+
+create or replace function touch_conversation() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  update conversations set last_message_at = new.created_at where id = new.conversation_id;
+  return new;
+end $$;
+drop trigger if exists messages_touch on messages;
+create trigger messages_touch after insert on messages for each row execute function touch_conversation();
+
+-- ---------- Feed ----------
+create table if not exists topics (
+  slug text primary key,
+  name text not null
+);
+insert into topics (slug, name) values
+  ('clinical','Clinical practice'), ('research','Research'), ('ethics','Ethics'),
+  ('child','Child & adolescent'), ('neuro','Neuropsychology'), ('org','Organisational'),
+  ('students','Students & training'), ('events','Events & workshops'), ('jobs','Jobs'), ('general','General')
+on conflict do nothing;
+
+create table if not exists posts (
+  id uuid primary key default gen_random_uuid(),
+  author uuid not null references profiles on delete cascade,
+  body text not null check (length(body) between 1 and 5000),
+  topic text references topics(slug) default 'general',
+  created_at timestamptz not null default now()
+);
+create index if not exists posts_created_idx on posts (created_at desc);
+
+create table if not exists comments (
+  id uuid primary key default gen_random_uuid(),
+  post_id uuid not null references posts on delete cascade,
+  author uuid not null references profiles on delete cascade,
+  body text not null check (length(body) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists post_likes (
+  post_id uuid not null references posts on delete cascade,
+  user_id uuid not null references profiles on delete cascade,
+  primary key (post_id, user_id)
+);
+
+-- ---------- Referrals ----------
+create table if not exists referrals (
+  id uuid primary key default gen_random_uuid(),
+  sender uuid not null references profiles on delete cascade,
+  recipient uuid not null references profiles on delete cascade,
+  client_age_group text,
+  concern text not null,
+  urgency text not null default 'routine' check (urgency in ('routine','soon','urgent')),
+  mode text default 'either' check (mode in ('in_person','online','either')),
+  language text,
+  city text,
+  notes text,
+  status text not null default 'sent' check (status in ('sent','accepted','declined','completed')),
+  response_note text,
+  created_at timestamptz not null default now(),
+  responded_at timestamptz
+);
+
+-- Only registered psychologists can receive; researchers and students cannot send or receive.
+create or replace function check_referral() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare s member_role; r member_role; ok boolean;
+begin
+  select role into s from profiles where id = new.sender;
+  select role, accepts_referrals into r, ok from profiles where id = new.recipient;
+  if s in ('researcher','student') then raise exception 'Researchers and students cannot send referrals'; end if;
+  if r <> 'registered' then raise exception 'Only registered psychologists can receive referrals'; end if;
+  if not ok then raise exception 'This member is not accepting referrals right now'; end if;
+  if exists (select 1 from blocks where (blocker = new.sender and blocked = new.recipient) or (blocker = new.recipient and blocked = new.sender)) then
+    raise exception 'Not allowed';
+  end if;
+  return new;
+end $$;
+drop trigger if exists referrals_check on referrals;
+create trigger referrals_check before insert on referrals for each row execute function check_referral();
+
+-- ---------- Reports, holds, appeals ----------
+create table if not exists reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter uuid not null references profiles on delete cascade,
+  reported uuid not null references profiles on delete cascade,
+  reason text not null,
+  description text not null check (length(description) >= 10),
+  post_id uuid references posts on delete set null,
+  status text not null default 'open' check (status in ('open','upheld','dismissed')),
+  created_at timestamptz not null default now(),
+  unique (reporter, reported),
+  check (reporter <> reported)
+);
+
+create table if not exists appeals (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null unique references profiles on delete cascade,  -- one appeal per hold
+  message text not null,
+  status text not null default 'pending' check (status in ('pending','accepted','rejected')),
+  decided_by uuid references profiles,
+  decided_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+-- 3 open reports from different members who joined 7+ days ago => account on hold.
+create or replace function apply_report_hold() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  select count(distinct r.reporter) into n from reports r
+    join profiles p on p.id = r.reporter
+    where r.reported = new.reported and r.status = 'open' and p.created_at <= now() - interval '7 days';
+  if n >= 3 then
+    perform set_config('psy.system', 'on', true);
+    update profiles set status = 'on_hold', hold_reason = 'Reported by 3 or more members' where id = new.reported and status = 'active';
+    insert into notifications (user_id, kind, body, link)
+      values (new.reported, 'hold', 'Your account is on hold after several reports. You can see the reasons and appeal once.', '/hold');
+  end if;
+  return new;
+end $$;
+drop trigger if exists reports_hold on reports;
+create trigger reports_hold after insert on reports for each row execute function apply_report_hold();
+
+-- ---------- Notifications ----------
+create table if not exists notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references profiles on delete cascade,
+  kind text not null,
+  body text not null,
+  link text,
+  read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists notifications_user_idx on notifications (user_id, created_at desc);
+
+create or replace function notify_connection() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare nm text;
+begin
+  if tg_op = 'INSERT' then
+    select full_name into nm from profiles where id = new.requester;
+    insert into notifications (user_id, kind, body, link) values (new.addressee, 'connection', nm || ' wants to connect', '/network');
+  elsif new.status = 'accepted' and old.status <> 'accepted' then
+    select full_name into nm from profiles where id = new.addressee;
+    insert into notifications (user_id, kind, body, link) values (new.requester, 'connection', nm || ' accepted your request', '/u/' || (select username from profiles where id = new.addressee));
+  end if;
+  return new;
+end $$;
+drop trigger if exists connections_notify on connections;
+create trigger connections_notify after insert or update on connections for each row execute function notify_connection();
+
+create or replace function notify_referral() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare nm text;
+begin
+  if tg_op = 'INSERT' then
+    select full_name into nm from profiles where id = new.sender;
+    insert into notifications (user_id, kind, body, link) values (new.recipient, 'referral', 'New referral from ' || nm, '/referrals');
+  elsif new.status <> old.status then
+    select full_name into nm from profiles where id = new.recipient;
+    insert into notifications (user_id, kind, body, link) values (new.sender, 'referral', nm || ' ' || new.status || ' your referral', '/referrals');
+  end if;
+  return new;
+end $$;
+drop trigger if exists referrals_notify on referrals;
+create trigger referrals_notify after insert or update on referrals for each row execute function notify_referral();
+
+create or replace function notify_comment() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare a uuid; nm text;
+begin
+  select author into a from posts where id = new.post_id;
+  if a <> new.author then
+    select full_name into nm from profiles where id = new.author;
+    insert into notifications (user_id, kind, body, link) values (a, 'comment', nm || ' commented on your post', '/feed#' || new.post_id);
+  end if;
+  return new;
+end $$;
+drop trigger if exists comments_notify on comments;
+create trigger comments_notify after insert on comments for each row execute function notify_comment();
+
+-- ---------- Voice rooms ----------
+create table if not exists rooms (
+  id uuid primary key default gen_random_uuid(),
+  host uuid not null references profiles on delete cascade,
+  title text not null,
+  topic text references topics(slug) default 'general',
+  is_private boolean not null default false,
+  invite_code text not null default encode(gen_random_bytes(6), 'hex'),
+  live boolean not null default true,
+  created_at timestamptz not null default now(),
+  ended_at timestamptz
+);
+
+create table if not exists room_participants (
+  room_id uuid not null references rooms on delete cascade,
+  user_id uuid not null references profiles on delete cascade,
+  role text not null default 'listener' check (role in ('host','moderator','speaker','listener')),
+  hand_raised boolean not null default false,
+  joined_at timestamptz not null default now(),
+  primary key (room_id, user_id)
+);
+
+create table if not exists room_invites (
+  room_id uuid not null references rooms on delete cascade,
+  user_id uuid not null references profiles on delete cascade,
+  primary key (room_id, user_id)
+);
+
+create or replace function notify_room_invite() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare t text; nm text;
+begin
+  select r.title, p.full_name into t, nm from rooms r join profiles p on p.id = r.host where r.id = new.room_id;
+  insert into notifications (user_id, kind, body, link) values (new.user_id, 'room', nm || ' invited you to the voice room "' || t || '"', '/rooms/' || new.room_id);
+  return new;
+end $$;
+drop trigger if exists room_invites_notify on room_invites;
+create trigger room_invites_notify after insert on room_invites for each row execute function notify_room_invite();
+
+-- ---------- Invites ----------
+create table if not exists invites (
+  code text primary key default encode(gen_random_bytes(5), 'hex'),
+  inviter uuid not null references profiles on delete cascade,
+  uses int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+-- ---------- Username rule: change once per 14 days ----------
+create or replace function check_username_change() returns trigger
+language plpgsql as $$
+begin
+  if new.username is distinct from old.username then
+    if new.username !~ '^[a-z0-9_.]{3,30}$' then
+      raise exception 'Usernames use 3-30 lowercase letters, numbers, dots or underscores';
+    end if;
+    if old.username_changed_at is not null and old.username_changed_at > now() - interval '14 days' then
+      raise exception 'You can change your username once every 14 days';
+    end if;
+    new.username_changed_at := now();
+  end if;
+  -- members cannot make themselves admin or lift their own hold
+  if not is_admin() and auth.uid() is not null and coalesce(current_setting('psy.system', true), '') <> 'on' then
+    new.is_admin := old.is_admin;
+    new.status := old.status;
+    new.hold_reason := old.hold_reason;
+  end if;
+  return new;
+end $$;
+drop trigger if exists profiles_username on profiles;
+create trigger profiles_username before update on profiles for each row execute function check_username_change();
+
+-- ---------- Create a profile automatically on sign-up ----------
+create or replace function handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare base text; candidate text; i int := 0;
+begin
+  base := lower(regexp_replace(coalesce(new.raw_user_meta_data->>'full_name', split_part(new.email, '@', 1)), '[^a-zA-Z0-9]', '', 'g'));
+  if length(base) < 3 then base := 'member'; end if;
+  base := left(base, 20);
+  candidate := base;
+  while exists (select 1 from profiles where username = candidate) loop
+    i := i + 1; candidate := base || i::text;
+  end loop;
+  insert into profiles (id, username, full_name, avatar_url, linkedin_id, signup_method)
+  values (new.id, candidate,
+          coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', ''),
+          new.raw_user_meta_data->>'picture',
+          case when new.raw_app_meta_data->>'provider' = 'linkedin_oidc' then new.raw_user_meta_data->>'sub' end,
+          coalesce(new.raw_app_meta_data->>'provider', 'email'));
+  return new;
+end $$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users for each row execute function handle_new_user();
+
+create or replace function is_room_mod(rid uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from room_participants where room_id = rid and user_id = auth.uid() and role in ('host','moderator'));
+$$;
+create or replace function room_role_allowed(rid uuid, r text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select case r
+    when 'host' then exists (select 1 from rooms where id = rid and host = auth.uid())
+    when 'speaker' then exists (select 1 from rooms where id = rid and is_private)
+    when 'listener' then true
+    else false end;
+$$;
+-- Listeners can only raise/lower their own hand; only hosts/moderators change roles.
+create or replace function guard_room_role() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.role is distinct from old.role then
+    if not is_room_mod(old.room_id) then raise exception 'Only the host or a moderator can change roles'; end if;
+    if new.role in ('host','moderator') and not exists (select 1 from rooms where id = old.room_id and host = auth.uid()) then
+      raise exception 'Only the host can appoint moderators';
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists room_participants_guard on room_participants;
+create trigger room_participants_guard before update on room_participants for each row execute function guard_room_role();
+
+-- ---------- Row level security ----------
+alter table profiles enable row level security;
+alter table work_history enable row level security;
+alter table connections enable row level security;
+alter table blocks enable row level security;
+alter table conversations enable row level security;
+alter table conversation_members enable row level security;
+alter table messages enable row level security;
+alter table topics enable row level security;
+alter table posts enable row level security;
+alter table comments enable row level security;
+alter table post_likes enable row level security;
+alter table referrals enable row level security;
+alter table reports enable row level security;
+alter table appeals enable row level security;
+alter table notifications enable row level security;
+alter table rooms enable row level security;
+alter table room_participants enable row level security;
+alter table room_invites enable row level security;
+alter table invites enable row level security;
+
+-- helper to drop+create policies idempotently
+create or replace function _pol(t text, n text, body text) returns void language plpgsql as $$
+begin
+  execute format('drop policy if exists %I on %I', n, t);
+  execute format('create policy %I on %I %s', n, t, body);
+end $$;
+
+select _pol('profiles','read','for select to authenticated using (true)');
+select _pol('profiles','update own','for update to authenticated using (id = auth.uid() or is_admin())');
+select _pol('profiles','delete own','for delete to authenticated using (id = auth.uid())');
+
+select _pol('work_history','read','for select to authenticated using (true)');
+select _pol('work_history','write own','for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())');
+
+select _pol('connections','read own','for select to authenticated using (auth.uid() in (requester, addressee) or is_admin())');
+select _pol('connections','request','for insert to authenticated with check (requester = auth.uid() and is_active() and not exists (select 1 from blocks b where (b.blocker = addressee and b.blocked = auth.uid()) or (b.blocker = auth.uid() and b.blocked = addressee)))');
+select _pol('connections','respond','for update to authenticated using (addressee = auth.uid() or requester = auth.uid())');
+select _pol('connections','remove','for delete to authenticated using (auth.uid() in (requester, addressee))');
+
+select _pol('blocks','read own','for select to authenticated using (blocker = auth.uid())');
+select _pol('blocks','write own','for all to authenticated using (blocker = auth.uid()) with check (blocker = auth.uid())');
+
+select _pol('conversations','read member','for select to authenticated using (is_member(id))');
+select _pol('conversations','rename','for update to authenticated using (is_member(id))');
+select _pol('conversation_members','read','for select to authenticated using (is_member(conversation_id))');
+select _pol('conversation_members','update own','for update to authenticated using (user_id = auth.uid())');
+select _pol('conversation_members','leave','for delete to authenticated using (user_id = auth.uid())');
+select _pol('messages','read','for select to authenticated using (is_member(conversation_id))');
+select _pol('messages','send','for insert to authenticated with check (sender = auth.uid() and is_active() and can_send(conversation_id))');
+
+select _pol('topics','read','for select to authenticated using (true)');
+
+select _pol('posts','read','for select to authenticated using (not exists (select 1 from blocks b where (b.blocker = auth.uid() and b.blocked = author) or (b.blocker = author and b.blocked = auth.uid())))');
+select _pol('posts','create','for insert to authenticated with check (author = auth.uid() and is_active())');
+select _pol('posts','edit own','for update to authenticated using (author = auth.uid())');
+select _pol('posts','delete','for delete to authenticated using (author = auth.uid() or is_admin())');
+select _pol('comments','read','for select to authenticated using (true)');
+select _pol('comments','create','for insert to authenticated with check (author = auth.uid() and is_active())');
+select _pol('comments','delete','for delete to authenticated using (author = auth.uid() or is_admin())');
+select _pol('post_likes','read','for select to authenticated using (true)');
+select _pol('post_likes','write own','for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())');
+
+select _pol('referrals','read own','for select to authenticated using (auth.uid() in (sender, recipient))');
+select _pol('referrals','send','for insert to authenticated with check (sender = auth.uid() and is_active())');
+select _pol('referrals','respond','for update to authenticated using (recipient = auth.uid() or sender = auth.uid())');
+
+select _pol('reports','create','for insert to authenticated with check (reporter = auth.uid())');
+select _pol('reports','read','for select to authenticated using (reporter = auth.uid() or reported = auth.uid() or is_admin())');
+select _pol('reports','admin','for update to authenticated using (is_admin())');
+select _pol('appeals','create own','for insert to authenticated with check (user_id = auth.uid())');
+select _pol('appeals','read','for select to authenticated using (user_id = auth.uid() or is_admin())');
+select _pol('appeals','admin','for update to authenticated using (is_admin())');
+
+select _pol('notifications','read own','for select to authenticated using (user_id = auth.uid())');
+select _pol('notifications','update own','for update to authenticated using (user_id = auth.uid())');
+select _pol('notifications','delete own','for delete to authenticated using (user_id = auth.uid())');
+
+select _pol('rooms','read','for select to authenticated using (not is_private or host = auth.uid() or exists (select 1 from room_invites i where i.room_id = id and i.user_id = auth.uid()) or exists (select 1 from room_participants p where p.room_id = id and p.user_id = auth.uid()))');
+select _pol('rooms','create','for insert to authenticated with check (host = auth.uid() and is_active())');
+select _pol('rooms','host update','for update to authenticated using (host = auth.uid() or is_admin())');
+select _pol('room_participants','read','for select to authenticated using (true)');
+select _pol('room_participants','join self','for insert to authenticated with check (user_id = auth.uid() and is_active() and room_role_allowed(room_id, role))');
+select _pol('room_participants','update','for update to authenticated using (user_id = auth.uid() or is_room_mod(room_participants.room_id))');
+select _pol('room_participants','leave','for delete to authenticated using (user_id = auth.uid() or exists (select 1 from rooms r where r.id = room_id and r.host = auth.uid()))');
+select _pol('room_invites','read','for select to authenticated using (user_id = auth.uid() or exists (select 1 from rooms r where r.id = room_id and r.host = auth.uid()))');
+select _pol('room_invites','host invites','for insert to authenticated with check (exists (select 1 from rooms r where r.id = room_id and r.host = auth.uid()))');
+
+select _pol('invites','read','for select to authenticated using (true)');
+select _pol('invites','create own','for insert to authenticated with check (inviter = auth.uid())');
+
+-- Private room join by link: anyone with the code may join.
+create or replace function join_room_by_code(code text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare rid uuid;
+begin
+  select id into rid from rooms where invite_code = code and live;
+  if rid is null then raise exception 'This room link is not valid or the room has ended'; end if;
+  insert into room_invites (room_id, user_id) values (rid, auth.uid()) on conflict do nothing;
+  return rid;
+end $$;
+
+-- Data download: everything about the current member as JSON.
+create or replace function export_my_data() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'profile', (select to_jsonb(p) from profiles p where id = auth.uid()),
+    'work_history', (select coalesce(jsonb_agg(w), '[]') from work_history w where user_id = auth.uid()),
+    'connections', (select coalesce(jsonb_agg(c), '[]') from connections c where auth.uid() in (requester, addressee)),
+    'posts', (select coalesce(jsonb_agg(x), '[]') from posts x where author = auth.uid()),
+    'comments', (select coalesce(jsonb_agg(x), '[]') from comments x where author = auth.uid()),
+    'messages_sent', (select coalesce(jsonb_agg(x), '[]') from messages x where sender = auth.uid()),
+    'referrals', (select coalesce(jsonb_agg(x), '[]') from referrals x where auth.uid() in (sender, recipient)),
+    'reports_made', (select coalesce(jsonb_agg(x), '[]') from reports x where reporter = auth.uid()),
+    'exported_at', now()
+  );
+$$;
+
+-- Account deletion: removes the auth user, which cascades to everything.
+create or replace function delete_my_account() returns void
+language plpgsql security definer set search_path = public, auth as $$
+begin
+  delete from auth.users where id = auth.uid();
+end $$;
+
+-- Realtime for chat, notifications, rooms
+do $$ begin
+  alter publication supabase_realtime add table messages, notifications, room_participants, rooms;
+exception when others then null; end $$;
+
+-- Storage bucket for profile photos
+insert into storage.buckets (id, name, public) values ('avatars', 'avatars', true) on conflict do nothing;
+do $$ begin
+  create policy "avatar upload own" on storage.objects for insert to authenticated
+    with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+  create policy "avatar update own" on storage.objects for update to authenticated
+    using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+exception when duplicate_object then null; end $$;

@@ -1,0 +1,20 @@
+import { LegalPage } from "@/components/LegalPage";
+export default function Privacy() {
+  return (
+    <LegalPage title="Privacy notice">
+      <p>PsyCircle is a pilot community for people working in psychology. This notice explains what we collect and your rights under India&apos;s Digital Personal Data Protection Act, 2023.</p>
+      <h2>What we collect</h2>
+      <p>Your email, name, and the profile details you choose to add (photo, role, organisation, location, experience, licence details, specialisations, languages, work history). If you sign up with LinkedIn, we receive your name, email and profile photo from LinkedIn. We also store what you post, your messages, connections, referrals, reports and voice room participation (voice rooms are not recorded).</p>
+      <h2>Why</h2>
+      <p>Only to run the community: showing your profile to members, letting you connect, message, refer and moderate safely. We don&apos;t sell your data or show ads.</p>
+      <h2>Where it is stored</h2>
+      <p>On Supabase servers in Mumbai, India. Voice audio passes through LiveKit servers in real time and is not stored. Emails are sent through Resend.</p>
+      <h2>Client confidentiality</h2>
+      <p>Never post or send information that could identify a client. Referrals are designed to carry only non-identifying details.</p>
+      <h2>Your rights</h2>
+      <p>You can see and correct your data in your profile, download all of it from Settings, withdraw consent for optional emails, and delete your account at any time from Settings. Deleting removes your data permanently.</p>
+      <h2>Contact</h2>
+      <p>For any privacy question or grievance, contact the PsyCircle team through the pilot coordinator who invited you.</p>
+    </LegalPage>
+  );
+}
