@@ -56,11 +56,20 @@ export function ProfileFields({ v, set }: { v: ProfileDraft; set: (p: ProfileDra
         </div>
       )}
       <div><label className="label">Specialisations (comma separated)</label>
-        <input className="input" placeholder="CBT, Child, Trauma" value={(v.specialisations || []).join(", ")} onChange={(e) => set({ ...v, specialisations: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })} /></div>
+        <ListInput placeholder="CBT, Child, Trauma" value={v.specialisations || []} onChange={(list) => set({ ...v, specialisations: list })} /></div>
       <div><label className="label">Languages (comma separated)</label>
-        <input className="input" placeholder="English, Hindi, Tamil" value={(v.languages || []).join(", ")} onChange={(e) => set({ ...v, languages: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })} /></div>
+        <ListInput placeholder="English, Hindi, Tamil" value={v.languages || []} onChange={(list) => set({ ...v, languages: list })} /></div>
       <div><label className="label">About</label><textarea className="input min-h-24" value={v.bio || ""} onChange={f("bio")} /></div>
     </div>
+  );
+}
+
+/** Free-typed comma list: keeps what the person types (including commas) and saves it as a list. */
+function ListInput({ value, onChange, placeholder }: { value: string[]; onChange: (v: string[]) => void; placeholder: string }) {
+  const [text, setText] = useState(value.join(", "));
+  return (
+    <input className="input" placeholder={placeholder} value={text}
+      onChange={(e) => { setText(e.target.value); onChange(e.target.value.split(",").map((x) => x.trim()).filter(Boolean)); }} />
   );
 }
 
