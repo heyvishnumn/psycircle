@@ -38,14 +38,17 @@ export function OtpFlow({ mode }: { mode: "signup" | "reset" }) {
         className="space-y-3"
         onSubmit={async (e) => {
           e.preventDefault(); setBusy(true); setErr("");
-          const { error } = await sb().auth.verifyOtp({ email, token: code.trim(), type: "email" });
+          const token = code.trim();
+          // New accounts get a "signup" code, existing ones an "email" code; try both.
+          let { error } = await sb().auth.verifyOtp({ email, token, type: "email" });
+          if (error) ({ error } = await sb().auth.verifyOtp({ email, token, type: "signup" }));
           setBusy(false);
-          if (error) setErr("That code didn't work. Check it, or send a new one.");
+          if (error) setErr(/expired/i.test(error.message) ? "That code has expired. Tap \"Send a new code\" and use the newest email." : "That code didn't work. Use the code from the newest email, or send a new one.");
           else setStep("password");
         }}
       >
-        <p className="muted">We sent a 6-digit code to <b>{email}</b>. It may take a minute, and check spam too.</p>
-        <input className="input text-center text-2xl tracking-[0.4em]" inputMode="numeric" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
+        <p className="muted">We sent a code to <b>{email}</b>. It may take a minute, and check spam too.</p>
+        <input className="input text-center text-2xl tracking-[0.4em]" inputMode="numeric" maxLength={10} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
         <button className="btn-primary w-full py-2.5" disabled={busy || code.length < 6}>{busy ? "Checking…" : "Verify"}</button>
         <button type="button" className="w-full text-sm underline" onClick={send}>Send a new code</button>
         <ErrorText msg={err} />
