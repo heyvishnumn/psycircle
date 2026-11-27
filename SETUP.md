@@ -34,7 +34,7 @@ Refresh the site and an **Admin** tab appears.
 ## 5. LiveKit (voice rooms) — about 5 minutes
 1. Sign up at https://cloud.livekit.io and create a project.
 2. **Settings → Keys → Create key**. Copy the URL (starts with `wss://`), API key and secret.
-3. In Vercel → Project → Settings → Environment Variables add `NEXT_PUBLIC_LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, then **Redeploy**.
+3. In Vercel → Project → Settings → Environment Variables add `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, then **Redeploy**.
 
 ## 6. LinkedIn sign-in (optional, can come later)
 1. Create a LinkedIn **Company Page** for PsyCircle (LinkedIn requires one).

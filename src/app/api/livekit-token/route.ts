@@ -7,7 +7,7 @@ export async function POST(req: NextRequest) {
   const jwt = req.headers.get("authorization")?.replace("Bearer ", "");
   const { roomId } = await req.json();
   if (!jwt || !roomId) return NextResponse.json({ error: "Missing details" }, { status: 400 });
-  if (!process.env.LIVEKIT_API_KEY || !process.env.LIVEKIT_API_SECRET || !process.env.NEXT_PUBLIC_LIVEKIT_URL)
+  if (!process.env.LIVEKIT_API_KEY || !process.env.LIVEKIT_API_SECRET || !(process.env.LIVEKIT_URL || process.env.NEXT_PUBLIC_LIVEKIT_URL))
     return NextResponse.json({ error: "Voice rooms aren't switched on yet (LiveKit keys missing)." }, { status: 503 });
 
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!, {
@@ -28,5 +28,5 @@ export async function POST(req: NextRequest) {
     identity: u.user.id, name: me?.full_name || "Member", ttl: "4h",
   });
   at.addGrant({ room: roomId, roomJoin: true, canPublish: canSpeak, canSubscribe: true, canPublishData: true });
-  return NextResponse.json({ token: await at.toJwt(), url: process.env.NEXT_PUBLIC_LIVEKIT_URL, canSpeak });
+  return NextResponse.json({ token: await at.toJwt(), url: process.env.LIVEKIT_URL || process.env.NEXT_PUBLIC_LIVEKIT_URL, canSpeak });
 }
