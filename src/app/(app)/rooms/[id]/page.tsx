@@ -21,6 +21,8 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
   const [micOn, setMicOn] = useState(false);
   const [canSpeak, setCanSpeak] = useState(false);
   const [speaking, setSpeaking] = useState<string[]>([]);
+  // Who is actually connected to the voice room right now (source of truth for "who's here").
+  const [online, setOnline] = useState<string[]>([]);
   const [inviting, setInviting] = useState(false);
   const [friends, setFriends] = useState<Profile[]>([]);
   const lk = useRef<LkRoom | null>(null);
@@ -58,6 +60,9 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
       r.on(RoomEvent.TrackSubscribed, (track) => { if (track.kind === Track.Kind.Audio) audioBox.current?.appendChild(track.attach()); });
       r.on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((el) => el.remove()));
       r.on(RoomEvent.ActiveSpeakersChanged, (sp) => setSpeaking(sp.map((x) => x.identity)));
+      const syncOnline = () => setOnline([...r.remoteParticipants.values()].map((x) => x.identity));
+      r.on(RoomEvent.ParticipantConnected, syncOnline);
+      r.on(RoomEvent.ParticipantDisconnected, syncOnline);
       r.on(RoomEvent.Reconnecting, () => setStatus("Connection dropped, reconnecting…"));
       r.on(RoomEvent.Reconnected, () => setStatus(""));
       r.on(RoomEvent.Disconnected, (reason?: DisconnectReason) => {
@@ -68,7 +73,7 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
         setTimeout(() => { if (!leaving.current && document.visibilityState === "visible") connect(); }, 2000);
       });
       await r.connect(j.url, j.token);
-      lk.current = r; setCanSpeak(j.canSpeak); setMicOn(false); setStatus("");
+      lk.current = r; setCanSpeak(j.canSpeak); setMicOn(false); setStatus(""); syncOnline();
       r.startAudio().catch(() => setStatus("Tap anywhere to turn on sound"));
     } catch {
       setStatus("Couldn't connect to the voice server. Retrying…");
@@ -99,11 +104,14 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
       else lk.current.startAudio().catch(() => {});
     };
     const unlockAudio = () => lk.current?.startAudio().then(() => setStatus((s) => (s.startsWith("Tap anywhere") ? "" : s))).catch(() => {});
+    const onUnload = () => { sb().from("room_participants").delete().match({ room_id: id, user_id: me!.id }); };
+    window.addEventListener("beforeunload", onUnload);
     document.addEventListener("visibilitychange", onVisible);
     document.addEventListener("click", unlockAudio);
     return () => {
       leaving.current = true;
       sb().removeChannel(ch); lk.current?.disconnect();
+      window.removeEventListener("beforeunload", onUnload);
       document.removeEventListener("visibilitychange", onVisible);
       document.removeEventListener("click", unlockAudio);
       sb().from("room_participants").delete().match({ room_id: id, user_id: me!.id });
@@ -128,9 +136,11 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
   };
   // Fallback refresh every 4s in case live updates are slow or blocked.
   useEffect(() => { const t = setInterval(loadParts, 4000); return () => clearInterval(t); }, [loadParts]);
-  const hands = parts.filter((p) => p.hand_raised && p.role === "listener");
-  const stage = parts.filter((p) => room?.is_private || ["host", "moderator", "speaker"].includes(p.role));
-  const audience = parts.filter((p) => !stage.includes(p));
+  // Show only people who are connected now (plus yourself); people who closed the app drop off automatically.
+  const here = lk.current ? parts.filter((p) => p.user_id === me!.id || online.includes(p.user_id)) : parts;
+  const hands = here.filter((p) => p.hand_raised && p.role === "listener");
+  const stage = here.filter((p) => room?.is_private || ["host", "moderator", "speaker"].includes(p.role));
+  const audience = here.filter((p) => !stage.includes(p));
 
   const person = (p: Part) => (
     <div key={p.user_id} className="flex flex-col items-center gap-1 text-center">
