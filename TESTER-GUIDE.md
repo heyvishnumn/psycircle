@@ -1,0 +1,35 @@
+# Welcome to the PsyCircle pilot
+
+Thank you for helping test PsyCircle, a free community for psychologists, psychology professionals, researchers and students. This is an early test version, so you may find rough edges. Your feedback shapes what we build next.
+
+**Link:** https://psycircle.vercel.app
+
+## 1. Join (2 minutes)
+1. Open the link and tap **Join PsyCircle**.
+2. Enter your email and tap **Send me a code**. The email comes from *psycircle.team@gmail.com* (check spam if you don't see it within a minute).
+3. Type the code from the email, then choose a password.
+4. Fill in your profile: pick your role (Registered psychologist, Psychology professional, Researcher or Student), add your city, experience and, if registered, your licence number. Tick the consent box and tap **Enter PsyCircle**.
+
+Next time, just sign in with your email and password.
+
+## 2. Put it on your phone like an app
+- **Android (Chrome):** open the link, tap the **⋮** menu, then **Install app** or **Add to Home screen**.
+- **iPhone (Safari):** open the link, tap the **Share** button, then **Add to Home Screen**.
+
+PsyCircle then opens full screen from its own icon.
+
+## 3. Things to try
+- **Network:** find colleagues and send connection requests. You can only message people you're connected with.
+- **Messages:** chat one to one, or create a group (3 to 50 people).
+- **Feed:** post a question or insight under a topic, comment, and mark posts as helpful.
+- **Referrals:** registered and practising professionals can refer a client to a registered psychologist. Never include anything that identifies the client.
+- **Voice rooms:** start or join a live audio room. Public rooms: raise your hand to speak. Private rooms: invite people, and everyone can speak. Rooms are not recorded.
+- **Invite:** Network → Invite gives you a personal link to share with colleagues.
+- **Settings:** download your data or delete your account at any time.
+
+## Ground rules
+- No case posting and no identifiable client information, anywhere.
+- Be professional. You can report or block any member from their profile.
+
+## Feedback
+Please send what worked, what confused you, and anything that broke (a screenshot helps) to the person who invited you.
