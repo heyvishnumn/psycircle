@@ -116,7 +116,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
                 {conn?.status === "accepted" ? (
                   <button className="btn-primary flex-1 sm:flex-none" onClick={async () => router.push(`/messages/${await openChat(p.id)}`)}><Icon name="chat" size={17} /> Message</button>
                 ) : conn?.status === "pending" || (conn?.status === "declined" && conn.requester === me!.id) ? (
-                  conn.status === "declined" || conn.requester === me!.id ? <span className="btn-ghost flex-1 sm:flex-none">Request sent</span>
+                  conn.status === "declined" || conn.requester === me!.id ? <button className="btn-ghost flex-1 sm:flex-none" onClick={async () => { if (confirm("Withdraw your connection request?")) { await sb().from("connections").delete().eq("id", conn.id); load(); } }}>Request sent · Withdraw</button>
                     : <button className="btn-primary flex-1 sm:flex-none" onClick={async () => { await sb().from("connections").update({ status: "accepted", responded_at: new Date().toISOString() }).eq("id", conn.id); load(); }}>Accept request</button>
                 ) : asking ? (
                   <div className="flex w-full gap-2">

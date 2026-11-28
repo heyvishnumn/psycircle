@@ -59,8 +59,9 @@ function Network() {
   const connectBtn = (p: Profile) => {
     const c = statusWith(p.id);
     if (c?.status === "accepted") return <button className="btn-ghost" onClick={async () => router.push(`/messages/${await openChat(p.id)}`)}>Message</button>;
-    if (c?.status === "pending") return <span className="text-xs text-ink/50">{c.requester === me!.id ? "Requested" : "Wants to connect"}</span>;
-    if (c?.status === "declined" && c.requester === me!.id) return <span className="text-xs text-ink/50">Requested</span>;
+    const withdraw = <button className="btn-ghost !py-1.5 text-xs" onClick={async () => { await sb().from("connections").delete().eq("id", c!.id); load(); }}>Withdraw</button>;
+    if (c?.status === "pending" && c.requester !== me!.id) return <button className="btn-primary !py-1.5 text-xs" onClick={() => setTab("requests")}>Respond</button>;
+    if (c && (c.status === "pending" || c.status === "declined") && c.requester === me!.id) return withdraw;
     return <button className="btn-primary" onClick={async () => {
       if (c) await sb().from("connections").delete().eq("id", c.id); // clear an old declined request
       await sb().from("connections").insert({ requester: me!.id, addressee: p.id }); load();
