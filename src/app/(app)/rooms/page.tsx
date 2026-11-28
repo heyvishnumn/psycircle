@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useLive } from "@/lib/useLive";
 import { useRouter } from "next/navigation";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
@@ -24,10 +25,12 @@ export default function Rooms() {
     if (new URLSearchParams(window.location.search).get("ended")) { setEnded(true); router.replace("/rooms"); setTimeout(() => setEnded(false), 6000); }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const loadRef = useRef<() => unknown>(() => {});
+  useLive(() => loadRef.current());
   useEffect(() => {
     const load = async () => { await sb().rpc("end_stale_rooms"); return sb().from("rooms").select("id,title,is_private,created_at,host:profiles!rooms_host_fkey(*),room_participants(user_id,last_seen)").eq("live", true).order("created_at", { ascending: false })
       .then(({ data }: { data: Room[] | null }) => setRooms(data || [])); };
-    load();
+    load(); loadRef.current = load;
     const t = setInterval(load, 30000);
     const ch = sb().channel("rooms-list").on("postgres_changes", { event: "*", schema: "public", table: "rooms" }, load).subscribe();
     return () => { sb().removeChannel(ch); clearInterval(t); };

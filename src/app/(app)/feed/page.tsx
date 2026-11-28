@@ -59,9 +59,18 @@ export default function Feed() {
   useLive(load);
   useEffect(() => {
     sb().from("topics").select("*").order("name").then(({ data }: { data: Topic[] | null }) => setTopics(data || []));
+  }, []);
+  // Live rooms: load now, on every refresh, and the moment any room starts or ends.
+  const loadRooms = useCallback(() => {
     sb().rpc("end_stale_rooms").then(() => sb().from("rooms").select("id,title,host:profiles!rooms_host_fkey(*),room_participants(user_id,last_seen)").eq("live", true).eq("is_private", false).order("created_at", { ascending: false }).limit(10)
       .then(({ data }: { data: Room[] | null }) => setRooms(data || [])));
   }, []);
+  useEffect(() => {
+    loadRooms();
+    const ch = sb().channel("feed-rooms").on("postgres_changes", { event: "*", schema: "public", table: "rooms" }, loadRooms).subscribe();
+    return () => { sb().removeChannel(ch); };
+  }, [loadRooms]);
+  useLive(loadRooms);
 
   const topicName = (s: string) => topics.find((t) => t.slug === s)?.name || s;
 
