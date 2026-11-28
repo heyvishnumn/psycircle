@@ -92,7 +92,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         {side(`/u/${me.username}`, "Profile", <Avatar p={me} size={24} />)}
         {side("/settings", "Settings", <Icon name="settings" />)}
         {me.is_admin && side("/admin", "Admin", <Icon name="shield" />)}
-        {path !== "/feed" && <Link href="/feed?compose=1" className="btn-primary mt-4 py-3 text-[15px]"><Icon name="plus" size={20} /><span className="hidden lg:inline">New post</span></Link>}
+        <Link href="/feed?compose=1" onClick={(e) => { if (path === "/feed") { e.preventDefault(); window.dispatchEvent(new Event("psy:compose")); } }} className="btn-primary mt-4 py-3 text-[15px]"><Icon name="plus" size={20} /><span className="hidden lg:inline">New post</span></Link>
       </aside>
 
       <div className="min-w-0">

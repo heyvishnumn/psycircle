@@ -32,10 +32,13 @@ export default function Feed() {
   const composer = useRef<HTMLTextAreaElement>(null);
   // Opened from the "New post" button on another page: jump straight into writing.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("compose")) {
-      setFocus(true); setTimeout(() => composer.current?.focus(), 50);
-      window.history.replaceState(null, "", "/feed");
-    }
+    const open = () => {
+      setFocus(true);
+      setTimeout(() => { composer.current?.scrollIntoView({ behavior: "smooth", block: "center" }); composer.current?.focus(); }, 50);
+    };
+    if (new URLSearchParams(window.location.search).get("compose")) { open(); window.history.replaceState(null, "", "/feed"); }
+    window.addEventListener("psy:compose", open);
+    return () => window.removeEventListener("psy:compose", open);
   }, []);
   const [toast, setToast] = useState("");
   const [askPush, setAskPush] = useState(false);
@@ -115,8 +118,9 @@ export default function Feed() {
               {topics.map((t) => <button type="button" key={t.slug} onClick={() => setTopic(t.slug)} className={topic === t.slug ? "chip-on !py-1 !text-xs" : "chip-off !py-1 !text-xs"}>#{t.name}</button>)}
             </div>
             <div className="flex items-center gap-2">
-              <p className="text-xs text-ink/45">No case details or anything that could identify a client.</p>
-              <button className="btn-primary ml-auto px-6" disabled={!body.trim()}>Post</button>
+              <p className="min-w-0 flex-1 text-xs text-ink/45">No case details or anything that could identify a client.</p>
+              <button type="button" className="btn-ghost" onClick={() => { if (!body.trim() || confirm("Discard this post?")) { setBody(""); setFocus(false); composer.current?.blur(); } }}>Cancel</button>
+              <button className="btn-primary px-6" disabled={!body.trim()}>Post</button>
             </div>
           </>
         )}
