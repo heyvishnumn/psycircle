@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { sb } from "@/lib/supabase";
+import { SearchSelect } from "./SearchSelect";
+import { COUNTRIES } from "@/lib/countries";
 import { ROLE_LABEL, type Profile, type Role } from "@/lib/types";
 
 const SALUTATIONS = ["", "Dr.", "Mr.", "Ms.", "Mx.", "Prof."];
@@ -35,7 +37,7 @@ export function ProfileFields({ v, set }: { v: ProfileDraft; set: (p: ProfileDra
       <div><label className="label">Headline</label><input className="input" placeholder="e.g. Clinical psychologist, CBT & anxiety" value={v.headline || ""} onChange={f("headline")} /></div>
       <div className="grid grid-cols-2 gap-2">
         <div><label className="label">City</label><input className="input" value={v.city || ""} onChange={f("city")} /></div>
-        <div><label className="label">Country</label><input className="input" value={v.country || ""} onChange={f("country")} /></div>
+        <div><label className="label">Country</label><SearchSelect value={v.country || ""} options={COUNTRIES} placeholder="Choose country" onChange={(c) => set({ ...v, country: c })} /></div>
       </div>
       <div>
         <label className="label">Current role and organisation</label>

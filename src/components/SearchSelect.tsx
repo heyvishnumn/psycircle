@@ -1,0 +1,47 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+
+/** A drop-down with a search box at the top. */
+export function SearchSelect({ value, options, onChange, placeholder = "Select…" }: { value: string; options: string[]; onChange: (v: string) => void; placeholder?: string }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setQ(""); setTimeout(() => search.current?.focus(), 0);
+    const close = (e: MouseEvent | TouchEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", close); document.addEventListener("touchstart", close);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("touchstart", close); };
+  }, [open]);
+
+  const s = q.trim().toLowerCase();
+  const list = s ? options.filter((o) => o.toLowerCase().includes(s)).sort((a, b) => Number(!a.toLowerCase().startsWith(s)) - Number(!b.toLowerCase().startsWith(s))) : options;
+  const pick = (o: string) => { onChange(o); setOpen(false); };
+
+  return (
+    <div ref={box} className="relative">
+      <button type="button" className="input flex items-center justify-between text-left" onClick={() => setOpen(!open)} aria-haspopup="listbox" aria-expanded={open}>
+        <span className={value ? "" : "text-ink/40"}>{value || placeholder}</span>
+        <span className="text-ink/40" aria-hidden>▾</span>
+      </button>
+      {open && (
+        <div className="absolute z-30 mt-1 w-full overflow-hidden rounded-2xl border border-mist bg-white shadow-lg">
+          <div className="border-b border-mist p-2">
+            <input ref={search} className="input" placeholder="🔍 Search" value={q} onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (list[0]) pick(list[0]); } if (e.key === "Escape") setOpen(false); }} />
+          </div>
+          <ul role="listbox" className="max-h-64 overflow-y-auto py-1">
+            {list.length === 0 && <li className="px-4 py-2 text-sm text-ink/50">No match</li>}
+            {list.map((o) => (
+              <li key={o} role="option" aria-selected={o === value}>
+                <button type="button" className={`w-full px-4 py-2 text-left text-sm hover:bg-cream ${o === value ? "font-semibold" : ""}`} onClick={() => pick(o)}>{o === value ? "✓ " : ""}{o}</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
