@@ -1,14 +1,14 @@
-# Welcome to the PsyCircle pilot
+# Welcome to the PsyHuddle pilot
 
-Thank you for helping test PsyCircle, a free community for psychologists, psychology professionals, researchers and students. This is an early test version, so you may find rough edges. Your feedback shapes what we build next.
+Thank you for helping test PsyHuddle, a free community for psychologists, psychology professionals, researchers and students. This is an early test version, so you may find rough edges. Your feedback shapes what we build next.
 
-**Link:** https://psycircle.vercel.app
+**Link:** https://psyhuddle.vercel.app
 
 ## 1. Join (2 minutes)
-1. Open the link and tap **Join PsyCircle**.
+1. Open the link and tap **Join PsyHuddle**.
 2. Enter your email and tap **Send me a code**. The email comes from *psycircle.team@gmail.com* (check spam if you don't see it within a minute).
 3. Type the code from the email, then choose a password.
-4. Fill in your profile: pick your role (Registered psychologist, Psychology professional, Researcher or Student), add your city, experience and, if registered, your licence number. Tick the consent box and tap **Enter PsyCircle**.
+4. Fill in your profile: pick your role (Registered psychologist, Psychology professional, Researcher or Student), add your city, experience and, if registered, your licence number. Tick the consent box and tap **Enter PsyHuddle**.
 
 Next time, just sign in with your email and password.
 
@@ -16,7 +16,7 @@ Next time, just sign in with your email and password.
 - **Android (Chrome):** open the link, tap the **⋮** menu, then **Install app** or **Add to Home screen**.
 - **iPhone (Safari):** open the link, tap the **Share** button, then **Add to Home Screen**.
 
-PsyCircle then opens full screen from its own icon.
+PsyHuddle then opens full screen from its own icon.
 
 ## 3. Things to try
 - **Network:** find colleagues and send connection requests. You can only message people you're connected with.

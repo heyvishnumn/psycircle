@@ -50,7 +50,7 @@ begin
      where n.actor = me and n.user_id <> me and not n.pushed and n.created_at > now() - interval '5 minutes'
     returning n.user_id, n.body, n.link
   )
-  select s.endpoint, s.p256dh, s.auth, 'PsyCircle'::text, mine.body, coalesce(mine.link, '/notifications')
+  select s.endpoint, s.p256dh, s.auth, 'PsyHuddle'::text, mine.body, coalesce(mine.link, '/notifications')
     from mine join push_subscriptions s on s.user_id = mine.user_id;
 end $$;
 grant execute on function claim_my_pushes() to authenticated;

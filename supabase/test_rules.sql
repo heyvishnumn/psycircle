@@ -1,4 +1,4 @@
--- Behaviour tests for PsyCircle database rules. Run against a scratch database.
+-- Behaviour tests for PsyHuddle database rules. Run against a scratch database.
 \set ON_ERROR_STOP 0
 grant usage on schema storage to authenticated;
 

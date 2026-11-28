@@ -69,11 +69,11 @@ export default function Onboarding() {
       </div>
       <div className="card space-y-3 text-sm">
         <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          <span>I agree to the <Link href="/terms" target="_blank" className="underline">Terms</Link> and <Link href="/privacy" target="_blank" className="underline">Privacy notice</Link>, and consent to PsyCircle processing my profile data to run the community. I will never share identifiable client information.</span></label>
+          <span>I agree to the <Link href="/terms" target="_blank" className="underline">Terms</Link> and <Link href="/privacy" target="_blank" className="underline">Privacy notice</Link>, and consent to PsyHuddle processing my profile data to run the community. I will never share identifiable client information.</span></label>
         <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} />
           <span>Send me occasional emails about community events (optional).</span></label>
       </div>
-      <button className="btn-coral w-full py-3 text-base" disabled={busy}>{busy ? "Saving…" : "Enter PsyCircle"}</button>
+      <button className="btn-coral w-full py-3 text-base" disabled={busy}>{busy ? "Saving…" : "Enter PsyHuddle"}</button>
       <ErrorText msg={err} />
     </form>
   );

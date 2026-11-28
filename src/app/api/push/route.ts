@@ -20,12 +20,12 @@ export async function POST(req: Request) {
   const { data, error } = await db.rpc("claim_my_pushes");
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
-  webpush.setVapidDetails("https://psycircle.vercel.app", PUBLIC, priv);
+  webpush.setVapidDetails("https://psyhuddle.vercel.app", PUBLIC, priv);
   const rows = (data || []) as { endpoint: string; p256dh: string; auth: string; title: string; body: string; link: string }[];
   let sent = 0;
   await Promise.all(rows.map(async (r) => {
     try {
-      await webpush.sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, JSON.stringify({ title: r.title, body: r.body, link: r.link }), { TTL: 86400, urgency: "high" });
+      await webpush.sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, JSON.stringify({ title: r.title === "PsyCircle" ? "PsyHuddle" : r.title, body: r.body, link: r.link }), { TTL: 86400, urgency: "high" });
       sent++;
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode;

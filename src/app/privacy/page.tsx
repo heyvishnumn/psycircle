@@ -2,7 +2,7 @@ import { LegalPage } from "@/components/LegalPage";
 export default function Privacy() {
   return (
     <LegalPage title="Privacy notice">
-      <p>PsyCircle is a pilot community for people working in psychology. This notice explains what we collect and your rights under India&apos;s Digital Personal Data Protection Act, 2023.</p>
+      <p>PsyHuddle is a pilot community for people working in psychology. This notice explains what we collect and your rights under India&apos;s Digital Personal Data Protection Act, 2023.</p>
       <h2>What we collect</h2>
       <p>Your email, name, and the profile details you choose to add (photo, role, organisation, location, experience, licence details, specialisations, languages, work history). If you sign up with LinkedIn, we receive your name, email and profile photo from LinkedIn. We also store what you post, your messages, connections, referrals, reports and voice room participation (voice rooms are not recorded).</p>
       <h2>Why</h2>
@@ -14,7 +14,7 @@ export default function Privacy() {
       <h2>Your rights</h2>
       <p>You can see and correct your data in your profile, download all of it from Settings, withdraw consent for optional emails, and delete your account at any time from Settings. Deleting removes your data permanently.</p>
       <h2>Contact</h2>
-      <p>For any privacy question or grievance, contact the PsyCircle team through the pilot coordinator who invited you.</p>
+      <p>For any privacy question or grievance, contact the PsyHuddle team through the pilot coordinator who invited you.</p>
     </LegalPage>
   );
 }

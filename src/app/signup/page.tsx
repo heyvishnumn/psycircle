@@ -10,7 +10,7 @@ export default function Signup() {
     if (code) localStorage.setItem("psy_invite", code);
   }, []);
   return (
-    <AuthCard title="Join PsyCircle" sub="Free for psychologists, psychology professionals, researchers and students.">
+    <AuthCard title="Join PsyHuddle" sub="Free for psychologists, psychology professionals, researchers and students.">
       {process.env.NEXT_PUBLIC_LINKEDIN_ENABLED === "true" && <><LinkedInButton label="Sign up with LinkedIn" />
       <Divider /></>}
       <OtpFlow mode="signup" />

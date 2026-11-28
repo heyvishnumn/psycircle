@@ -19,7 +19,7 @@ export default function Hold() {
       <Logo />
       <div className="card space-y-2">
         <h1 className="h1">Your account is on hold</h1>
-        <p>{me!.hold_reason || "Your account was paused by the PsyCircle team."} While it&apos;s on hold you can&apos;t post, message or join rooms. An admin will review it within 48 hours.</p>
+        <p>{me!.hold_reason || "Your account was paused by the PsyHuddle team."} While it&apos;s on hold you can&apos;t post, message or join rooms. An admin will review it within 48 hours.</p>
       </div>
       {reasons.length > 0 && (
         <div className="card"><div className="label">Reasons given (reporters are kept anonymous)</div>

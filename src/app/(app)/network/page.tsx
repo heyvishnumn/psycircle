@@ -132,7 +132,7 @@ function Network() {
             <input className="input" readOnly value={invite} />
             <button className="btn-primary" onClick={() => { navigator.clipboard.writeText(invite); setCopied(true); }}>{copied ? "Copied" : "Copy"}</button>
           </div>
-          <a className="btn-coral" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent("Join me on PsyCircle, a community for psychologists: " + invite)}`}>Share on WhatsApp</a>
+          <a className="btn-coral" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent("Join me on PsyHuddle, a community for psychologists: " + invite)}`}>Share on WhatsApp</a>
         </div>
       )}
     </div>

@@ -1,6 +1,6 @@
 {
-  "name": "PsyCircle",
-  "short_name": "PsyCircle",
+  "name": "PsyHuddle",
+  "short_name": "PsyHuddle",
   "description": "A trusted community for psychologists",
   "start_url": "/feed",
   "display": "standalone",

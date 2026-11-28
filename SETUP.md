@@ -1,4 +1,4 @@
-# Putting PsyCircle live (step by step)
+# Putting PsyHuddle live (step by step)
 
 All services below are free at pilot size. Do them in this order. Claude can do most of the clicking with you if you share your screen in the Claude app.
 
@@ -8,14 +8,14 @@ All services below are free at pilot size. Do them in this order. Claude can do 
 3. When it's ready, open **SQL Editor → New query**, paste the whole of `supabase/schema.sql`, and click **Run**.
 4. **Authentication → Sign In / Providers → Email**: keep Email on, turn **Confirm email** on.
 5. After SMTP is set up (step 2), edit BOTH **Authentication → Emails → Templates → Confirm signup** and **Magic Link** so the body shows the code, e.g.:
-   `<h2>Your PsyCircle code</h2><p>Enter this code to continue: <b>{{ .Token }}</b></p><p>It expires in 1 hour.</p>`
+   `<h2>Your PsyHuddle code</h2><p>Enter this code to continue: <b>{{ .Token }}</b></p><p>It expires in 1 hour.</p>`
 6. **Project Settings → API**: copy the **Project URL** and the **anon public key**. These go into Vercel (step 3).
 
 ## 2. Resend (sends the email codes) — about 10 minutes
 Supabase's built-in email only sends a few emails an hour, which isn't enough for testers.
 1. Sign up at https://resend.com. Create an API key.
 2. In Supabase: **Authentication → Emails → SMTP Settings → Enable custom SMTP**.
-   Host `smtp.resend.com`, port `465`, user `resend`, password = your Resend API key, sender `PsyCircle <onboarding@resend.dev>`.
+   Host `smtp.resend.com`, port `465`, user `resend`, password = your Resend API key, sender `PsyHuddle <onboarding@resend.dev>`.
    **Pilot setup actually used:** Gmail. Host `smtp.gmail.com`, port `465`, username and sender = `psycircle.team@gmail.com`, password = a Google app password created in that account (myaccount.google.com/apppasswords, needs 2-Step Verification), with spaces removed.
    (Until you own a domain, Resend's test sender only delivers to your own email. Buying a domain later removes this limit. See the note at the end.)
 
@@ -23,7 +23,7 @@ Supabase's built-in email only sends a few emails an hour, which isn't enough fo
 1. Sign up at https://vercel.com with your GitHub account.
 2. **Add New → Project → Import** the `psycircle` repository.
 3. Under **Environment Variables**, add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from step 1.6 (Supabase "Connect" button → .env.local).
-4. Click **Deploy**. You'll get a link like `https://psycircle.vercel.app`.
+4. Click **Deploy**. You'll get a link like `https://psyhuddle.vercel.app`.
 5. Back in Supabase: **Authentication → URL Configuration**. Set **Site URL** to your Vercel link and add `https://YOUR-LINK/auth/callback` under Redirect URLs.
 
 ## 4. Make yourself admin
@@ -37,7 +37,7 @@ Refresh the site and an **Admin** tab appears.
 3. In Vercel → Project → Settings → Environment Variables add `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, then **Redeploy**.
 
 ## 6. LinkedIn sign-in (optional, can come later)
-1. Create a LinkedIn **Company Page** for PsyCircle (LinkedIn requires one).
+1. Create a LinkedIn **Company Page** for PsyHuddle (LinkedIn requires one).
 2. At https://www.linkedin.com/developers/apps click **Create app**, linking it to that page.
 3. On the **Products** tab, add **Sign In with LinkedIn using OpenID Connect**.
 4. On the **Auth** tab, add the redirect URL shown in Supabase under **Authentication → Providers → LinkedIn (OIDC)**.
@@ -47,7 +47,7 @@ Refresh the site and an **Admin** tab appears.
 ## Installing on a phone
 - **Android (Chrome):** open the link, tap ⋮ → **Install app** / **Add to Home screen**.
 - **iPhone (Safari):** open the link, tap Share → **Add to Home Screen**.
-It then opens full screen with the PsyCircle icon, like a normal app.
+It then opens full screen with the PsyHuddle icon, like a normal app.
 
 ## Notes
 - Licence numbers are self-reported. Admins can change a member's badge in the Admin tab.

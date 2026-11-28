@@ -155,7 +155,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
       )}
       {(p.role === "registered" || p.role === "unregistered") && (
         <div className="card"><div className="label">Registration</div><p>{p.not_registered ? "Not registered with any body" : p.licence_number ? `${p.licence_body || "Registered"} · ${p.licence_number}` : "Not provided"}</p>
-          <p className="mt-1 text-xs text-ink/50">Self-reported. PsyCircle doesn&apos;t verify licences in this pilot.</p></div>
+          <p className="mt-1 text-xs text-ink/50">Self-reported. PsyHuddle doesn&apos;t verify licences in this pilot.</p></div>
       )}
       {jobs.length > 0 && (
         <div className="card"><div className="label">Experience</div>

@@ -51,7 +51,7 @@ export default function Settings() {
           const { data } = await sb().rpc("export_my_data");
           const a = document.createElement("a");
           a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-          a.download = `psycircle-${me!.username}.json`; a.click();
+          a.download = `psyhuddle-${me!.username}.json`; a.click();
         }}>Download my data</button>
         <button className="btn-ghost text-red-700" onClick={async () => {
           if (prompt('This permanently deletes your account, posts, messages and connections. Type DELETE to confirm.') !== "DELETE") return;

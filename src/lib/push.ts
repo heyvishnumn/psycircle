@@ -16,7 +16,7 @@ export const pushSupported = () => typeof window !== "undefined" && "serviceWork
 export async function enablePush(userId: string): Promise<string> {
   if (!pushSupported()) {
     const ios = /iphone|ipad/i.test(navigator.userAgent);
-    return ios ? "On iPhone, first add PsyCircle to your Home Screen, then open it from there" : "Not supported on this browser";
+    return ios ? "On iPhone, first add PsyHuddle to your Home Screen, then open it from there" : "Not supported on this browser";
   }
   if (!VAPID_PUBLIC_KEY) return "Push isn't set up yet (the admin needs to add the push keys)";
   const perm = await Notification.requestPermission();

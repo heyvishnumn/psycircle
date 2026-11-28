@@ -70,10 +70,10 @@ export function RightRail() {
       )}
       <Link href="/network?tab=invite" className="block overflow-hidden rounded-3xl bg-gradient-to-br from-brand to-brand2 p-4 text-white shadow-card">
         <div className="font-bold">Invite colleagues</div>
-        <p className="mt-1 text-sm text-white/80">PsyCircle grows best through people you trust. Share your personal link.</p>
+        <p className="mt-1 text-sm text-white/80">PsyHuddle grows best through people you trust. Share your personal link.</p>
         <span className="mt-3 inline-block rounded-full bg-white px-3 py-1.5 text-xs font-bold text-brand">Get my link</span>
       </Link>
-      <p className="px-2 text-xs text-ink/40"><Link href="/privacy" className="hover:underline">Privacy</Link> · <Link href="/terms" className="hover:underline">Terms</Link> · PsyCircle pilot</p>
+      <p className="px-2 text-xs text-ink/40"><Link href="/privacy" className="hover:underline">Privacy</Link> · <Link href="/terms" className="hover:underline">Terms</Link> · PsyHuddle pilot</p>
     </aside>
   );
 }

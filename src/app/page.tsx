@@ -27,7 +27,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
             <h1 className="mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight md:text-6xl">A trusted circle for people who work in psychology.</h1>
             <p className="mt-5 max-w-xl text-lg text-white/85">Talk with colleagues, share what you&apos;re learning, refer clients safely and join live voice rooms, all in one place.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/signup" className="btn bg-white px-7 py-3.5 text-base text-brand shadow-xl hover:brightness-95">Join PsyCircle</Link>
+              <Link href="/signup" className="btn bg-white px-7 py-3.5 text-base text-brand shadow-xl hover:brightness-95">Join PsyHuddle</Link>
               <Link href="/login" className="btn border border-white/50 px-7 py-3.5 text-base text-white hover:bg-white/10">I have an account</Link>
             </div>
           </div>

@@ -20,7 +20,7 @@ export function ReportDialog({ userId, postId, onClose }: { userId: string; post
             e.preventDefault();
             const { error } = await sb().from("reports").insert({ reporter: me!.id, reported: userId, reason, description: desc, post_id: postId || null });
             if (block) await sb().from("blocks").insert({ blocker: me!.id, blocked: userId });
-            setMsg(error ? (error.code === "23505" ? "You've already reported this member. Our team is reviewing it." : error.message) : "Thanks. Your report was sent to the PsyCircle team. The member won't see who reported them.");
+            setMsg(error ? (error.code === "23505" ? "You've already reported this member. Our team is reviewing it." : error.message) : "Thanks. Your report was sent to the PsyHuddle team. The member won't see who reported them.");
           }}>
             <h2 className="font-serif text-xl font-semibold">Report member</h2>
             <div><label className="label">Reason</label><select className="input" value={reason} onChange={(e) => setReason(e.target.value)}>{REPORT_REASONS.map((r) => <option key={r}>{r}</option>)}</select></div>

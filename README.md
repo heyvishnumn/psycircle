@@ -1,4 +1,4 @@
-# PsyCircle
+# PsyHuddle
 
 A community platform for psychologists, psychology professionals, researchers and students (pilot: India).
 

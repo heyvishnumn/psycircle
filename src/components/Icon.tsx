@@ -32,9 +32,23 @@ export function Logo({ small = false }: { small?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2">
       <span className={`grid place-items-center rounded-2xl bg-gradient-to-br from-brand to-brand2 text-white shadow-md shadow-brand/30 ${small ? "h-8 w-8" : "h-10 w-10"}`}>
-        <svg width={small ? 18 : 22} height={small ? 18 : 22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="2.5" fill="currentColor" /></svg>
+        <HuddleMark size={small ? 20 : 24} />
       </span>
-      <span className={`font-extrabold tracking-tight ${small ? "text-lg" : "text-xl"}`}>Psy<span className="brand-text">Circle</span></span>
+      <span className={`font-extrabold tracking-tight ${small ? "text-lg" : "text-xl"}`}>Psy<span className="brand-text">Huddle</span></span>
     </span>
+  );
+}
+
+/** Three people gathered together: the PsyHuddle mark. */
+export function HuddleMark({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <circle cx="12" cy="8" r="3.3" />
+      <circle cx="6" cy="10.5" r="2.6" opacity="0.8" />
+      <circle cx="18" cy="10.5" r="2.6" opacity="0.8" />
+      <path d="M6.5 20a5.5 5.5 0 0 1 11 0z" />
+      <path d="M1.8 18.5a4.2 4.2 0 0 1 6-3.6 7 7 0 0 0-2 4.6H1.8z" opacity="0.8" />
+      <path d="M22.2 18.5a4.2 4.2 0 0 0-6-3.6 7 7 0 0 1 2 4.6h4z" opacity="0.8" />
+    </svg>
   );
 }

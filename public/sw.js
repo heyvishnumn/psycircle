@@ -1,5 +1,5 @@
-// Minimal service worker: makes PsyCircle installable and shows an offline page.
-const CACHE = "psycircle-v4";
+// Minimal service worker: makes PsyHuddle installable and shows an offline page.
+const CACHE = "psyhuddle-v5";
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/offline.html"])));
   self.skipWaiting();
@@ -27,6 +27,6 @@ self.addEventListener("push", (e) => {
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
     // If the member is looking at the app right now, the in-app pop-up is enough.
     if (list.some((c) => c.focused && c.visibilityState === "visible")) return;
-    return self.registration.showNotification(d.title || "PsyCircle", { body: d.body || "", icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", tag: link, renotify: true, data: { link } });
+    return self.registration.showNotification(d.title || "PsyHuddle", { body: d.body || "", icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", tag: link, renotify: true, data: { link } });
   }));
 });

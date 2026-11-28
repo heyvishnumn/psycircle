@@ -9,10 +9,10 @@ const THEME = "violet";
 const THEME_COLOR: Record<string, string> = { violet: "#6D5DF6", teal: "#0D9488", sunset: "#F2545B", classic: "#0F2A2E" };
 
 export const metadata: Metadata = {
-  title: "PsyCircle",
+  title: "PsyHuddle",
   description: "A trusted community for psychologists, researchers and students.",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "PsyCircle", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "PsyHuddle", statusBarStyle: "default" },
   icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
 };
 export const viewport: Viewport = { themeColor: THEME_COLOR[THEME], width: "device-width", initialScale: 1 };

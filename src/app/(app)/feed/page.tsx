@@ -56,7 +56,7 @@ export default function Feed() {
 
   const share = async (p: Post) => {
     const url = `${location.origin}/feed#${p.id}`;
-    try { if (navigator.share) await navigator.share({ title: "PsyCircle", text: p.body.slice(0, 100), url }); else { await navigator.clipboard.writeText(url); setToast("Link copied"); setTimeout(() => setToast(""), 2000); } } catch { /* cancelled */ }
+    try { if (navigator.share) await navigator.share({ title: "PsyHuddle", text: p.body.slice(0, 100), url }); else { await navigator.clipboard.writeText(url); setToast("Link copied"); setTimeout(() => setToast(""), 2000); } } catch { /* cancelled */ }
   };
 
   return (
