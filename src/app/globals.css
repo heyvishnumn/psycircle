@@ -2,15 +2,38 @@
 @tailwind components;
 @tailwind utilities;
 
-body { background: #F4F1EC; color: #0F2A2E; }
+/* Colour themes. The active one is set on <html data-theme="..."> in src/app/layout.tsx. Values are R G B. */
+:root, [data-theme="violet"] {
+  --brand: 109 93 246; --brand2: 168 85 247; --accent: 255 107 139; --onaccent: 255 255 255;
+  --ink: 30 27 58; --bg: 245 244 251; --line: 231 229 244; --soft: 239 236 255;
+}
+[data-theme="teal"] {
+  --brand: 13 148 136; --brand2: 6 182 212; --accent: 245 158 11; --onaccent: 255 255 255;
+  --ink: 15 42 46; --bg: 241 248 247; --line: 220 235 232; --soft: 224 244 241;
+}
+[data-theme="sunset"] {
+  --brand: 242 84 91; --brand2: 255 142 83; --accent: 255 181 71; --onaccent: 30 42 74;
+  --ink: 30 42 74; --bg: 255 247 243; --line: 243 227 218; --soft: 255 236 228;
+}
+[data-theme="classic"] {
+  --brand: 15 42 46; --brand2: 27 63 68; --accent: 245 158 123; --onaccent: 15 42 46;
+  --ink: 15 42 46; --bg: 244 241 236; --line: 230 225 216; --soft: 236 231 222;
+}
+
+input[type=checkbox], input[type=radio] { accent-color: rgb(var(--brand)); width: 1.05rem; height: 1.05rem; }
+body { background: rgb(var(--bg)); color: rgb(var(--ink)); -webkit-tap-highlight-color: transparent; }
 @layer components {
-  .card { @apply bg-white rounded-2xl border border-mist p-4; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition disabled:opacity-50; }
-  .btn-primary { @apply btn bg-ink text-cream hover:bg-[#1b3f44]; }
-  .btn-coral { @apply btn bg-coral text-ink hover:brightness-95; }
-  .btn-ghost { @apply btn border border-mist bg-white hover:bg-cream; }
-  .input { @apply w-full rounded-xl border border-mist bg-white px-3 py-2 text-sm outline-none focus:border-ink; }
-  .label { @apply block text-xs font-semibold uppercase tracking-wide text-ink/60 mb-1; }
-  .h1 { @apply font-serif text-2xl font-semibold; }
-  .muted { @apply text-sm text-ink/60; }
+  .card { @apply bg-white rounded-3xl border border-mist/70 p-4 shadow-card; }
+  .btn { @apply whitespace-nowrap inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100; }
+  .btn-primary { @apply btn bg-gradient-to-r from-brand to-brand2 text-white shadow-md shadow-brand/25 hover:brightness-105; }
+  .btn-coral { @apply btn bg-accent text-onaccent hover:brightness-105; }
+  .btn-ghost { @apply btn border border-mist bg-white text-ink hover:bg-soft; }
+  .input { @apply w-full rounded-2xl border border-mist bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-ink/35 focus:border-brand focus:ring-4 focus:ring-brand/10; }
+  .label { @apply block text-xs font-semibold text-ink/60 mb-1.5; }
+  .h1 { @apply text-2xl font-extrabold tracking-tight; }
+  .muted { @apply text-sm text-ink/55; }
+  .chip { @apply rounded-full px-3.5 py-1.5 text-sm font-medium transition; }
+  .chip-on { @apply chip bg-brand text-white; }
+  .chip-off { @apply chip bg-white text-ink/70 border border-mist hover:border-brand/40; }
+  .brand-text { @apply bg-gradient-to-r from-brand to-brand2 bg-clip-text text-transparent; }
 }

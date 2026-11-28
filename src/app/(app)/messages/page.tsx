@@ -67,7 +67,7 @@ export default function Messages() {
           {err && <p className="text-sm text-red-700">{err}</p>}
         </div>
       )}
-      <div className="card divide-y divide-mist p-0">
+      <div className="card divide-y divide-mist/70 overflow-hidden p-0">
         {convs.length === 0 && <p className="muted p-4">No conversations yet.</p>}
         {convs.map((c) => {
           const last = c.messages[0];
@@ -76,13 +76,13 @@ export default function Messages() {
           const p = pic(c);
           return (
             <Link key={c.id} href={`/messages/${c.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-cream">
-              {c.is_group ? <div className="grid h-10 w-10 place-items-center rounded-full bg-coral font-bold">{(c.title || "G")[0]}</div> : p ? <span className="relative shrink-0"><Avatar p={p} /><OnlineDot last={seen[p.id]} /></span> : null}
+              {c.is_group ? <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-brand2 font-bold text-white">{(c.title || "G")[0]}</div> : p ? <span className="relative shrink-0"><Avatar p={p} /><OnlineDot last={seen[p.id]} /></span> : null}
               <div className="min-w-0 flex-1">
                 <div className={`truncate ${unread ? "font-bold" : "font-semibold"}`}>{name(c)}{c.is_group && <span className="ml-2 text-xs font-normal text-ink/50">{c.conversation_members.length} people</span>}</div>
                 <div className={`truncate text-sm ${unread ? "text-ink" : "text-ink/50"}`}>{last ? last.body : "No messages yet"}</div>
               </div>
               {last && <span className="text-xs text-ink/40">{timeAgo(last.created_at)}</span>}
-              {unread && <span className="h-2.5 w-2.5 rounded-full bg-coral" />}
+              {unread && <span className="h-2.5 w-2.5 rounded-full bg-brand" />}
             </Link>
           );
         })}

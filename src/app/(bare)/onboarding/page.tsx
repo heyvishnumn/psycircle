@@ -1,4 +1,5 @@
 "use client";
+import { Logo } from "@/components/Icon";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -44,7 +45,7 @@ export default function Onboarding() {
       }}
     >
       <div>
-        <div className="font-serif text-2xl font-semibold">Psy<span className="text-coral">Circle</span></div>
+        <Logo />
         <h1 className="h1 mt-4">Set up your profile</h1>
         <p className="muted">This is how other members will see you. You can change it any time.</p>
       </div>

@@ -7,7 +7,7 @@ import { PersonRow } from "@/components/PersonRow";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
 
 type Ref = { id: string; sender: string; recipient: string; client_age_group: string | null; concern: string; urgency: string; mode: string; language: string | null; city: string | null; notes: string | null; status: string; response_note: string | null; created_at: string; s: Profile; r: Profile };
-const URG: Record<string, string> = { routine: "bg-cream", soon: "bg-[#F6E7B8]", urgent: "bg-coral" };
+const URG: Record<string, string> = { routine: "bg-cream", soon: "bg-[#F6E7B8]", urgent: "bg-accent text-onaccent" };
 
 function Referrals() {
   const { me } = useAuth();
@@ -51,9 +51,9 @@ function Referrals() {
       <h1 className="h1">Referrals</h1>
       <p className="muted">Refer a client to a registered psychologist. Never include the client&apos;s name, contact details or anything that identifies them. Share those directly once the referral is accepted.</p>
       <div className="flex gap-1">
-        {canReceive && <button onClick={() => setTab("received")} className={`rounded-full px-3 py-1.5 text-sm ${tab === "received" ? "bg-ink text-cream" : "bg-white"}`}>Received</button>}
-        {canSend && <button onClick={() => setTab("sent")} className={`rounded-full px-3 py-1.5 text-sm ${tab === "sent" ? "bg-ink text-cream" : "bg-white"}`}>Sent</button>}
-        {canSend && <button onClick={() => { setTab("new"); setMsg(""); }} className={`rounded-full px-3 py-1.5 text-sm ${tab === "new" ? "bg-ink text-cream" : "bg-white"}`}>+ New referral</button>}
+        {canReceive && <button onClick={() => setTab("received")} className={`rounded-full px-3 py-1.5 text-sm ${tab === "received" ? "bg-brand text-white" : "bg-white"}`}>Received</button>}
+        {canSend && <button onClick={() => setTab("sent")} className={`rounded-full px-3 py-1.5 text-sm ${tab === "sent" ? "bg-brand text-white" : "bg-white"}`}>Sent</button>}
+        {canSend && <button onClick={() => { setTab("new"); setMsg(""); }} className={`rounded-full px-3 py-1.5 text-sm ${tab === "new" ? "bg-brand text-white" : "bg-white"}`}>+ New referral</button>}
       </div>
 
       {!canSend && <div className="card muted">Referrals are for practising professionals. As a {me!.role}, you can&apos;t send or receive them.</div>}
@@ -97,7 +97,7 @@ function Referrals() {
                   <span className="font-semibold">{tab === "received" ? "From" : "To"} {displayName(who)}</span>
                   <span className="text-xs text-ink/40">{timeAgo(r.created_at)}</span>
                   <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-semibold ${URG[r.urgency]}`}>{r.urgency}</span>
-                  <span className="rounded-full bg-ink px-2 py-0.5 text-xs text-cream">{r.status}</span>
+                  <span className="rounded-full bg-soft px-2 py-0.5 text-xs font-semibold capitalize text-brand">{r.status}</span>
                 </div>
                 <p className="font-medium">{r.concern}</p>
                 <p className="text-sm text-ink/60">{[r.client_age_group, r.mode.replace("_", " "), r.language, r.city].filter(Boolean).join(" · ")}</p>

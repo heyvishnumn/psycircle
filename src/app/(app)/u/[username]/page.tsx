@@ -9,6 +9,7 @@ import { Badge } from "@/components/Badge";
 import { ReportDialog } from "@/components/ReportDialog";
 import { uploadAvatar } from "@/components/ProfileForm";
 import { usePresence, lastSeenText, isOnline } from "@/lib/presence";
+import { Icon } from "@/components/Icon";
 import { openChat } from "@/lib/connections";
 import { displayName, type Profile } from "@/lib/types";
 
@@ -27,6 +28,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
   const [note, setNote] = useState("");
   const [asking, setAsking] = useState(false);
   const [photo, setPhoto] = useState("");
+  const [more, setMore] = useState(false);
 
   const load = useCallback(async () => {
     const { data } = await sb().from("profiles").select("*").eq("username", username.toLowerCase()).maybeSingle();
@@ -49,78 +51,93 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
   const exp = [p.experience_years ? `${p.experience_years} yr` : "", p.experience_months ? `${p.experience_months} mo` : ""].filter(Boolean).join(" ");
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
-      <div className="card">
-        <div className="flex items-start gap-4">
-          {self ? (
-            <label className="relative shrink-0 cursor-pointer" title="Change photo">
-              <Avatar p={p} size={84} />
-              <span className="absolute -bottom-1 -right-1 grid h-8 w-8 place-items-center rounded-full border-2 border-white bg-coral text-sm text-ink" aria-hidden>📷</span>
-              <input type="file" accept="image/*" className="hidden" aria-label="Change profile photo" onChange={async (e) => {
-                const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
-                setPhoto("Uploading photo…");
-                try {
-                  const url = await uploadAvatar(me!.id, f);
-                  const { error } = await sb().from("profiles").update({ avatar_url: url }).eq("id", me!.id);
-                  if (error) throw error;
-                  setP({ ...p, avatar_url: url }); setPhoto("Photo updated.");
-                } catch (x) { setPhoto((x as Error).message); }
-              }} />
-            </label>
-          ) : <Avatar p={p} size={84} />}
-          <div className="min-w-0 flex-1">
-            <h1 className="font-serif text-2xl font-semibold">{displayName(p)}</h1>
-            <div className="text-sm text-ink/50">@{p.username}</div>
-            {seen[p.id] && <div className={`text-xs ${isOnline(seen[p.id]) ? "text-green-700" : "text-ink/50"}`}>{isOnline(seen[p.id]) ? "● " : ""}{lastSeenText(seen[p.id])}</div>}
-            <div className="mt-1"><Badge role={p.role} /></div>
-            {p.headline && <p className="mt-2">{p.headline}</p>}
-            <p className="mt-1 text-sm text-ink/60">{[p.organisation && !p.hide_organisation ? p.organisation : null, [p.city, p.country].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</p>
-            <p className="mt-1 text-sm text-ink/60">{count} connections{exp && ` · ${exp} experience`}</p>
-          </div>
+    <div className="space-y-4">
+      <div className="card overflow-hidden p-0">
+        <div className="relative h-32 bg-gradient-to-br from-brand via-brand2 to-accent sm:h-40">
+          <svg className="absolute inset-0 h-full w-full opacity-20" aria-hidden><defs><pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" fill="white" /></pattern></defs><rect width="100%" height="100%" fill="url(#dots)" /></svg>
         </div>
-        {self && photo && <p className="mt-2 text-sm text-ink/70">{photo}</p>}
-        {self && !p.avatar_url && !photo && <p className="mt-2 text-sm text-ink/60">Tap your picture to add a photo.</p>}
-        <div className="mt-4 flex flex-wrap gap-2">
-          {self ? (
-            <>
-              <Link href="/profile/edit" className="btn-primary">Edit profile</Link>
-              <Link href="/settings" className="btn-ghost">Settings</Link>
-              {me!.is_admin && <Link href="/admin" className="btn-ghost">Admin</Link>}
-            </>
-          ) : blocked ? (
-            <button className="btn-ghost" onClick={async () => { await sb().from("blocks").delete().match({ blocker: me!.id, blocked: p.id }); load(); }}>Unblock</button>
-          ) : (
-            <>
-              {conn?.status === "accepted" ? (
-                <button className="btn-primary" onClick={async () => router.push(`/messages/${await openChat(p.id)}`)}>Message</button>
-              ) : conn?.status === "pending" || (conn?.status === "declined" && conn.requester === me!.id) ? (
-                conn.status === "declined" ? <span className="btn-ghost">Request sent</span> :
-                conn.requester === me!.id ? <span className="btn-ghost">Request sent</span>
-                  : <button className="btn-primary" onClick={async () => { await sb().from("connections").update({ status: "accepted", responded_at: new Date().toISOString() }).eq("id", conn.id); load(); }}>Accept request</button>
-              ) : asking ? (
-                <div className="flex w-full gap-2">
-                  <input className="input" placeholder="Add a note (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
-                  <button className="btn-primary" onClick={async () => {
-                    if (conn) await sb().from("connections").delete().eq("id", conn.id); // clear an old declined request
-                    await sb().from("connections").insert({ requester: me!.id, addressee: p.id, note: note || null }); setAsking(false); load();
-                  }}>Send</button>
-                </div>
-              ) : <button className="btn-primary" onClick={() => setAsking(true)}>Connect</button>}
-              {p.role === "registered" && p.accepts_referrals && (me!.role === "registered" || me!.role === "unregistered") && (
-                <Link href={`/referrals?to=${p.id}`} className="btn-coral">Refer a client</Link>
-              )}
-              {conn?.status === "accepted" && <button className="btn-ghost" onClick={async () => { if (confirm("Remove this connection?")) { await sb().from("connections").delete().eq("id", conn.id); load(); } }}>Remove connection</button>}
-              <button className="btn-ghost" onClick={async () => { if (confirm(`Block ${p.full_name}? They won't be able to message or see your posts.`)) { await sb().from("blocks").insert({ blocker: me!.id, blocked: p.id }); load(); } }}>Block</button>
-              <button className="btn-ghost text-red-700" onClick={() => setReport(true)}>Report</button>
-            </>
-          )}
+        <div className="px-4 pb-4 sm:px-6">
+          <div className="-mt-14 flex items-end justify-between gap-3">
+            {self ? <label className="relative block cursor-pointer" title="Change photo">
+                <span className="block rounded-full bg-white p-1 shadow-card"><Avatar p={p} size={104} /></span>
+                <span className="absolute bottom-1 right-1 grid h-9 w-9 place-items-center rounded-full border-[3px] border-white bg-brand text-white" aria-hidden><Icon name="camera" size={16} /></span>
+                <input type="file" accept="image/*" className="hidden" aria-label="Change profile photo" onChange={async (e) => {
+                  const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
+                  setPhoto("Uploading photo…");
+                  try {
+                    const url = await uploadAvatar(me!.id, f);
+                    const { error } = await sb().from("profiles").update({ avatar_url: url }).eq("id", me!.id);
+                    if (error) throw error;
+                    setP({ ...p, avatar_url: url }); setPhoto("Photo updated.");
+                  } catch (x) { setPhoto((x as Error).message); }
+                }} />
+              </label> : <span className="relative block rounded-full bg-white p-1 shadow-card"><Avatar p={p} size={104} />{isOnline(seen[p.id]) && <span className="absolute bottom-2 right-2 h-5 w-5 rounded-full border-[3px] border-white bg-green-500" />}</span>}
+            {!self && !blocked && (
+              <div className="relative mb-1">
+                <button className="grid h-10 w-10 place-items-center rounded-full border border-mist bg-white text-ink/60 hover:bg-cream" aria-label="More options" onClick={() => setMore(!more)}><Icon name="more" size={20} /></button>
+                {more && (
+                  <div className="absolute right-0 z-10 mt-1 w-48 overflow-hidden rounded-2xl border border-mist bg-white py-1 text-sm shadow-pop">
+                    {conn?.status === "accepted" && <button className="w-full px-4 py-2 text-left hover:bg-cream" onClick={async () => { setMore(false); if (confirm("Remove this connection?")) { await sb().from("connections").delete().eq("id", conn.id); load(); } }}>Remove connection</button>}
+                    <button className="w-full px-4 py-2 text-left hover:bg-cream" onClick={async () => { setMore(false); if (confirm(`Block ${p.full_name}? They won't be able to message or see your posts.`)) { await sb().from("blocks").insert({ blocker: me!.id, blocked: p.id }); load(); } }}>Block</button>
+                    <button className="w-full px-4 py-2 text-left text-red-600 hover:bg-cream" onClick={() => { setMore(false); setReport(true); }}>Report</button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+          <div className="mt-3">
+            <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-extrabold tracking-tight">{displayName(p)}</h1><Badge role={p.role} /></div>
+            <div className="text-sm text-ink/50">@{p.username}{seen[p.id] && <span className={isOnline(seen[p.id]) ? "font-semibold text-green-600" : ""}> · {lastSeenText(seen[p.id])}</span>}</div>
+            {p.headline && <p className="mt-2 text-[15px] font-medium">{p.headline}</p>}
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink/55">
+              {p.organisation && !p.hide_organisation && <span className="flex items-center gap-1"><Icon name="briefcase" size={15} />{p.organisation}</span>}
+              {(p.city || p.country) && <span className="flex items-center gap-1"><Icon name="pin" size={15} />{[p.city, p.country].filter(Boolean).join(", ")}</span>}
+            </div>
+            <div className="mt-3 flex gap-5 text-sm">
+              <span><b className="text-base">{count}</b> <span className="text-ink/55">connections</span></span>
+              {exp && <span><b className="text-base">{exp}</b> <span className="text-ink/55">experience</span></span>}
+            </div>
+          </div>
+          {self && photo && <p className="mt-2 text-sm text-ink/70">{photo}</p>}
+          {self && !p.avatar_url && !photo && <p className="mt-2 text-sm text-ink/60">Tap your picture to add a photo.</p>}
+          <div className="mt-4 flex flex-wrap gap-2">
+            {self ? (
+              <>
+                <Link href="/profile/edit" className="btn-primary flex-1 sm:flex-none">Edit profile</Link>
+                <Link href="/settings" className="btn-ghost flex-1 sm:flex-none">Settings</Link>
+                {me!.is_admin && <Link href="/admin" className="btn-ghost flex-1 sm:flex-none">Admin</Link>}
+              </>
+            ) : blocked ? (
+              <button className="btn-ghost" onClick={async () => { await sb().from("blocks").delete().match({ blocker: me!.id, blocked: p.id }); load(); }}>Unblock</button>
+            ) : (
+              <>
+                {conn?.status === "accepted" ? (
+                  <button className="btn-primary flex-1 sm:flex-none" onClick={async () => router.push(`/messages/${await openChat(p.id)}`)}><Icon name="chat" size={17} /> Message</button>
+                ) : conn?.status === "pending" || (conn?.status === "declined" && conn.requester === me!.id) ? (
+                  conn.status === "declined" || conn.requester === me!.id ? <span className="btn-ghost flex-1 sm:flex-none">Request sent</span>
+                    : <button className="btn-primary flex-1 sm:flex-none" onClick={async () => { await sb().from("connections").update({ status: "accepted", responded_at: new Date().toISOString() }).eq("id", conn.id); load(); }}>Accept request</button>
+                ) : asking ? (
+                  <div className="flex w-full gap-2">
+                    <input className="input" placeholder="Add a note (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
+                    <button className="btn-primary" onClick={async () => {
+                      if (conn) await sb().from("connections").delete().eq("id", conn.id); // clear an old declined request
+                      await sb().from("connections").insert({ requester: me!.id, addressee: p.id, note: note || null }); setAsking(false); load();
+                    }}>Send</button>
+                  </div>
+                ) : <button className="btn-primary flex-1 sm:flex-none" onClick={() => setAsking(true)}><Icon name="plus" size={17} /> Connect</button>}
+                {p.role === "registered" && p.accepts_referrals && (me!.role === "registered" || me!.role === "unregistered") && (
+                  <Link href={`/referrals?to=${p.id}`} className="btn-ghost flex-1 sm:flex-none"><Icon name="send" size={16} /> Refer a client</Link>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </div>
       {p.bio && <div className="card"><div className="label">About</div><p className="whitespace-pre-wrap">{p.bio}</p></div>}
       {(p.specialisations?.length > 0 || p.languages?.length > 0) && (
         <div className="card space-y-3">
-          {p.specialisations?.length > 0 && <div><div className="label">Specialisations</div><div className="flex flex-wrap gap-2">{p.specialisations.map((s) => <span key={s} className="rounded-full bg-cream px-3 py-1 text-sm">{s}</span>)}</div></div>}
-          {p.languages?.length > 0 && <div><div className="label">Languages</div><p>{p.languages.join(", ")}</p></div>}
+          {p.specialisations?.length > 0 && <div><div className="label">Specialisations</div><div className="flex flex-wrap gap-2">{p.specialisations.map((s) => <span key={s} className="rounded-full bg-soft px-3 py-1 text-sm font-medium text-brand">{s}</span>)}</div></div>}
+          {p.languages?.length > 0 && <div><div className="label">Languages</div><div className="flex flex-wrap gap-2">{p.languages.map((l) => <span key={l} className="rounded-full bg-cream px-3 py-1 text-sm font-medium">{l}</span>)}</div></div>}
         </div>
       )}
       {(p.role === "registered" || p.role === "unregistered") && (

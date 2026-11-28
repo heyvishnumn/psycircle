@@ -18,10 +18,10 @@ export const ROLE_LABEL: Record<Role, string> = {
   student: "Student",
 };
 export const ROLE_BADGE: Record<Role, string> = {
-  registered: "bg-[#F59E7B] text-[#0F2A2E]",
-  unregistered: "bg-[#CFE3DF] text-[#0F2A2E]",
-  researcher: "bg-[#E4DAF2] text-[#2B1F45]",
-  student: "bg-[#F6E7B8] text-[#3F3210]",
+  registered: "bg-emerald-100 text-emerald-800",
+  unregistered: "bg-sky-100 text-sky-800",
+  researcher: "bg-violet-100 text-violet-800",
+  student: "bg-amber-100 text-amber-800",
 };
 export const REPORT_REASONS = [
   "Harassment or abuse", "Misinformation", "Impersonation or fake credentials",

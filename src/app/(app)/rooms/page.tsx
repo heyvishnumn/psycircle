@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
+import { Avatar } from "@/components/Avatar";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
 
 type Room = { id: string; title: string; is_private: boolean; created_at: string; host: Profile; room_participants: { user_id: string; last_seen: string }[] };
@@ -43,22 +44,23 @@ export default function Rooms() {
         }}>
           <input className="input" required placeholder="What's the room about?" value={title} onChange={(e) => setTitle(e.target.value)} />
           <div className="flex gap-2">
-            <button type="button" onClick={() => setPriv(false)} className={`flex-1 rounded-xl border p-3 text-left text-sm ${!priv ? "border-ink bg-ink text-cream" : "border-mist"}`}><b>Public</b><br />Anyone can join and listen</button>
-            <button type="button" onClick={() => setPriv(true)} className={`flex-1 rounded-xl border p-3 text-left text-sm ${priv ? "border-ink bg-ink text-cream" : "border-mist"}`}><b>Private</b><br />Invite only, all can speak</button>
+            <button type="button" onClick={() => setPriv(false)} className={`flex-1 rounded-xl border p-3 text-left text-sm ${!priv ? "border-brand bg-soft text-brand" : "border-mist"}`}><b>Public</b><br />Anyone can join and listen</button>
+            <button type="button" onClick={() => setPriv(true)} className={`flex-1 rounded-xl border p-3 text-left text-sm ${priv ? "border-brand bg-soft text-brand" : "border-mist"}`}><b>Private</b><br />Invite only, all can speak</button>
           </div>
           <button className="btn-primary w-full" disabled={busy}>{busy ? "Starting…" : "Go live"}</button>
           {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>}
         </form>
       )}
-      {rooms.length === 0 && <div className="card muted">No live rooms right now.</div>}
+      {rooms.length === 0 && <div className="card py-10 text-center"><div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-soft text-2xl">🎙️</div><div className="font-bold">No live rooms right now</div><p className="muted">Start one and your colleagues can drop in.</p></div>}
       {rooms.map((r) => (
-        <Link key={r.id} href={`/rooms/${r.id}`} className="card flex items-center gap-3 hover:border-ink">
-          <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-coral" />
-          <div className="flex-1">
-            <div className="font-semibold">{r.title}</div>
-            <div className="text-xs text-ink/50">{displayName(r.host)} · started {timeAgo(r.created_at)} · {recent(r)} in room{r.is_private ? " · Private" : ""}</div>
+        <Link key={r.id} href={`/rooms/${r.id}`} className="card flex items-center gap-3 transition hover:-translate-y-0.5 hover:shadow-pop">
+          <span className="relative shrink-0 rounded-full bg-gradient-to-tr from-accent via-brand2 to-brand p-[3px]"><span className="block rounded-full bg-white p-[2px]"><Avatar p={r.host} size={46} /></span></span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2"><span className="rounded-md bg-accent px-1.5 text-[10px] font-extrabold uppercase text-onaccent">Live</span>{r.is_private && <span className="text-xs text-ink/50">🔒 Private</span>}</div>
+            <div className="truncate font-bold">{r.title}</div>
+            <div className="text-xs text-ink/50">{displayName(r.host)} · started {timeAgo(r.created_at)} · {recent(r)} in room</div>
           </div>
-          <span className="btn-ghost">Join</span>
+          <span className="btn-primary">Join</span>
         </Link>
       ))}
     </div>

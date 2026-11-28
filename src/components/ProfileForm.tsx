@@ -22,7 +22,7 @@ export function ProfileFields({ v, set }: { v: ProfileDraft; set: (p: ProfileDra
         <div className="grid grid-cols-2 gap-2">
           {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
             <button type="button" key={r} onClick={() => set({ ...v, role: r })}
-              className={`rounded-xl border px-3 py-2 text-left text-sm ${v.role === r ? "border-ink bg-ink text-cream" : "border-mist bg-white"}`}>
+              className={`rounded-xl border px-3 py-2 text-left text-sm ${v.role === r ? "border-ink bg-brand text-white" : "border-mist bg-white"}`}>
               {ROLE_LABEL[r]}
             </button>
           ))}
@@ -81,7 +81,7 @@ function ChipPicker({ groups, value, onChange, addLabel }: { groups: [string, st
     const on = has(x);
     return (
       <button type="button" key={x} onClick={() => toggle(x)} aria-pressed={on}
-        className={`px-3 py-1.5 rounded-full text-sm border transition ${on ? "bg-ink text-cream border-ink" : "bg-white text-ink border-mist hover:border-ink/40"}`}>
+        className={`px-3 py-1.5 rounded-full text-sm border transition ${on ? "bg-brand text-white border-ink" : "bg-white text-ink border-mist hover:border-ink/40"}`}>
         {on ? "✓ " : ""}{x}
       </button>
     );

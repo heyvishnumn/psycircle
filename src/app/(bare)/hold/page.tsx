@@ -1,4 +1,5 @@
 "use client";
+import { Logo } from "@/components/Icon";
 import { useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
@@ -15,7 +16,7 @@ export default function Hold() {
   if (me!.status === "active") return <div className="card">Your account is active. <a href="/feed" className="underline">Go to feed</a></div>;
   return (
     <div className="space-y-4">
-      <div className="font-serif text-2xl font-semibold">Psy<span className="text-coral">Circle</span></div>
+      <Logo />
       <div className="card space-y-2">
         <h1 className="h1">Your account is on hold</h1>
         <p>{me!.hold_reason || "Your account was paused by the PsyCircle team."} While it&apos;s on hold you can&apos;t post, message or join rooms. An admin will review it within 48 hours.</p>

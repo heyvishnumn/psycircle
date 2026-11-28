@@ -169,14 +169,14 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <div ref={audioBox} className="hidden" />
-      <button className="text-sm underline" onClick={() => router.push("/rooms")}>← All rooms</button>
-      <div className="rounded-2xl bg-ink p-5 text-cream">
-        <div className="flex items-center gap-2 text-xs">{room?.live && <span className="h-2 w-2 animate-pulse rounded-full bg-coral" />}{room?.live ? "LIVE" : "ENDED"}{room?.is_private && " · Private"}</div>
-        <h1 className="mt-1 font-serif text-2xl font-semibold">{room?.title}</h1>
-        {status && <p className="mt-2 text-sm text-coral">{status}</p>}
+      <button className="text-sm font-semibold text-ink/60 hover:text-ink" onClick={() => router.push("/rooms")}>← All rooms</button>
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand via-brand2 to-accent p-5 text-white shadow-card">
+        <div className="flex w-fit items-center gap-2 rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-bold tracking-wide backdrop-blur">{room?.live && <span className="h-2 w-2 animate-pulse rounded-full bg-white" />}{room?.live ? "LIVE" : "ENDED"}{room?.is_private && " · Private"}</div>
+        <h1 className="mt-2 text-2xl font-extrabold tracking-tight">{room?.title}</h1>
+        {status && <p className="mt-2 text-sm text-white/85">{status}</p>}
       </div>
       {isMod && hands.length > 0 && (
-        <div className="card space-y-2 border-coral">
+        <div className="card space-y-2 border-accent">
           <div className="label">✋ Hands raised</div>
           {hands.map((h) => (
             <div key={h.user_id} className="flex items-center gap-3">

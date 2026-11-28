@@ -49,7 +49,7 @@ export default function Admin() {
           <div key={l as string} className="card p-3"><div className="text-2xl font-semibold">{n ?? 0}</div><div className="text-xs text-ink/50">{l}</div></div>
         ))}
       </div>
-      <div className="flex gap-1">{[["reports", "Reports"], ["appeals", "Appeals"], ["members", "Members"]].map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`rounded-full px-3 py-1.5 text-sm ${tab === k ? "bg-ink text-cream" : "bg-white"}`}>{l}</button>)}</div>
+      <div className="flex gap-1">{[["reports", "Reports"], ["appeals", "Appeals"], ["members", "Members"]].map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`rounded-full px-3 py-1.5 text-sm ${tab === k ? "bg-brand text-white" : "bg-white"}`}>{l}</button>)}</div>
 
       {tab === "reports" && (
         <div className="space-y-2">

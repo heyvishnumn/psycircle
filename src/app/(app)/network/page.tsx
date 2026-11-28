@@ -69,12 +69,12 @@ function Network() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <h1 className="h1">Network</h1>
-      <div className="flex gap-1 overflow-x-auto">
-        {TABS.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm ${tab === k ? "bg-ink text-cream" : "bg-white"}`}>{l}</button>)}
+      <div className="flex gap-1 overflow-x-auto rounded-full bg-white p-1 shadow-card [scrollbar-width:none]">
+        {TABS.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`flex-1 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold transition ${tab === k ? "bg-gradient-to-r from-brand to-brand2 text-white shadow" : "text-ink/60 hover:text-ink"}`}>{l}</button>)}
       </div>
 
       {tab === "connections" && (
-        <div className="card divide-y divide-mist">
+        <div className="card divide-y divide-mist/70">
           {accepted.length === 0 && <p className="muted">No connections yet. Try <button className="underline" onClick={() => setTab("find")}>Find people</button>.</p>}
           {accepted.map((c) => { const p = other(c, me!.id); return <PersonRow key={c.id} p={p} last={seen[p.id]} right={connectBtn(p)} />; })}
         </div>
@@ -82,7 +82,7 @@ function Network() {
 
       {tab === "requests" && (
         <div className="space-y-4">
-          <div className="card divide-y divide-mist">
+          <div className="card divide-y divide-mist/70">
             <div className="label">Received</div>
             {incoming.length === 0 && <p className="muted">No pending requests.</p>}
             {incoming.map((c) => (
@@ -97,7 +97,7 @@ function Network() {
             ))}
           </div>
           {outgoing.length > 0 && (
-            <div className="card divide-y divide-mist">
+            <div className="card divide-y divide-mist/70">
               <div className="label">Sent</div>
               {outgoing.map((c) => <PersonRow key={c.id} p={c.addr} right={<button className="btn-ghost" onClick={async () => { await sb().from("connections").delete().eq("id", c.id); load(); }}>Withdraw</button>} />)}
             </div>
@@ -112,7 +112,7 @@ function Network() {
             <select className="input w-44" value={role} onChange={(e) => setRole(e.target.value as Role | "")}><option value="">Everyone</option>{(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
           </div>
           {!q && <div className="label">People you may know</div>}
-          <div className="card divide-y divide-mist">
+          <div className="card divide-y divide-mist/70">
             {people.length === 0 && <p className="muted">Nobody found yet. Invite colleagues to grow the circle.</p>}
             {people.map((p) => <PersonRow key={p.id} p={p} right={connectBtn(p)} />)}
           </div>

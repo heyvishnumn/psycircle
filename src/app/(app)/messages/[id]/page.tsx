@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
+import { Icon } from "@/components/Icon";
 import { usePresence, lastSeenText, OnlineDot } from "@/lib/presence";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
 
@@ -56,47 +57,48 @@ export default function Chat({ params }: { params: Promise<{ id: string }> }) {
   const title = conv?.is_group ? conv.title : others[0] ? displayName(others[0]) : "Chat";
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-150px)] max-w-2xl flex-col md:h-[calc(100vh-110px)]">
-      <div className="flex items-center gap-3 border-b border-mist pb-3">
-        <Link href="/messages" className="text-xl">←</Link>
-        {!conv?.is_group && others[0] && <span className="relative"><Avatar p={others[0]} size={34} /><OnlineDot last={seen[others[0].id]} size={11} /></span>}
+    <div className="card flex h-[calc(100dvh-170px)] flex-col overflow-hidden p-0 md:h-[calc(100dvh-56px)]">
+      <div className="flex items-center gap-3 border-b border-mist/70 px-3 py-2.5">
+        <Link href="/messages" className="grid h-9 w-9 place-items-center rounded-full hover:bg-cream" aria-label="Back"><Icon name="back" /></Link>
+        {conv?.is_group && <div className="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-accent to-brand2 font-bold text-white">{(conv.title || "G")[0]}</div>}
+        {!conv?.is_group && others[0] && <span className="relative"><Avatar p={others[0]} size={40} /><OnlineDot last={seen[others[0].id]} size={11} /></span>}
         <div>
-          {!conv?.is_group && others[0] ? <Link href={`/u/${others[0].username}`} className="font-semibold hover:underline">{title}</Link> : <div className="font-semibold">{title}</div>}
-          {!conv?.is_group && others[0] && seen[others[0].id] && <div className={`text-xs ${lastSeenText(seen[others[0].id]) === "Online" ? "text-green-700" : "text-ink/50"}`}>{lastSeenText(seen[others[0].id])}</div>}
+          {!conv?.is_group && others[0] ? <Link href={`/u/${others[0].username}`} className="font-bold hover:underline">{title}</Link> : <div className="font-bold">{title}</div>}
+          {!conv?.is_group && others[0] && seen[others[0].id] && <div className={`text-xs ${lastSeenText(seen[others[0].id]) === "Online" ? "font-semibold text-green-600" : "text-ink/50"}`}>{lastSeenText(seen[others[0].id])}</div>}
           {conv?.is_group && <div className="text-xs text-ink/50">{members.map((m) => m.full_name.split(" ")[0]).join(", ")}</div>}
         </div>
-        {conv?.is_group && <button className="ml-auto text-xs text-ink/50 underline" onClick={async () => {
+        {conv?.is_group && <button className="ml-auto rounded-full px-3 py-1.5 text-xs font-semibold text-ink/55 hover:bg-cream" onClick={async () => {
           if (!confirm("Leave this group?")) return;
           await sb().from("conversation_members").delete().match({ conversation_id: id, user_id: me!.id }); router.replace("/messages");
         }}>Leave group</button>}
       </div>
-      <div className="flex-1 space-y-2 overflow-y-auto py-4">
-        {msgs.length === 0 && <p className="muted text-center">Say hello 👋</p>}
+      <div className="flex-1 space-y-1.5 overflow-y-auto bg-cream/60 px-3 py-4">
+        {msgs.length === 0 && <div className="py-10 text-center"><div className="text-3xl">👋</div><p className="muted mt-1">Say hello</p></div>}
         {msgs.map((m) => {
           const mine = m.sender === me!.id; const who = byId(m.sender);
           return (
             <div key={m.id} className={`flex gap-2 ${mine ? "justify-end" : ""}`}>
               {!mine && conv?.is_group && who && <Avatar p={who} size={26} />}
-              <div className={`max-w-[75%] rounded-2xl px-3 py-2 text-sm ${mine ? "bg-ink text-cream" : "bg-white"}`}>
-                {!mine && conv?.is_group && <div className="text-xs font-semibold text-coral">{who?.full_name}</div>}
+              <div className={`max-w-[78%] px-3.5 py-2 text-[15px] shadow-sm ${mine ? "rounded-3xl rounded-br-lg bg-gradient-to-br from-brand to-brand2 text-white" : "rounded-3xl rounded-bl-lg bg-white"}`}>
+                {!mine && conv?.is_group && <div className="text-xs font-bold text-brand">{who?.full_name}</div>}
                 <p className="whitespace-pre-wrap">{m.body}</p>
-                <div className={`mt-0.5 text-[10px] ${mine ? "text-cream/50" : "text-ink/40"}`}>{timeAgo(m.created_at)}</div>
+                <div className={`mt-0.5 text-right text-[10px] ${mine ? "text-white/60" : "text-ink/40"}`}>{timeAgo(m.created_at)}</div>
               </div>
             </div>
           );
         })}
         <div ref={end} />
       </div>
-      {err && <p className="mb-2 text-sm text-red-700">{err}</p>}
-      <form className="flex gap-2" onSubmit={async (e) => {
+      {err && <p className="px-3 py-2 text-sm text-red-700">{err}</p>}
+      <form className="flex items-center gap-2 border-t border-mist/70 p-2.5" onSubmit={async (e) => {
         e.preventDefault(); const b = text.trim(); if (!b) return;
         setText(""); setErr("");
         const { data, error } = await sb().from("messages").insert({ conversation_id: id, sender: me!.id, body: b }).select().single();
         if (error) { setErr("Couldn't send. You can only message current connections."); setText(b); }
         else setMsgs((m) => (m.some((x) => x.id === data.id) ? m : [...m, data]));
       }}>
-        <input className="input" placeholder="Write a message…" value={text} onChange={(e) => setText(e.target.value)} />
-        <button className="btn-primary">Send</button>
+        <input className="flex-1 rounded-full bg-cream px-4 py-2.5 text-[15px] outline-none focus:ring-2 focus:ring-brand/30" placeholder="Message…" value={text} onChange={(e) => setText(e.target.value)} />
+        <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand to-brand2 text-white shadow-md shadow-brand/30 disabled:opacity-40" disabled={!text.trim()} aria-label="Send"><Icon name="send" size={18} /></button>
       </form>
     </div>
   );

@@ -21,12 +21,13 @@ export default function Notifications() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <h1 className="h1">Notifications</h1>
-      <div className="card divide-y divide-mist p-0">
+      <div className="card divide-y divide-mist/70 overflow-hidden p-0">
         {list.length === 0 && <p className="muted p-4">You&apos;re all caught up.</p>}
         {list.map((n) => (
-          <Link key={n.id} href={n.link || "#"} className={`flex items-center gap-3 px-4 py-3 hover:bg-cream ${n.read ? "" : "bg-coral/10"}`}>
-            <span className="text-xl">{ICON[n.kind] || "🔔"}</span>
-            <span className="flex-1 text-sm">{n.body}</span>
+          <Link key={n.id} href={n.link || "#"} className={`flex items-center gap-3 px-4 py-3.5 hover:bg-cream ${n.read ? "" : "bg-soft/60"}`}>
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-xl shadow-sm">{ICON[n.kind] || "🔔"}</span>
+            <span className={`flex-1 text-sm ${n.read ? "" : "font-semibold"}`}>{n.body}</span>
+            {!n.read && <span className="h-2.5 w-2.5 rounded-full bg-brand" />}
             <span className="text-xs text-ink/40">{timeAgo(n.created_at)}</span>
           </Link>
         ))}

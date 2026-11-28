@@ -1,10 +1,11 @@
+import { Logo } from "./Icon";
 import Link from "next/link";
 export function AuthCard({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
-    <div className="grid min-h-screen place-items-center bg-cream px-4 py-10">
+    <div className="grid min-h-screen place-items-center bg-[radial-gradient(ellipse_at_top,rgb(var(--soft)),rgb(var(--bg))_60%)] px-4 py-10">
       <div className="w-full max-w-sm">
-        <Link href="/" className="mb-6 block text-center font-serif text-2xl font-semibold">Psy<span className="text-coral">Circle</span></Link>
-        <div className="card p-6">
+        <Link href="/" className="mb-6 flex justify-center"><Logo /></Link>
+        <div className="card p-6 shadow-pop">
           <h1 className="h1">{title}</h1>
           {sub && <p className="muted mt-1">{sub}</p>}
           <div className="mt-5">{children}</div>
