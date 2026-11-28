@@ -6,7 +6,7 @@ export type Profile = {
   country: string | null; city: string | null; avatar_url: string | null;
   experience_years: number; experience_months: number;
   licence_number: string | null; licence_body: string | null; not_registered: boolean;
-  specialisations: string[]; languages: string[]; accepts_referrals: boolean;
+  specialisations: string[]; languages: string[]; accepts_referrals: boolean; session_modes?: string[];
   consent_at: string | null; consent_marketing: boolean; email_notifications: boolean; show_last_seen?: boolean;
   is_admin: boolean; status: "active" | "on_hold" | "suspended"; hold_reason: string | null;
   signup_method: string; created_at: string;

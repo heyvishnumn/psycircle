@@ -8,6 +8,7 @@ import { ROLE_LABEL, type Profile, type Role } from "@/lib/types";
 const SALUTATIONS = ["", "Dr.", "Mr.", "Ms.", "Mx.", "Prof."];
 const SPECIALISATIONS = ["Anxiety", "Depression", "Trauma / PTSD", "Child and adolescent", "Couples and family", "Addiction", "OCD", "Grief", "Eating disorders", "Neurodevelopmental (ADHD, autism)", "Psychological assessment", "Neuropsychology", "Geriatric", "Workplace / organisational", "Health psychology", "Forensic", "Sports psychology", "School / educational", "Crisis intervention", "Sexuality and gender", "Research"];
 const APPROACHES = ["CBT", "DBT", "ACT", "Psychodynamic", "EMDR", "Mindfulness-based", "Person-centred", "Family systems", "Solution-focused", "Narrative", "Schema therapy", "Play therapy"];
+const SESSION_MODES = ["Online (video)", "In-person", "Phone", "Home visits", "Group sessions"];
 const LANGUAGES = ["English", "Hindi", "Bengali", "Marathi", "Telugu", "Tamil", "Gujarati", "Urdu", "Kannada", "Odia", "Malayalam", "Punjabi", "Assamese", "Konkani", "Sindhi", "Kashmiri", "Nepali", "Arabic", "French", "German", "Spanish"];
 const BODIES = ["RCI (Rehabilitation Council of India)", "BPS", "APA", "HCPC", "APS", "Other"];
 
@@ -64,6 +65,13 @@ export function ProfileFields({ v, set }: { v: ProfileDraft; set: (p: ProfileDra
             </div>
           )}
         </div>
+      )}
+      {(v.role === "registered" || v.role === "unregistered") && (
+        <div><label className="label">How you offer sessions (tap all that apply)</label>
+          <ChipPicker groups={[["", SESSION_MODES]]} value={v.session_modes || []} onChange={(list) => set({ ...v, session_modes: list })} addLabel="Add another way" /></div>
+      )}
+      {v.role === "registered" && (
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={v.accepts_referrals ?? true} onChange={(e) => set({ ...v, accepts_referrals: e.target.checked })} /> I&apos;m accepting client referrals</label>
       )}
       <div><label className="label">Specialisations (tap all that apply)</label>
         <ChipPicker groups={[["Areas", SPECIALISATIONS], ["Approaches", APPROACHES]]} value={v.specialisations || []} onChange={(list) => set({ ...v, specialisations: list })} addLabel="Add another specialisation" /></div>
@@ -136,7 +144,7 @@ export async function uploadAvatar(userId: string, file: File) {
 
 export function cleanProfile(v: ProfileDraft) {
   const keys: (keyof Profile)[] = ["salutation", "full_name", "headline", "bio", "role", "organisation", "hide_organisation", "country", "city", "avatar_url",
-    "experience_years", "experience_months", "licence_number", "licence_body", "not_registered", "specialisations", "languages", "accepts_referrals"];
+    "experience_years", "experience_months", "licence_number", "licence_body", "not_registered", "specialisations", "languages", "accepts_referrals", "session_modes"];
   return Object.fromEntries(keys.filter((k) => k in v).map((k) => [k, k === "full_name" ? String(v[k] || "").trim() : v[k] === "" ? null : v[k]]));
 }
 

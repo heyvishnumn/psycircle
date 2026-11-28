@@ -98,6 +98,14 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
               {(p.city || p.country) && <span className="flex items-center gap-1"><Icon name="pin" size={15} />{[p.city, p.country].filter(Boolean).join(", ")}</span>}
               {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="flex items-center gap-1 hover:text-brand"><Icon name="phone" size={15} />{phone}</a>}
             </div>
+            {(p.role === "registered" || (p.session_modes?.length ?? 0) > 0) && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {p.role === "registered" && (p.accepts_referrals
+                  ? <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200"><span className="h-2 w-2 rounded-full bg-emerald-500" />Accepting referrals</span>
+                  : <span className="rounded-full bg-cream px-3 py-1 text-xs font-semibold text-ink/55 ring-1 ring-mist">Not accepting referrals</span>)}
+                {(p.session_modes || []).map((m) => <span key={m} className="rounded-full bg-soft px-3 py-1 text-xs font-semibold text-brand">{m}</span>)}
+              </div>
+            )}
             <div className="mt-3 flex gap-5 text-sm">
               <span><b className="text-base">{count}</b> <span className="text-ink/55">connections</span></span>
               {exp && <span><b className="text-base">{exp}</b> <span className="text-ink/55">experience</span></span>}

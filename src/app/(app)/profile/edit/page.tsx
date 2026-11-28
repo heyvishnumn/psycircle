@@ -51,9 +51,6 @@ export default function EditProfile() {
           <p className="mt-1 text-xs text-ink/50">{locked ? `You can change it again on ${nextChange!.toLocaleDateString("en-IN")}.` : "You can change your username once every 14 days."}</p>
         </div>
         <ProfileFields v={v} set={set} />
-        {me!.role === "registered" && (
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={v.accepts_referrals ?? true} onChange={(e) => set({ ...v, accepts_referrals: e.target.checked })} /> I&apos;m accepting client referrals</label>
-        )}
       </div>
       <div className="card space-y-3">
         <div className="flex items-center"><div className="label mb-0">Work history</div><button className="ml-auto text-sm underline" onClick={() => setNewJob({ title: "", organisation: "", start_date: "", end_date: "" })}>+ Add job</button></div>
