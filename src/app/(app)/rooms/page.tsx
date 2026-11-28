@@ -19,6 +19,10 @@ export default function Rooms() {
   const [show, setShow] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [ended, setEnded] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("ended")) { setEnded(true); router.replace("/rooms"); setTimeout(() => setEnded(false), 6000); }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const load = async () => { await sb().rpc("end_stale_rooms"); return sb().from("rooms").select("id,title,is_private,created_at,host:profiles!rooms_host_fkey(*),room_participants(user_id,last_seen)").eq("live", true).order("created_at", { ascending: false })
@@ -32,6 +36,7 @@ export default function Rooms() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <div className="flex items-center"><h1 className="h1">Voice rooms</h1><button className="btn-coral ml-auto" onClick={() => setShow(!show)}>Start a room</button></div>
+      {ended && <div role="status" className="card border-l-4 border-accent text-sm font-semibold">The host ended that room.</div>}
       <p className="muted">Live audio conversations. Rooms aren&apos;t recorded. Public rooms: anyone can listen and raise a hand to speak. Private rooms: only people you invite can join, and everyone can speak.</p>
       {show && (
         <form className="card space-y-3" onSubmit={async (e) => {

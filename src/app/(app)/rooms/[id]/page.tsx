@@ -41,6 +41,15 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
   const roomRef = useRef<RoomRow | null>(null); roomRef.current = room;
   const leaving = useRef(false);
   const connecting = useRef(false);
+  // The room is over: drop the call and send everyone back to the room list straight away.
+  const closeRoom = useCallback(() => {
+    if (leaving.current) return;
+    leaving.current = true;
+    const r = lk.current; lk.current = null; r?.disconnect();
+    sb().from("room_participants").delete().match({ room_id: id, user_id: me!.id });
+    router.replace("/rooms?ended=1");
+  }, [id, me, router]);
+  const closeRef = useRef(closeRoom); closeRef.current = closeRoom;
 
   const ensureJoined = useCallback(async (r: RoomRow) => {
     await sb().from("room_participants").upsert(
@@ -68,6 +77,7 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
       r.on(RoomEvent.Disconnected, (reason?: DisconnectReason) => {
         if (lk.current !== r || leaving.current || !roomRef.current?.live) return;
         const why = reason !== undefined ? DisconnectReason[reason] : "UNKNOWN";
+        if (why === "ROOM_DELETED") { closeRef.current(); return; }
         if (why === "DUPLICATE_IDENTITY") { setStatus("You joined this room on another device or tab, so this one was disconnected."); return; }
         setStatus(`Reconnecting… (${why})`);
         setTimeout(() => { if (!leaving.current && document.visibilityState === "visible") connect(); }, 2000);
@@ -94,7 +104,7 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
     })();
     const ch = sb().channel("room-" + id)
       .on("postgres_changes", { event: "*", schema: "public", table: "room_participants", filter: `room_id=eq.${id}` }, loadParts)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "rooms", filter: `id=eq.${id}` }, (p: { new: RoomRow }) => { setRoom(p.new); if (!p.new.live) { leaving.current = true; lk.current?.disconnect(); setStatus("The host ended this room."); } })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "rooms", filter: `id=eq.${id}` }, (p: { new: RoomRow }) => { setRoom(p.new); if (!p.new.live) closeRef.current(); })
       .subscribe();
     // Phones pause pages in the background: when the person comes back, rejoin and reconnect if needed.
     const onVisible = async () => {
@@ -103,6 +113,12 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
       if (!lk.current || lk.current.state === "disconnected") connect();
       else lk.current.startAudio().catch(() => {});
     };
+    // Safety net in case a live update is missed: check every 5 seconds whether the room is still on.
+    const poll = setInterval(async () => {
+      if (leaving.current || document.visibilityState !== "visible" || !roomRef.current?.live) return;
+      const { data } = await sb().from("rooms").select("live").eq("id", id).maybeSingle();
+      if (!data || !data.live) closeRef.current();
+    }, 5000);
     const unlockAudio = () => lk.current?.startAudio().then(() => setStatus((s) => (s.startsWith("Tap anywhere") ? "" : s))).catch(() => {});
     const onUnload = () => { sb().from("room_participants").delete().match({ room_id: id, user_id: me!.id }); };
     window.addEventListener("beforeunload", onUnload);
@@ -110,7 +126,7 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
     document.addEventListener("click", unlockAudio);
     return () => {
       leaving.current = true;
-      sb().removeChannel(ch); lk.current?.disconnect();
+      clearInterval(poll); sb().removeChannel(ch); lk.current?.disconnect();
       window.removeEventListener("beforeunload", onUnload);
       document.removeEventListener("visibilitychange", onVisible);
       document.removeEventListener("click", unlockAudio);
@@ -204,7 +220,11 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
           {mine?.role === "host" && room.is_private && <button className="btn-ghost" onClick={async () => { setInviting(!inviting); setFriends((await myConnections(me!.id)).filter((c) => c.status === "accepted").map((c) => other(c, me!.id))); }}>Invite</button>}
           {room.is_private && <button className="btn-ghost" onClick={() => navigator.clipboard.writeText(`${location.origin}/rooms/join/${room.invite_code}`).then(() => alert("Room link copied. Paste it into a chat."))}>Copy room link</button>}
           {mine?.role === "host" ? (
-            <button className="btn-ghost ml-auto text-red-700" onClick={async () => { await sb().from("rooms").update({ live: false, ended_at: new Date().toISOString() }).eq("id", id); router.push("/rooms"); }}>End room</button>
+            <button className="btn-ghost ml-auto text-red-700" onClick={async () => {
+              const res = await fetch("/api/end-room", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${session!.access_token}` }, body: JSON.stringify({ roomId: id }) }).catch(() => null);
+              if (!res?.ok) await sb().from("rooms").update({ live: false, ended_at: new Date().toISOString() }).eq("id", id);
+              leaving.current = true; lk.current?.disconnect(); router.replace("/rooms");
+            }}>End room</button>
           ) : <button className="btn-ghost ml-auto" onClick={() => router.push("/rooms")}>Leave quietly</button>}
         </div>
       )}
