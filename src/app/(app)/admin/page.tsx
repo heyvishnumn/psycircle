@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Badge } from "@/components/Badge";
+import { PushSetup } from "@/components/PushSetup";
 import { displayName, ROLE_LABEL, timeAgo, type Profile, type Role } from "@/lib/types";
 
 type Report = { id: string; reason: string; description: string; status: string; created_at: string; reporter: Profile; reported: Profile };
@@ -44,6 +45,7 @@ export default function Admin() {
   return (
     <div className="space-y-4">
       <h1 className="h1">Admin</h1>
+      <PushSetup />
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[["Members", stats.total], ["Registered", stats.registered], ["Posts", stats.posts], ["Referrals", stats.referrals], ["Open reports", openReports.length], ["On hold", stats.on_hold], ["Pending appeals", appeals.filter((a) => a.status === "pending").length], ["Students", stats.student]].map(([l, n]) => (
           <div key={l as string} className="card p-3"><div className="text-2xl font-semibold">{n ?? 0}</div><div className="text-xs text-ink/50">{l}</div></div>

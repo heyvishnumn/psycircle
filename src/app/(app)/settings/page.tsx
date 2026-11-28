@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
+import { enablePush, disablePush, pushStatus } from "@/lib/push";
 import { useAuth } from "@/components/Auth";
 import { PersonRow } from "@/components/PersonRow";
 import type { Profile } from "@/lib/types";
@@ -14,7 +15,8 @@ export default function Settings() {
   const loadBlocks = () => sb().from("blocks").select("p:profiles!blocks_blocked_fkey(*)").eq("blocker", me!.id).then(({ data }: { data: { p: Profile }[] | null }) => setBlocked((data || []).map((b) => b.p)));
   useEffect(() => { loadBlocks(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [alerts, setAlerts] = useState(typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted" ? "On" : "");
+  const [alerts, setAlerts] = useState("");
+  useEffect(() => { pushStatus().then((st) => setAlerts(st === "on" ? "On" : "")); }, []);
   const toggle = async (k: "email_notifications" | "consent_marketing" | "show_last_seen", val: boolean) => { await sb().from("profiles").update({ [k]: val }).eq("id", me!.id); reload(); };
 
   return (
@@ -24,8 +26,11 @@ export default function Settings() {
         <div className="label">Notifications</div>
         <label className="flex items-center justify-between text-sm"><span>Email me about connection requests, referrals and invites <span className="text-xs text-ink/40">(coming soon, in-app notifications work now)</span></span><input type="checkbox" checked={me!.email_notifications} onChange={(e) => toggle("email_notifications", e.target.checked)} /></label>
         <label className="flex items-center justify-between text-sm"><span>Show when I&apos;m online and last seen <span className="block text-xs text-ink/40">Only your connections see it. If you turn it off, you won&apos;t see theirs either.</span></span><input type="checkbox" checked={me!.show_last_seen ?? true} onChange={(e) => toggle("show_last_seen", e.target.checked)} /></label>
-        <div className="flex items-center justify-between gap-3 text-sm"><span>Phone / browser alerts for new messages <span className="block text-xs text-ink/40">Works while PsyCircle is open or in the background.</span></span>
-          <button type="button" className="btn-ghost shrink-0 !py-1.5 text-xs" onClick={async () => { if (!("Notification" in window)) return setAlerts("Not supported on this device"); const r = await Notification.requestPermission(); setAlerts(r === "granted" ? "On" : "Blocked in browser settings"); }}>{alerts || "Turn on"}</button></div>
+        <div className="flex items-center justify-between gap-3 text-sm"><span>Push notifications on this device <span className="block text-xs text-ink/40">New messages, connection requests, referrals, room invites and comments, even when the app is closed.</span></span>
+          {alerts === "On"
+            ? <button type="button" className="btn-ghost shrink-0 !py-1.5 text-xs" onClick={async () => { await disablePush(); setAlerts(""); }}>On · turn off</button>
+            : <button type="button" className="btn-primary shrink-0 !py-1.5 text-xs" onClick={async () => setAlerts(await enablePush(me!.id))}>Turn on</button>}</div>
+        {alerts && alerts !== "On" && <p className="text-xs text-red-700">{alerts}</p>}
         <label className="flex items-center justify-between text-sm">Occasional community event emails<input type="checkbox" checked={me!.consent_marketing} onChange={(e) => toggle("consent_marketing", e.target.checked)} /></label>
       </div>
       <div className="card space-y-3">

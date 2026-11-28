@@ -7,6 +7,7 @@ import { Avatar } from "@/components/Avatar";
 import { Badge } from "@/components/Badge";
 import { ReportDialog } from "@/components/ReportDialog";
 import { Icon } from "@/components/Icon";
+import { enablePush, pushStatus } from "@/lib/push";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
 
 type Comment = { id: string; body: string; created_at: string; author: Profile };
@@ -28,6 +29,12 @@ export default function Feed() {
   const [menu, setMenu] = useState("");
   const [focus, setFocus] = useState(false);
   const [toast, setToast] = useState("");
+  const [askPush, setAskPush] = useState(false);
+  const [pushMsg, setPushMsg] = useState("");
+  useEffect(() => {
+    let hidden = false; try { hidden = localStorage.getItem("psy_push_hide") === "1"; } catch { /* ignore */ }
+    if (!hidden) pushStatus().then((st) => setAskPush(st === "off"));
+  }, []);
 
   const load = useCallback(async () => {
     let q = sb().from("posts").select("*, author:profiles!posts_author_fkey(*), comments(*, author:profiles!comments_author_fkey(*)), post_likes(user_id)").order("created_at", { ascending: false }).limit(50);
@@ -68,6 +75,18 @@ export default function Feed() {
           </Link>
         ))}
       </div>
+
+      {askPush && (
+        <div className="card flex items-center gap-3 border-brand/30 bg-soft/60">
+          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand to-brand2 text-white"><Icon name="bell" size={20} /></div>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-bold">Turn on notifications</div>
+            <div className="text-xs text-ink/60">{pushMsg || "Know right away when someone messages you, even with the app closed."}</div>
+          </div>
+          <button className="btn-primary !px-3 !py-1.5 text-xs" onClick={async () => { const r = await enablePush(me!.id); if (r === "On") setAskPush(false); else setPushMsg(r); }}>Turn on</button>
+          <button className="text-ink/40 hover:text-ink" aria-label="Dismiss" onClick={() => { setAskPush(false); try { localStorage.setItem("psy_push_hide", "1"); } catch { /* ignore */ } }}>✕</button>
+        </div>
+      )}
 
       {/* Composer */}
       <form id="compose" className="card space-y-3" onSubmit={async (e) => {
