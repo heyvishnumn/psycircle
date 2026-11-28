@@ -16,8 +16,10 @@ export function SearchSelect({ value, options, onChange, placeholder = "Selectâ€
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("touchstart", close); };
   }, [open]);
 
-  const s = q.trim().toLowerCase();
-  const list = s ? options.filter((o) => o.toLowerCase().includes(s)).sort((a, b) => Number(!a.toLowerCase().startsWith(s)) - Number(!b.toLowerCase().startsWith(s))) : options;
+  const s = q.trim().toLowerCase().replace(/^\+/, "");
+  // Best first: an exact code ("44" finds "+44"), then names that start with the search.
+  const rank = (o: string) => { const l = o.toLowerCase(); return l.endsWith(" +" + s) ? 0 : l.startsWith(s) ? 1 : 2; };
+  const list = s ? options.filter((o) => o.toLowerCase().includes(s)).sort((a, b) => rank(a) - rank(b)) : options;
   const pick = (o: string) => { onChange(o); setOpen(false); };
 
   return (
