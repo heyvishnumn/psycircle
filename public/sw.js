@@ -1,5 +1,5 @@
 // Minimal service worker: makes PsyCircle installable and shows an offline page.
-const CACHE = "psycircle-v1";
+const CACHE = "psycircle-v2";
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/offline.html"])));
   self.skipWaiting();
