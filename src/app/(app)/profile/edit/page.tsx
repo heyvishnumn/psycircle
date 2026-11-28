@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
-import { cleanProfile, ProfileFields, uploadAvatar, useDraft } from "@/components/ProfileForm";
+import { checkProfile, cleanProfile, loadPhone, ProfileFields, savePhone, uploadAvatar, useDraft } from "@/components/ProfileForm";
 
 type Job = { id?: string; title: string; organisation: string; start_date: string; end_date: string };
 
@@ -19,6 +19,8 @@ export default function EditProfile() {
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoMsg, setPhotoMsg] = useState("");
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { loadPhone(me!.id).then((ph) => set((d) => ({ ...d, ...ph }))); }, [me]);
   useEffect(() => { sb().from("work_history").select("*").eq("user_id", me!.id).order("start_date", { ascending: false }).then(({ data }: { data: Job[] | null }) => setJobs(data || [])); }, [me]);
 
   const nextChange = me!.username_changed_at ? new Date(new Date(me!.username_changed_at).getTime() + 14 * 864e5) : null;
@@ -78,6 +80,8 @@ export default function EditProfile() {
       </div>
       <button className="btn-coral w-full py-3" onClick={async () => {
         setMsg("");
+        const bad = checkProfile(v); if (bad) return setMsg(bad);
+        const perr = await savePhone(me!.id, v); if (perr) return setMsg("Couldn't save phone: " + perr.message);
         const patch: Record<string, unknown> = cleanProfile(v);
         if (username !== me!.username) patch.username = username;
         const { error } = await sb().from("profiles").update(patch).eq("id", me!.id);

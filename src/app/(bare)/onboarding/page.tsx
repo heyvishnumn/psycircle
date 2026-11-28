@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/Auth";
 import { ErrorText } from "@/components/AuthCard";
-import { cleanProfile, ProfileFields, uploadAvatar, useDraft } from "@/components/ProfileForm";
+import { checkProfile, cleanProfile, ProfileFields, savePhone, uploadAvatar, useDraft } from "@/components/ProfileForm";
 import { Avatar } from "@/components/Avatar";
 import { sb } from "@/lib/supabase";
 
@@ -25,6 +25,7 @@ export default function Onboarding() {
       className="space-y-5"
       onSubmit={async (e) => {
         e.preventDefault(); setErr("");
+        const bad = checkProfile(v); if (bad) return setErr(bad);
         if (!consent) return setErr("Please accept the terms and privacy notice to continue.");
         if (fromLinkedIn && pw.length < 8) return setErr("Choose a password of at least 8 characters, so you can also sign in with email.");
         setBusy(true);
@@ -32,6 +33,7 @@ export default function Onboarding() {
           const { error } = await sb().auth.updateUser({ password: pw });
           if (error) { setBusy(false); return setErr(error.message); }
         }
+        const perr = await savePhone(me!.id, v); if (perr) { setBusy(false); return setErr("Couldn't save phone: " + perr.message); }
         const { error } = await sb().from("profiles").update({ ...cleanProfile(v), consent_at: new Date().toISOString(), consent_marketing: marketing }).eq("id", me!.id);
         if (error) { setBusy(false); return setErr(error.message); }
         const invite = localStorage.getItem("psy_invite");

@@ -12,6 +12,7 @@ export function OtpFlow({ mode }: { mode: "signup" | "reset" }) {
   const [code, setCode] = useState("");
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
+  const [name, setName] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -60,16 +61,19 @@ export function OtpFlow({ mode }: { mode: "signup" | "reset" }) {
       className="space-y-3"
       onSubmit={async (e) => {
         e.preventDefault(); setErr("");
+        if (mode === "signup" && name.trim().length < 2) return setErr("Please enter your full name.");
         if (pw.length < 8) return setErr("Use at least 8 characters.");
         if (pw !== pw2) return setErr("The two passwords don't match.");
         setBusy(true);
-        const { error } = await sb().auth.updateUser({ password: pw });
+        const { data: u, error } = await sb().auth.updateUser(mode === "signup" ? { password: pw, data: { full_name: name.trim() } } : { password: pw });
+        if (!error && mode === "signup" && u.user) await sb().from("profiles").update({ full_name: name.trim() }).eq("id", u.user.id);
         setBusy(false);
         if (error) setErr(error.message);
         else router.replace(mode === "signup" ? "/onboarding" : "/feed");
       }}
     >
-      <p className="muted">Email verified. Now {mode === "signup" ? "choose" : "set a new"} password for signing in.</p>
+      <p className="muted">Email verified. {mode === "signup" ? "Now tell us your name and choose a password." : "Now set a new password for signing in."}</p>
+      {mode === "signup" && <div><label className="label">Full name <span className="text-accent">*</span></label><input className="input" required minLength={2} autoComplete="name" placeholder="e.g. Ananya Iyer" value={name} onChange={(e) => setName(e.target.value)} /></div>}
       <div><label className="label">Password</label><input className="input" type="password" value={pw} onChange={(e) => setPw(e.target.value)} /></div>
       <div><label className="label">Confirm password</label><input className="input" type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></div>
       <button className="btn-primary w-full py-2.5" disabled={busy}>{busy ? "Saving…" : "Continue"}</button>

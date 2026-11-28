@@ -11,7 +11,7 @@ const APPROACHES = ["CBT", "DBT", "ACT", "Psychodynamic", "EMDR", "Mindfulness-b
 const LANGUAGES = ["English", "Hindi", "Bengali", "Marathi", "Telugu", "Tamil", "Gujarati", "Urdu", "Kannada", "Odia", "Malayalam", "Punjabi", "Assamese", "Konkani", "Sindhi", "Kashmiri", "Nepali", "Arabic", "French", "German", "Spanish"];
 const BODIES = ["RCI (Rehabilitation Council of India)", "BPS", "APA", "HCPC", "APS", "Other"];
 
-export type ProfileDraft = Partial<Profile>;
+export type ProfileDraft = Partial<Profile> & { phone?: string; hide_phone?: boolean };
 
 export function ProfileFields({ v, set }: { v: ProfileDraft; set: (p: ProfileDraft) => void }) {
   const f = (k: keyof Profile) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => set({ ...v, [k]: e.target.value });
@@ -32,9 +32,14 @@ export function ProfileFields({ v, set }: { v: ProfileDraft; set: (p: ProfileDra
       <div className="grid grid-cols-[90px_1fr] gap-2">
         <div><label className="label">Title</label>
           <select className="input" value={v.salutation || ""} onChange={f("salutation")}>{SALUTATIONS.map((s) => <option key={s} value={s}>{s || "None"}</option>)}</select></div>
-        <div><label className="label">Full name</label><input className="input" required value={v.full_name || ""} onChange={f("full_name")} /></div>
+        <div><label className="label">Full name <span className="text-accent">*</span></label><input className="input" required minLength={2} value={v.full_name || ""} onChange={f("full_name")} /></div>
       </div>
       <div><label className="label">Headline</label><input className="input" placeholder="e.g. Clinical psychologist, CBT & anxiety" value={v.headline || ""} onChange={f("headline")} /></div>
+      <div>
+        <label className="label">Phone number</label>
+        <input className="input" type="tel" inputMode="tel" autoComplete="tel" placeholder="+91 98765 43210" maxLength={20} value={v.phone || ""} onChange={(e) => set({ ...v, phone: e.target.value.replace(/[^\d+\-\s()]/g, "") })} />
+        <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={v.hide_phone ?? true} onChange={(e) => set({ ...v, hide_phone: e.target.checked })} /> Hide my phone number from other members</label>
+      </div>
       <div className="grid grid-cols-2 gap-2">
         <div><label className="label">City</label><input className="input" value={v.city || ""} onChange={f("city")} /></div>
         <div><label className="label">Country</label><SearchSelect value={v.country || ""} options={COUNTRIES} placeholder="Choose country" onChange={(c) => set({ ...v, country: c })} /></div>
@@ -132,7 +137,25 @@ export async function uploadAvatar(userId: string, file: File) {
 export function cleanProfile(v: ProfileDraft) {
   const keys: (keyof Profile)[] = ["salutation", "full_name", "headline", "bio", "role", "organisation", "hide_organisation", "country", "city", "avatar_url",
     "experience_years", "experience_months", "licence_number", "licence_body", "not_registered", "specialisations", "languages", "accepts_referrals"];
-  return Object.fromEntries(keys.filter((k) => k in v).map((k) => [k, v[k] === "" ? null : v[k]]));
+  return Object.fromEntries(keys.filter((k) => k in v).map((k) => [k, k === "full_name" ? String(v[k] || "").trim() : v[k] === "" ? null : v[k]]));
+}
+
+/** Checks the fields every profile must have. Returns an error message, or "" if fine. */
+export function checkProfile(v: ProfileDraft) {
+  if ((v.full_name || "").trim().length < 2) return "Please enter your full name.";
+  const digits = (v.phone || "").replace(/\D/g, "");
+  if (digits && (digits.length < 7 || digits.length > 15)) return "Please check your phone number (7 to 15 digits, with country code).";
+  return "";
+}
+
+export async function loadPhone(userId: string) {
+  const { data } = await sb().from("profile_phones").select("phone,hide").eq("user_id", userId).maybeSingle();
+  return { phone: data?.phone || "", hide_phone: data ? data.hide : true };
+}
+
+export async function savePhone(userId: string, v: ProfileDraft) {
+  const { error } = await sb().from("profile_phones").upsert({ user_id: userId, phone: (v.phone || "").trim(), hide: v.hide_phone ?? true });
+  return error;
 }
 
 export function useDraft(initial: ProfileDraft) { return useState<ProfileDraft>(initial); }

@@ -30,6 +30,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
   const [asking, setAsking] = useState(false);
   const [photo, setPhoto] = useState("");
   const [more, setMore] = useState(false);
+  const [phone, setPhone] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const { data } = await sb().from("profiles").select("*").eq("username", username.toLowerCase()).maybeSingle();
@@ -41,6 +42,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
       sb().from("blocks").select("blocked").eq("blocker", me!.id).eq("blocked", data.id).maybeSingle(),
       sb().from("connections").select("id", { count: "exact", head: true }).eq("status", "accepted").or(`requester.eq.${data.id},addressee.eq.${data.id}`),
     ]);
+    sb().rpc("member_phone", { uid: data.id }).then(({ data: ph }: { data: string | null }) => setPhone(ph || null));
     setJobs(j || []); setConn(c); setBlocked(!!b); setCount(n || 0);
   }, [username, me]);
   useEffect(() => { load(); }, [load]);
@@ -94,6 +96,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink/55">
               {p.organisation && !p.hide_organisation && <span className="flex items-center gap-1"><Icon name="briefcase" size={15} />{p.organisation}</span>}
               {(p.city || p.country) && <span className="flex items-center gap-1"><Icon name="pin" size={15} />{[p.city, p.country].filter(Boolean).join(", ")}</span>}
+              {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="flex items-center gap-1 hover:text-brand"><Icon name="phone" size={15} />{phone}</a>}
             </div>
             <div className="mt-3 flex gap-5 text-sm">
               <span><b className="text-base">{count}</b> <span className="text-ink/55">connections</span></span>
