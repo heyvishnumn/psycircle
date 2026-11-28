@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
+import { usePresence, lastSeenText, OnlineDot } from "@/lib/presence";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
 
 type Msg = { id: string; body: string; sender: string; created_at: string };
@@ -51,15 +52,17 @@ export default function Chat({ params }: { params: Promise<{ id: string }> }) {
 
   const byId = (uid: string) => members.find((m) => m.id === uid);
   const others = members.filter((m) => m.id !== me!.id);
+  const seen = usePresence(conv && !conv.is_group ? others.map((o) => o.id) : []);
   const title = conv?.is_group ? conv.title : others[0] ? displayName(others[0]) : "Chat";
 
   return (
     <div className="mx-auto flex h-[calc(100vh-150px)] max-w-2xl flex-col md:h-[calc(100vh-110px)]">
       <div className="flex items-center gap-3 border-b border-mist pb-3">
         <Link href="/messages" className="text-xl">←</Link>
-        {!conv?.is_group && others[0] && <Avatar p={others[0]} size={34} />}
+        {!conv?.is_group && others[0] && <span className="relative"><Avatar p={others[0]} size={34} /><OnlineDot last={seen[others[0].id]} size={11} /></span>}
         <div>
           {!conv?.is_group && others[0] ? <Link href={`/u/${others[0].username}`} className="font-semibold hover:underline">{title}</Link> : <div className="font-semibold">{title}</div>}
+          {!conv?.is_group && others[0] && seen[others[0].id] && <div className={`text-xs ${lastSeenText(seen[others[0].id]) === "Online" ? "text-green-700" : "text-ink/50"}`}>{lastSeenText(seen[others[0].id])}</div>}
           {conv?.is_group && <div className="text-xs text-ink/50">{members.map((m) => m.full_name.split(" ")[0]).join(", ")}</div>}
         </div>
         {conv?.is_group && <button className="ml-auto text-xs text-ink/50 underline" onClick={async () => {

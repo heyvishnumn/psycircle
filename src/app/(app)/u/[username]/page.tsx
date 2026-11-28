@@ -8,6 +8,7 @@ import { Avatar } from "@/components/Avatar";
 import { Badge } from "@/components/Badge";
 import { ReportDialog } from "@/components/ReportDialog";
 import { uploadAvatar } from "@/components/ProfileForm";
+import { usePresence, lastSeenText, isOnline } from "@/lib/presence";
 import { openChat } from "@/lib/connections";
 import { displayName, type Profile } from "@/lib/types";
 
@@ -41,6 +42,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
   }, [username, me]);
   useEffect(() => { load(); }, [load]);
 
+  const seen = usePresence(p && p.id !== me!.id ? [p.id] : []);
   if (p === undefined) return <p className="muted">Loading…</p>;
   if (p === null) return <div className="card">No member with that username.</div>;
   const self = p.id === me!.id;
@@ -69,6 +71,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
           <div className="min-w-0 flex-1">
             <h1 className="font-serif text-2xl font-semibold">{displayName(p)}</h1>
             <div className="text-sm text-ink/50">@{p.username}</div>
+            {seen[p.id] && <div className={`text-xs ${isOnline(seen[p.id]) ? "text-green-700" : "text-ink/50"}`}>{isOnline(seen[p.id]) ? "● " : ""}{lastSeenText(seen[p.id])}</div>}
             <div className="mt-1"><Badge role={p.role} /></div>
             {p.headline && <p className="mt-2">{p.headline}</p>}
             <p className="mt-1 text-sm text-ink/60">{[p.organisation && !p.hide_organisation ? p.organisation : null, [p.city, p.country].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</p>

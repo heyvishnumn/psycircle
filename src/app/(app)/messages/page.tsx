@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
+import { usePresence, OnlineDot } from "@/lib/presence";
 import { myConnections, other } from "@/lib/connections";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
 
@@ -40,6 +41,7 @@ export default function Messages() {
 
   const name = (c: Conv) => c.is_group ? c.title || "Group" : displayName(c.conversation_members.find((m) => m.user_id !== me!.id)?.profiles || { salutation: null, full_name: "Member" });
   const pic = (c: Conv) => c.conversation_members.find((m) => m.user_id !== me!.id)?.profiles;
+  const seen = usePresence(convs.filter((c) => !c.is_group).map((c) => c.conversation_members.find((m) => m.user_id !== me!.id)?.user_id).filter((x): x is string => !!x));
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
@@ -74,7 +76,7 @@ export default function Messages() {
           const p = pic(c);
           return (
             <Link key={c.id} href={`/messages/${c.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-cream">
-              {c.is_group ? <div className="grid h-10 w-10 place-items-center rounded-full bg-coral font-bold">{(c.title || "G")[0]}</div> : p ? <Avatar p={p} /> : null}
+              {c.is_group ? <div className="grid h-10 w-10 place-items-center rounded-full bg-coral font-bold">{(c.title || "G")[0]}</div> : p ? <span className="relative shrink-0"><Avatar p={p} /><OnlineDot last={seen[p.id]} /></span> : null}
               <div className="min-w-0 flex-1">
                 <div className={`truncate ${unread ? "font-bold" : "font-semibold"}`}>{name(c)}{c.is_group && <span className="ml-2 text-xs font-normal text-ink/50">{c.conversation_members.length} people</span>}</div>
                 <div className={`truncate text-sm ${unread ? "text-ink" : "text-ink/50"}`}>{last ? last.body : "No messages yet"}</div>

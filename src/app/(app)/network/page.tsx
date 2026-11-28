@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { PersonRow } from "@/components/PersonRow";
+import { usePresence } from "@/lib/presence";
 import { myConnections, openChat, other, type Conn } from "@/lib/connections";
 import type { Profile, Role } from "@/lib/types";
 import { ROLE_LABEL } from "@/lib/types";
@@ -48,6 +49,7 @@ function Network() {
   }, [tab, invite, me]);
 
   const accepted = conns.filter((c) => c.status === "accepted");
+  const seen = usePresence(accepted.map((c) => other(c, me!.id).id));
   const incoming = conns.filter((c) => c.status === "pending" && c.addressee === me!.id);
   const outgoing = conns.filter((c) => c.status === "pending" && c.requester === me!.id);
   const statusWith = (id: string) => conns.find((c) => c.requester === id || c.addressee === id);
@@ -74,7 +76,7 @@ function Network() {
       {tab === "connections" && (
         <div className="card divide-y divide-mist">
           {accepted.length === 0 && <p className="muted">No connections yet. Try <button className="underline" onClick={() => setTab("find")}>Find people</button>.</p>}
-          {accepted.map((c) => { const p = other(c, me!.id); return <PersonRow key={c.id} p={p} right={connectBtn(p)} />; })}
+          {accepted.map((c) => { const p = other(c, me!.id); return <PersonRow key={c.id} p={p} last={seen[p.id]} right={connectBtn(p)} />; })}
         </div>
       )}
 

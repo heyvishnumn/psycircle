@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { usePresenceHeartbeat } from "@/lib/presence";
 import { AuthGate, useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
 import { sb } from "@/lib/supabase";
@@ -19,6 +20,8 @@ function Shell({ children }: { children: React.ReactNode }) {
   const { me } = useAuth();
   const [unread, setUnread] = useState(0);
   const [popup, setPopup] = useState<{ body: string; link: string } | null>(null);
+
+  usePresenceHeartbeat(!!me);
 
   useEffect(() => {
     if (!me) return;

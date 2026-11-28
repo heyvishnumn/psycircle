@@ -131,3 +131,19 @@ update room_participants set last_seen = now() - interval '10 minutes';
 update rooms set created_at = now() - interval '10 minutes';
 select end_stale_rooms();
 select count(*) filter (where live) as live_rooms_after from rooms;
+
+\echo == 004 presence: D (connected to E) sees E online; C (not connected) sees nothing; table unreadable; hidden when E turns it off (expect 1,0,error,0)
+insert into connections (requester, addressee, status) values ('00000000-0000-0000-0000-00000000000d','00000000-0000-0000-0000-00000000000e','accepted') on conflict do nothing;
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000e');
+select touch_presence();
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000d');
+select count(*) as d_sees_e from get_presence(array['00000000-0000-0000-0000-00000000000e'::uuid]);
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select count(*) as c_sees_e from get_presence(array['00000000-0000-0000-0000-00000000000e'::uuid]);
+select count(*) as c_reads_table from presence;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000e');
+update profiles set show_last_seen = false where id = auth.uid();
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000d');
+select count(*) as d_sees_e_after_off from get_presence(array['00000000-0000-0000-0000-00000000000e'::uuid]);
+reset role;
