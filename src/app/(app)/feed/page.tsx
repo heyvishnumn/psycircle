@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { sb } from "@/lib/supabase";
 import { useLive } from "@/lib/useLive";
 import { useAuth } from "@/components/Auth";
@@ -29,6 +29,14 @@ export default function Feed() {
   const [report, setReport] = useState<{ user: string; post: string } | null>(null);
   const [menu, setMenu] = useState("");
   const [focus, setFocus] = useState(false);
+  const composer = useRef<HTMLTextAreaElement>(null);
+  // Opened from the "New post" button on another page: jump straight into writing.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("compose")) {
+      setFocus(true); setTimeout(() => composer.current?.focus(), 50);
+      window.history.replaceState(null, "", "/feed");
+    }
+  }, []);
   const [toast, setToast] = useState("");
   const [askPush, setAskPush] = useState(false);
   const [pushMsg, setPushMsg] = useState("");
@@ -98,7 +106,7 @@ export default function Feed() {
       }}>
         <div className="flex gap-3">
           <Avatar p={me!} size={44} />
-          <textarea className={`flex-1 resize-none rounded-2xl bg-cream px-4 py-3 text-[15px] outline-none transition placeholder:text-ink/40 focus:bg-white focus:ring-2 focus:ring-brand/30 ${focus || body ? "min-h-28" : "h-12"}`}
+          <textarea ref={composer} className={`flex-1 resize-none rounded-2xl bg-cream px-4 py-3 text-[15px] outline-none transition placeholder:text-ink/40 focus:bg-white focus:ring-2 focus:ring-brand/30 ${focus || body ? "min-h-28" : "h-12"}`}
             placeholder={`What's on your mind, ${me!.full_name.split(" ")[0] || "there"}?`} value={body} onFocus={() => setFocus(true)} onChange={(e) => setBody(e.target.value)} maxLength={5000} />
         </div>
         {(focus || body) && (
