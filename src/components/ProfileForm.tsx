@@ -56,12 +56,13 @@ export function ProfileFields({ v, set }: { v: ProfileDraft; set: (p: ProfileDra
       </div>
       {(v.role === "registered" || v.role === "unregistered") && (
         <div className="rounded-xl bg-cream p-3">
-          <label className="label">Licence / registration</label>
-          <label className="mb-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={!!v.not_registered} onChange={(e) => set({ ...v, not_registered: e.target.checked, ...(e.target.checked ? { licence_number: "", licence_body: "" } : {}) })} /> Not registered with any body</label>
-          {!v.not_registered && (
+          <label className="label">Licence / registration {v.role === "registered" && <span className="text-accent">*</span>}</label>
+          {v.role === "registered" && <p className="mb-2 text-xs text-ink/55">Required for registered psychologists.</p>}
+          {v.role !== "registered" && <label className="mb-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={!!v.not_registered} onChange={(e) => set({ ...v, not_registered: e.target.checked, ...(e.target.checked ? { licence_number: "", licence_body: "" } : {}) })} /> Not registered with any body</label>}
+          {(v.role === "registered" || !v.not_registered) && (
             <div className="grid grid-cols-2 gap-2">
-              <input className="input" placeholder="Licence number" value={v.licence_number || ""} onChange={f("licence_number")} />
-              <select className="input" value={v.licence_body || ""} onChange={f("licence_body")}><option value="">Registering body</option>{BODIES.map((b) => <option key={b}>{b}</option>)}</select>
+              <input className="input" placeholder="Licence number" required={v.role === "registered"} value={v.licence_number || ""} onChange={f("licence_number")} />
+              <select className="input" required={v.role === "registered"} value={v.licence_body || ""} onChange={f("licence_body")}><option value="">Registering body</option>{BODIES.map((b) => <option key={b}>{b}</option>)}</select>
             </div>
           )}
         </div>
@@ -145,12 +146,16 @@ export async function uploadAvatar(userId: string, file: File) {
 export function cleanProfile(v: ProfileDraft) {
   const keys: (keyof Profile)[] = ["salutation", "full_name", "headline", "bio", "role", "organisation", "hide_organisation", "country", "city", "avatar_url",
     "experience_years", "experience_months", "licence_number", "licence_body", "not_registered", "specialisations", "languages", "accepts_referrals", "session_modes"];
-  return Object.fromEntries(keys.filter((k) => k in v).map((k) => [k, k === "full_name" ? String(v[k] || "").trim() : v[k] === "" ? null : v[k]]));
+  const out = Object.fromEntries(keys.filter((k) => k in v).map((k) => [k, k === "full_name" ? String(v[k] || "").trim() : k === "licence_number" ? String(v[k] || "").trim() || null : v[k] === "" ? null : v[k]]));
+  if (v.role === "registered") out.not_registered = false;
+  return out;
 }
 
 /** Checks the fields every profile must have. Returns an error message, or "" if fine. */
 export function checkProfile(v: ProfileDraft) {
   if ((v.full_name || "").trim().length < 2) return "Please enter your full name.";
+  if (v.role === "registered" && (v.licence_number || "").trim().length < 2) return "Registered psychologists need to add their licence number.";
+  if (v.role === "registered" && !v.licence_body) return "Registered psychologists need to choose their registering body.";
   const digits = (v.phone || "").replace(/\D/g, "");
   if (digits && (digits.length < 7 || digits.length > 15)) return "Please check your phone number (7 to 15 digits, with country code).";
   return "";
