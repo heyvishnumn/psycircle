@@ -2,6 +2,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { sb } from "@/lib/supabase";
+import { useLive } from "@/lib/useLive";
 import { useAuth } from "@/components/Auth";
 import { PersonRow } from "@/components/PersonRow";
 import { usePresence } from "@/lib/presence";
@@ -22,6 +23,7 @@ function Network() {
 
   const load = useCallback(async () => setConns(await myConnections(me!.id)), [me]);
   useEffect(() => { load(); }, [load]);
+  useLive(load);
 
   useEffect(() => {
     if (tab !== "find") return;

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { usePresenceHeartbeat } from "@/lib/presence";
+import { announceChange } from "@/lib/useLive";
 import { AuthGate, useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
 import { Icon, Logo } from "@/components/Icon";
@@ -63,6 +64,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     const ch = sb().channel("notif-" + me.id)
       .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${me.id}` }, (p: { eventType: string; new: { kind: string; body: string; link: string } }) => {
         count();
+        announceChange();
         if (p.eventType === "INSERT" && p.new.kind === "room") setPopup({ body: p.new.body, link: p.new.link });
       })
       .subscribe();

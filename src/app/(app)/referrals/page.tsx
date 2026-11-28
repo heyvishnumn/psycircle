@@ -2,6 +2,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { sb } from "@/lib/supabase";
+import { useLive } from "@/lib/useLive";
 import { useAuth } from "@/components/Auth";
 import { PersonRow } from "@/components/PersonRow";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
@@ -27,6 +28,7 @@ function Referrals() {
     setRefs((data || []) as Ref[]);
   }, []);
   useEffect(() => { load(); }, [load]);
+  useLive(load);
   useEffect(() => { if (preset) sb().from("profiles").select("*").eq("id", preset).single().then(({ data }: { data: Profile | null }) => setTo(data)); }, [preset]);
   useEffect(() => {
     if (tab !== "new" || to) return;

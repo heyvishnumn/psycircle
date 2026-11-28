@@ -3,6 +3,7 @@ import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { sb } from "@/lib/supabase";
+import { useLive } from "@/lib/useLive";
 import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
 import { Badge } from "@/components/Badge";
@@ -43,6 +44,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
     setJobs(j || []); setConn(c); setBlocked(!!b); setCount(n || 0);
   }, [username, me]);
   useEffect(() => { load(); }, [load]);
+  useLive(load);
 
   const seen = usePresence(p && p.id !== me!.id ? [p.id] : []);
   if (p === undefined) return <p className="muted">Loading…</p>;

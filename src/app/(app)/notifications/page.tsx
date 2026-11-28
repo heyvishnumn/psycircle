@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { sb } from "@/lib/supabase";
+import { useLive } from "@/lib/useLive";
 import { useAuth } from "@/components/Auth";
 import { timeAgo } from "@/lib/types";
 
@@ -11,13 +12,13 @@ const ICON: Record<string, string> = { connection: "🤝", referral: "📋", com
 export default function Notifications() {
   const { me } = useAuth();
   const [list, setList] = useState<N[]>([]);
-  useEffect(() => {
-    (async () => {
-      const { data } = await sb().from("notifications").select("*").eq("user_id", me!.id).order("created_at", { ascending: false }).limit(100);
-      setList(data || []);
-      await sb().from("notifications").update({ read: true }).eq("user_id", me!.id).eq("read", false);
-    })();
+  const load = useCallback(async () => {
+    const { data } = await sb().from("notifications").select("*").eq("user_id", me!.id).order("created_at", { ascending: false }).limit(100);
+    setList(data || []);
+    if ((data || []).some((n: N) => !n.read)) await sb().from("notifications").update({ read: true }).eq("user_id", me!.id).eq("read", false);
   }, [me]);
+  useEffect(() => { load(); }, [load]);
+  useLive(load);
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <h1 className="h1">Notifications</h1>

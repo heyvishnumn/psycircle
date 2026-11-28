@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
+import { useLive } from "@/lib/useLive";
 import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
 import { Badge } from "@/components/Badge";
@@ -44,6 +45,7 @@ export default function Feed() {
   }, [filter]);
 
   useEffect(() => { load(); }, [load]);
+  useLive(load);
   useEffect(() => {
     sb().from("topics").select("*").order("name").then(({ data }: { data: Topic[] | null }) => setTopics(data || []));
     sb().rpc("end_stale_rooms").then(() => sb().from("rooms").select("id,title,host:profiles!rooms_host_fkey(*),room_participants(user_id,last_seen)").eq("live", true).eq("is_private", false).order("created_at", { ascending: false }).limit(10)
