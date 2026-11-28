@@ -22,6 +22,35 @@ function Shell({ children }: { children: React.ReactNode }) {
   const { me } = useAuth();
   const [unread, setUnread] = useState(0);
   const [popup, setPopup] = useState<{ body: string; link: string } | null>(null);
+  const [chats, setChats] = useState(0);
+  const [toast, setToast] = useState<{ who: string; body: string; link: string; avatar: string | null } | null>(null);
+
+  // Unread chats badge + a pop-up when a new message arrives.
+  useEffect(() => {
+    if (!me) return;
+    const count = () => sb().rpc("unread_chats").then(({ data, error }: { data: number | null; error: unknown }) => { if (!error) setChats(data || 0); });
+    count();
+    const ch = sb().channel("dm-" + me.id)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, async (p: { new: { sender: string; body: string; conversation_id: string } }) => {
+        const m = p.new;
+        if (m.sender === me.id) return;
+        if (window.location.pathname === `/messages/${m.conversation_id}` && document.visibilityState === "visible") return;
+        count();
+        const { data: who } = await sb().from("profiles").select("full_name,salutation,avatar_url").eq("id", m.sender).single();
+        const name = who ? [who.salutation, who.full_name].filter(Boolean).join(" ") : "Someone";
+        const link = `/messages/${m.conversation_id}`;
+        setToast({ who: name, body: m.body, link, avatar: who?.avatar_url || null });
+        setTimeout(() => setToast((t) => (t && t.link === link ? null : t)), 7000);
+        if (document.visibilityState !== "visible" && "Notification" in window && Notification.permission === "granted") {
+          navigator.serviceWorker?.getRegistration().then((reg) => reg?.showNotification(`New message from ${name}`, { body: m.body.slice(0, 120), icon: "/icons/icon-192.png", tag: link, data: { link } }));
+        }
+      })
+      .subscribe();
+    const t = setInterval(count, 30000);
+    const onVis = () => { if (document.visibilityState === "visible") count(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => { sb().removeChannel(ch); clearInterval(t); document.removeEventListener("visibilitychange", onVis); };
+  }, [me, path]);
 
   usePresenceHeartbeat(!!me);
 
@@ -56,7 +85,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       {/* Desktop side menu */}
       <aside className="sticky top-0 hidden h-screen flex-col gap-1 border-r border-mist/70 px-3 py-5 md:flex">
         <Link href="/feed" className="mb-5 px-2"><span className="lg:hidden"><Logo small /></span><span className="hidden lg:inline"><Logo /></span></Link>
-        {NAV.map((n) => side(n.href, n.label, <Icon name={n.icon} filled={false} />))}
+        {NAV.map((n) => side(n.href, n.label, <Icon name={n.icon} filled={false} />, n.href === "/messages" ? chats : 0))}
         {side("/notifications", "Notifications", <Icon name="bell" />, unread)}
         {side(`/u/${me.username}`, "Profile", <Avatar p={me} size={24} />)}
         {side("/settings", "Settings", <Icon name="settings" />)}
@@ -91,11 +120,22 @@ function Shell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
+      {toast && (
+        <Link href={toast.link} onClick={() => setToast(null)} className="fixed inset-x-3 top-3 z-50 mx-auto flex max-w-sm items-center gap-3 rounded-3xl border border-mist bg-white/95 p-3 shadow-pop backdrop-blur md:left-auto md:right-6 md:top-6 md:mx-0">
+          <Avatar p={{ full_name: toast.who.replace(/^(Dr\.|Mr\.|Ms\.|Mx\.|Prof\.) /, ""), avatar_url: toast.avatar }} size={42} />
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-bold">{toast.who}</div>
+            <div className="truncate text-sm text-ink/60">{toast.body}</div>
+          </div>
+          <span className="rounded-full bg-soft px-3 py-1 text-xs font-bold text-brand">Reply</span>
+        </Link>
+      )}
+
       {/* Phone tab bar */}
       <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-mist/70 bg-white/90 backdrop-blur-xl md:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
         {NAV.map((n) => (
           <Link key={n.href} href={n.href} className={`flex flex-col items-center gap-0.5 pb-2 pt-1.5 text-[10.5px] ${on(n.href) ? "font-bold text-brand" : "font-medium text-ink/50"}`}>
-            <span className={`grid h-8 w-12 place-items-center rounded-full transition ${on(n.href) ? "bg-soft" : ""}`}><Icon name={n.icon} size={21} /></span>
+            <span className={`relative grid h-8 w-12 place-items-center rounded-full transition ${on(n.href) ? "bg-soft" : ""}`}><Icon name={n.icon} size={21} />{n.href === "/messages" && chats > 0 && <span className="absolute right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-onaccent">{chats > 99 ? "99+" : chats}</span>}</span>
             {n.label}
           </Link>
         ))}
