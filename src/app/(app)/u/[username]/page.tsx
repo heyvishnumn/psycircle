@@ -7,6 +7,7 @@ import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
 import { Badge } from "@/components/Badge";
 import { ReportDialog } from "@/components/ReportDialog";
+import { uploadAvatar } from "@/components/ProfileForm";
 import { openChat } from "@/lib/connections";
 import { displayName, type Profile } from "@/lib/types";
 
@@ -24,6 +25,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
   const [report, setReport] = useState(false);
   const [note, setNote] = useState("");
   const [asking, setAsking] = useState(false);
+  const [photo, setPhoto] = useState("");
 
   const load = useCallback(async () => {
     const { data } = await sb().from("profiles").select("*").eq("username", username.toLowerCase()).maybeSingle();
@@ -48,7 +50,22 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
     <div className="mx-auto max-w-2xl space-y-4">
       <div className="card">
         <div className="flex items-start gap-4">
-          <Avatar p={p} size={84} />
+          {self ? (
+            <label className="relative shrink-0 cursor-pointer" title="Change photo">
+              <Avatar p={p} size={84} />
+              <span className="absolute -bottom-1 -right-1 grid h-8 w-8 place-items-center rounded-full border-2 border-white bg-coral text-sm text-ink" aria-hidden>📷</span>
+              <input type="file" accept="image/*" className="hidden" aria-label="Change profile photo" onChange={async (e) => {
+                const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
+                setPhoto("Uploading photo…");
+                try {
+                  const url = await uploadAvatar(me!.id, f);
+                  const { error } = await sb().from("profiles").update({ avatar_url: url }).eq("id", me!.id);
+                  if (error) throw error;
+                  setP({ ...p, avatar_url: url }); setPhoto("Photo updated.");
+                } catch (x) { setPhoto((x as Error).message); }
+              }} />
+            </label>
+          ) : <Avatar p={p} size={84} />}
           <div className="min-w-0 flex-1">
             <h1 className="font-serif text-2xl font-semibold">{displayName(p)}</h1>
             <div className="text-sm text-ink/50">@{p.username}</div>
@@ -58,6 +75,8 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
             <p className="mt-1 text-sm text-ink/60">{count} connections{exp && ` · ${exp} experience`}</p>
           </div>
         </div>
+        {self && photo && <p className="mt-2 text-sm text-ink/70">{photo}</p>}
+        {self && !p.avatar_url && !photo && <p className="mt-2 text-sm text-ink/60">Tap your picture to add a photo.</p>}
         <div className="mt-4 flex flex-wrap gap-2">
           {self ? (
             <>
