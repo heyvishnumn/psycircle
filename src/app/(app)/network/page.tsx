@@ -56,7 +56,11 @@ function Network() {
     const c = statusWith(p.id);
     if (c?.status === "accepted") return <button className="btn-ghost" onClick={async () => router.push(`/messages/${await openChat(p.id)}`)}>Message</button>;
     if (c?.status === "pending") return <span className="text-xs text-ink/50">{c.requester === me!.id ? "Requested" : "Wants to connect"}</span>;
-    return <button className="btn-primary" onClick={async () => { await sb().from("connections").insert({ requester: me!.id, addressee: p.id }); load(); }}>Connect</button>;
+    if (c?.status === "declined" && c.requester === me!.id) return <span className="text-xs text-ink/50">Requested</span>;
+    return <button className="btn-primary" onClick={async () => {
+      if (c) await sb().from("connections").delete().eq("id", c.id); // clear an old declined request
+      await sb().from("connections").insert({ requester: me!.id, addressee: p.id }); load();
+    }}>Connect</button>;
   };
 
   const TABS = [["connections", `Connections (${accepted.length})`], ["requests", `Requests${incoming.length ? ` (${incoming.length})` : ""}`], ["find", "Find people"], ["invite", "Invite"]];

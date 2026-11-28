@@ -1,8 +1,6 @@
 -- Behaviour tests for PsyCircle database rules. Run against a scratch database.
 \set ON_ERROR_STOP 0
-grant select, insert, update, delete on all tables in schema public to authenticated;
 grant usage on schema storage to authenticated;
-grant execute on all functions in schema public to authenticated;
 
 insert into auth.users (id, email, raw_user_meta_data) values
  ('00000000-0000-0000-0000-00000000000a','asha@x.in','{"full_name":"Asha Rao"}'),
@@ -95,3 +93,41 @@ insert into rooms (host, title, is_private) values (auth.uid(), 'Private circle'
 select count(*) as a_sees from rooms;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
 select count(*) as c_sees_public_only from rooms;
+
+\echo == 002: requester cannot self-accept (expect 0 rows updated / error)
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+insert into connections (requester, addressee) values (auth.uid(), '00000000-0000-0000-0000-00000000000a');
+update connections set status = 'accepted' where requester = auth.uid();
+select status from connections where requester = auth.uid();
+\echo == 002: cannot insert pre-accepted connection (expect RLS error)
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000d');
+insert into connections (requester, addressee, status) values (auth.uid(), '00000000-0000-0000-0000-00000000000a', 'accepted');
+\echo == 002: reverse duplicate request blocked (expect unique error)
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+insert into connections (requester, addressee) values (auth.uid(), '00000000-0000-0000-0000-00000000000c');
+\echo == 002: cannot move chat membership to another chat (expect permission error)
+update conversation_members set conversation_id = gen_random_uuid() where user_id = auth.uid();
+\echo == 002: cannot flip 1:1 chat to group (expect permission error)
+update conversations set is_group = true;
+\echo == 002: reported member cannot see reporters (expect 0) but sees reasons via function
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select count(*) as visible_reports from reports;
+select count(*) as reasons from my_report_reasons();
+\echo == 002: cannot backdate own join date (expect unchanged)
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000e');
+update profiles set created_at = '2000-01-01' where id = auth.uid();
+select created_at > '2020-01-01' as join_date_protected from profiles where id = auth.uid();
+\echo == 002: cannot clear username timer (expect still set after change)
+update profiles set username = 'esha.k' where id = auth.uid();
+update profiles set username_changed_at = null where id = auth.uid();
+select username_changed_at is not null as timer_kept from profiles where id = auth.uid();
+\echo == 002: sender cannot accept own referral (expect 0 rows changed)
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+update referrals set status = 'accepted' where sender = auth.uid();
+select status from referrals limit 1;
+\echo == 002: stale rooms end
+reset role;
+update room_participants set last_seen = now() - interval '10 minutes';
+update rooms set created_at = now() - interval '10 minutes';
+select end_stale_rooms();
+select count(*) filter (where live) as live_rooms_after from rooms;

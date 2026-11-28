@@ -136,6 +136,15 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
   };
   // Fallback refresh every 4s in case live updates are slow or blocked.
   useEffect(() => { const t = setInterval(loadParts, 4000); return () => clearInterval(t); }, [loadParts]);
+  // Check in every 30s so room counts stay accurate and empty rooms end on their own.
+  useEffect(() => {
+    const beat = async () => {
+      if (leaving.current || !roomRef.current?.live) return;
+      const { count } = await sb().from("room_participants").update({ last_seen: new Date().toISOString() }, { count: "exact" }).match({ room_id: id, user_id: me!.id });
+      if (count === 0 && roomRef.current) { await ensureJoined(roomRef.current); loadParts(); }
+    };
+    const t = setInterval(beat, 30000); return () => clearInterval(t);
+  }, [id, me, ensureJoined, loadParts]);
   // Show only people who are connected now (plus yourself); people who closed the app drop off automatically.
   const here = lk.current ? parts.filter((p) => p.user_id === me!.id || online.includes(p.user_id)) : parts;
   const hands = here.filter((p) => p.hand_raised && p.role === "listener");

@@ -7,7 +7,8 @@ import { AuthCard, Divider, ErrorText, LinkedInButton } from "@/components/AuthC
 
 function LoginForm() {
   const router = useRouter();
-  const next = useSearchParams().get("next") || "/feed";
+  const raw = useSearchParams().get("next") || "/feed";
+  const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/feed";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");

@@ -38,7 +38,16 @@ export default function Chat({ params }: { params: Promise<{ id: string }> }) {
     return () => { sb().removeChannel(ch); };
   }, [id, me, router]);
 
-  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs]);
+  // Fallback: pick up new messages every 5s in case live updates are delayed.
+  useEffect(() => {
+    const t = setInterval(async () => {
+      const { data } = await sb().from("messages").select("*").eq("conversation_id", id).order("created_at").limit(500);
+      if (data) setMsgs((m) => (data.length !== m.length ? data : m));
+    }, 5000);
+    return () => clearInterval(t);
+  }, [id]);
+
+  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs.length]);
 
   const byId = (uid: string) => members.find((m) => m.id === uid);
   const others = members.filter((m) => m.id !== me!.id);

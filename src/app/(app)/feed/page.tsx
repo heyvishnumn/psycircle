@@ -11,7 +11,7 @@ import { displayName, timeAgo, type Profile } from "@/lib/types";
 type Comment = { id: string; body: string; created_at: string; author: Profile };
 type Post = { id: string; body: string; topic: string; created_at: string; author: Profile; comments: Comment[]; post_likes: { user_id: string }[] };
 type Topic = { slug: string; name: string };
-type Room = { id: string; title: string; host: Profile; room_participants: { user_id: string }[] };
+type Room = { id: string; title: string; host: Profile; room_participants: { user_id: string; last_seen: string }[] };
 
 export default function Feed() {
   const { me } = useAuth();
@@ -35,8 +35,8 @@ export default function Feed() {
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     sb().from("topics").select("*").order("name").then(({ data }: { data: Topic[] | null }) => setTopics(data || []));
-    sb().from("rooms").select("id,title,host:profiles!rooms_host_fkey(*),room_participants(user_id)").eq("live", true).eq("is_private", false).order("created_at", { ascending: false }).limit(3)
-      .then(({ data }: { data: Room[] | null }) => setRooms(data || []));
+    sb().rpc("end_stale_rooms").then(() => sb().from("rooms").select("id,title,host:profiles!rooms_host_fkey(*),room_participants(user_id,last_seen)").eq("live", true).eq("is_private", false).order("created_at", { ascending: false }).limit(3)
+      .then(({ data }: { data: Room[] | null }) => setRooms(data || [])));
   }, []);
 
   const topicName = (s: string) => topics.find((t) => t.slug === s)?.name || s;
@@ -48,7 +48,7 @@ export default function Feed() {
           <div className="flex gap-3 overflow-x-auto pb-1">
             {rooms.map((r) => (
               <Link key={r.id} href={`/rooms/${r.id}`} className="min-w-56 rounded-2xl bg-ink p-3 text-cream">
-                <div className="flex items-center gap-2 text-xs"><span className="h-2 w-2 animate-pulse rounded-full bg-coral" />LIVE · {r.room_participants.length} listening</div>
+                <div className="flex items-center gap-2 text-xs"><span className="h-2 w-2 animate-pulse rounded-full bg-coral" />LIVE · {r.room_participants.filter((p) => Date.now() - new Date(p.last_seen).getTime() < 90000).length} listening</div>
                 <div className="mt-1 font-semibold">{r.title}</div>
                 <div className="text-xs text-cream/60">Hosted by {displayName(r.host)}</div>
               </Link>

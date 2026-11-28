@@ -21,7 +21,7 @@ export default function Settings() {
       <h1 className="h1">Settings</h1>
       <div className="card space-y-3">
         <div className="label">Notifications</div>
-        <label className="flex items-center justify-between text-sm">Email me about connection requests, referrals and invites<input type="checkbox" checked={me!.email_notifications} onChange={(e) => toggle("email_notifications", e.target.checked)} /></label>
+        <label className="flex items-center justify-between text-sm"><span>Email me about connection requests, referrals and invites <span className="text-xs text-ink/40">(coming soon, in-app notifications work now)</span></span><input type="checkbox" checked={me!.email_notifications} onChange={(e) => toggle("email_notifications", e.target.checked)} /></label>
         <label className="flex items-center justify-between text-sm">Occasional community event emails<input type="checkbox" checked={me!.consent_marketing} onChange={(e) => toggle("consent_marketing", e.target.checked)} /></label>
       </div>
       <div className="card space-y-3">

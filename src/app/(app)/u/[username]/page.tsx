@@ -60,20 +60,28 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           {self ? (
-            <Link href="/profile/edit" className="btn-primary">Edit profile</Link>
+            <>
+              <Link href="/profile/edit" className="btn-primary">Edit profile</Link>
+              <Link href="/settings" className="btn-ghost">Settings</Link>
+              {me!.is_admin && <Link href="/admin" className="btn-ghost">Admin</Link>}
+            </>
           ) : blocked ? (
             <button className="btn-ghost" onClick={async () => { await sb().from("blocks").delete().match({ blocker: me!.id, blocked: p.id }); load(); }}>Unblock</button>
           ) : (
             <>
               {conn?.status === "accepted" ? (
                 <button className="btn-primary" onClick={async () => router.push(`/messages/${await openChat(p.id)}`)}>Message</button>
-              ) : conn?.status === "pending" ? (
+              ) : conn?.status === "pending" || (conn?.status === "declined" && conn.requester === me!.id) ? (
+                conn.status === "declined" ? <span className="btn-ghost">Request sent</span> :
                 conn.requester === me!.id ? <span className="btn-ghost">Request sent</span>
                   : <button className="btn-primary" onClick={async () => { await sb().from("connections").update({ status: "accepted", responded_at: new Date().toISOString() }).eq("id", conn.id); load(); }}>Accept request</button>
               ) : asking ? (
                 <div className="flex w-full gap-2">
                   <input className="input" placeholder="Add a note (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
-                  <button className="btn-primary" onClick={async () => { await sb().from("connections").insert({ requester: me!.id, addressee: p.id, note: note || null }); setAsking(false); load(); }}>Send</button>
+                  <button className="btn-primary" onClick={async () => {
+                    if (conn) await sb().from("connections").delete().eq("id", conn.id); // clear an old declined request
+                    await sb().from("connections").insert({ requester: me!.id, addressee: p.id, note: note || null }); setAsking(false); load();
+                  }}>Send</button>
                 </div>
               ) : <button className="btn-primary" onClick={() => setAsking(true)}>Connect</button>}
               {p.role === "registered" && p.accepts_referrals && (me!.role === "registered" || me!.role === "unregistered") && (

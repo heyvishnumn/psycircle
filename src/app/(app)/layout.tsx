@@ -32,7 +32,8 @@ function Shell({ children }: { children: React.ReactNode }) {
         if (p.eventType === "INSERT" && p.new.kind === "room") setPopup({ body: p.new.body, link: p.new.link });
       })
       .subscribe();
-    return () => { sb().removeChannel(ch); };
+    const t = setInterval(count, 30000);
+    return () => { sb().removeChannel(ch); clearInterval(t); };
   }, [me, path]);
 
   if (!me) return null;

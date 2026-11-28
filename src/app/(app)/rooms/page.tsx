@@ -6,7 +6,8 @@ import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
 
-type Room = { id: string; title: string; is_private: boolean; created_at: string; host: Profile; room_participants: { user_id: string }[] };
+type Room = { id: string; title: string; is_private: boolean; created_at: string; host: Profile; room_participants: { user_id: string; last_seen: string }[] };
+const recent = (r: Room) => r.room_participants.filter((p) => Date.now() - new Date(p.last_seen).getTime() < 90000).length;
 
 export default function Rooms() {
   const { me } = useAuth();
@@ -19,11 +20,12 @@ export default function Rooms() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    const load = () => sb().from("rooms").select("id,title,is_private,created_at,host:profiles!rooms_host_fkey(*),room_participants(user_id)").eq("live", true).order("created_at", { ascending: false })
-      .then(({ data }: { data: Room[] | null }) => setRooms(data || []));
+    const load = async () => { await sb().rpc("end_stale_rooms"); return sb().from("rooms").select("id,title,is_private,created_at,host:profiles!rooms_host_fkey(*),room_participants(user_id,last_seen)").eq("live", true).order("created_at", { ascending: false })
+      .then(({ data }: { data: Room[] | null }) => setRooms(data || [])); };
     load();
+    const t = setInterval(load, 30000);
     const ch = sb().channel("rooms-list").on("postgres_changes", { event: "*", schema: "public", table: "rooms" }, load).subscribe();
-    return () => { sb().removeChannel(ch); };
+    return () => { sb().removeChannel(ch); clearInterval(t); };
   }, []);
 
   return (
@@ -54,7 +56,7 @@ export default function Rooms() {
           <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-coral" />
           <div className="flex-1">
             <div className="font-semibold">{r.title}</div>
-            <div className="text-xs text-ink/50">{displayName(r.host)} · started {timeAgo(r.created_at)} · {r.room_participants.length} in room{r.is_private ? " · Private" : ""}</div>
+            <div className="text-xs text-ink/50">{displayName(r.host)} · started {timeAgo(r.created_at)} · {recent(r)} in room{r.is_private ? " · Private" : ""}</div>
           </div>
           <span className="btn-ghost">Join</span>
         </Link>

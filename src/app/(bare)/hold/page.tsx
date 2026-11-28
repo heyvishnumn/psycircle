@@ -9,7 +9,7 @@ export default function Hold() {
   const [appeal, setAppeal] = useState<{ status: string; message: string } | null | undefined>(undefined);
   const [text, setText] = useState("");
   useEffect(() => {
-    sb().from("reports").select("reason,description,created_at").eq("reported", me!.id).eq("status", "open").then(({ data }: { data: typeof reasons | null }) => setReasons(data || []));
+    sb().rpc("my_report_reasons").then(({ data }: { data: typeof reasons | null }) => setReasons(data || []));
     sb().from("appeals").select("status,message").eq("user_id", me!.id).maybeSingle().then(({ data }: { data: { status: string; message: string } | null }) => setAppeal(data));
   }, [me]);
   if (me!.status === "active") return <div className="card">Your account is active. <a href="/feed" className="underline">Go to feed</a></div>;
