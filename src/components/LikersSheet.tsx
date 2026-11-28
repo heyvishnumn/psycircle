@@ -1,0 +1,42 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { sb } from "@/lib/supabase";
+import { Avatar } from "./Avatar";
+import { Badge } from "./Badge";
+import { displayName, type Profile } from "@/lib/types";
+
+/** A pop-up list of everyone who marked a post as helpful. */
+export function LikersSheet({ postId, onClose }: { postId: string; onClose: () => void }) {
+  const [people, setPeople] = useState<Profile[] | null>(null);
+  useEffect(() => {
+    sb().from("post_likes").select("profiles!inner(*)").eq("post_id", postId)
+      .then(({ data }: { data: { profiles: Profile }[] | null }) => setPeople((data || []).map((d) => d.profiles)));
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [postId, onClose]);
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose}>
+      <div role="dialog" aria-label="People who found this helpful" className="max-h-[75vh] w-full max-w-md overflow-hidden rounded-t-3xl bg-white shadow-lg sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center border-b border-mist px-5 py-3">
+          <h2 className="font-bold">Found this helpful</h2>
+          <button className="ml-auto rounded-full px-2 text-xl text-ink/50 hover:bg-cream" aria-label="Close" onClick={onClose}>×</button>
+        </div>
+        <div className="max-h-[60vh] divide-y divide-mist/70 overflow-y-auto px-2">
+          {people === null && <p className="px-3 py-4 text-sm text-ink/50">Loading…</p>}
+          {people?.length === 0 && <p className="px-3 py-4 text-sm text-ink/50">No one yet.</p>}
+          {people?.map((p) => (
+            <Link key={p.id} href={`/u/${p.username}`} className="flex items-center gap-3 rounded-2xl px-3 py-2.5 hover:bg-cream" onClick={onClose}>
+              <Avatar p={p} size={40} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 truncate text-sm font-semibold">{displayName(p)} <Badge role={p.role} /></div>
+                {p.headline && <div className="truncate text-xs text-ink/50">{p.headline}</div>}
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

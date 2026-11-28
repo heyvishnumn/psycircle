@@ -8,6 +8,7 @@ import { Avatar } from "@/components/Avatar";
 import { Badge } from "@/components/Badge";
 import { ReportDialog } from "@/components/ReportDialog";
 import { Icon } from "@/components/Icon";
+import { LikersSheet } from "@/components/LikersSheet";
 import { enablePush, pushStatus } from "@/lib/push";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
 
@@ -41,6 +42,8 @@ export default function Feed() {
     return () => window.removeEventListener("psy:compose", open);
   }, []);
   const [toast, setToast] = useState("");
+  const [likersOf, setLikersOf] = useState<string | null>(null);
+  const closeLikers = useCallback(() => setLikersOf(null), []);
   const [askPush, setAskPush] = useState(false);
   const [pushMsg, setPushMsg] = useState("");
   useEffect(() => {
@@ -179,7 +182,7 @@ export default function Feed() {
             <div className="px-4 pt-2"><button className="text-sm font-semibold text-brand hover:underline" onClick={() => setFilter(p.topic)}>#{topicName(p.topic)}</button></div>
             {(p.post_likes.length > 0 || p.comments.length > 0) && (
               <div className="flex gap-3 px-4 pt-2 text-xs text-ink/45">
-                {p.post_likes.length > 0 && <span className="flex items-center gap-1"><span className="grid h-4 w-4 place-items-center rounded-full bg-accent text-onaccent"><Icon name="heart" size={10} filled /></span>{p.post_likes.length} found this helpful</span>}
+                {p.post_likes.length > 0 && <button className="flex items-center gap-1 hover:underline" onClick={() => setLikersOf(p.id)}><span className="grid h-4 w-4 place-items-center rounded-full bg-accent text-onaccent"><Icon name="heart" size={10} filled /></span>{p.post_likes.length} found this helpful</button>}
                 {p.comments.length > 0 && <button className="ml-auto hover:underline" onClick={() => setOpen({ ...open, [p.id]: !open[p.id] })}>{p.comments.length} comment{p.comments.length > 1 ? "s" : ""}</button>}
               </div>
             )}
@@ -220,6 +223,7 @@ export default function Feed() {
           </article>
         );
       })}
+      {likersOf && <LikersSheet postId={likersOf} onClose={closeLikers} />}
       {toast && <div className="fixed inset-x-0 bottom-24 z-50 mx-auto w-fit rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white shadow-pop md:bottom-8">{toast}</div>}
       {report && <ReportDialog userId={report.user} postId={report.post} onClose={() => setReport(null)} />}
     </div>
