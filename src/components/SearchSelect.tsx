@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 
 /** A drop-down with a search box at the top. */
-export function SearchSelect({ value, options, onChange, placeholder = "Select…" }: { value: string; options: string[]; onChange: (v: string) => void; placeholder?: string }) {
+export function SearchSelect({ value, options, onChange, placeholder = "Select…", label, menuClass = "w-full", ariaLabel }: { value: string; options: string[]; onChange: (v: string) => void; placeholder?: string; label?: (v: string) => string; menuClass?: string; ariaLabel?: string }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const box = useRef<HTMLDivElement>(null);
@@ -22,12 +22,12 @@ export function SearchSelect({ value, options, onChange, placeholder = "Select�
 
   return (
     <div ref={box} className="relative">
-      <button type="button" className="input flex items-center justify-between text-left" onClick={() => setOpen(!open)} aria-haspopup="listbox" aria-expanded={open}>
-        <span className={value ? "" : "text-ink/40"}>{value || placeholder}</span>
+      <button type="button" className="input flex items-center justify-between text-left" onClick={() => setOpen(!open)} aria-haspopup="listbox" aria-expanded={open} aria-label={ariaLabel}>
+        <span className={value ? "" : "text-ink/40"}>{value ? (label ? label(value) : value) : placeholder}</span>
         <span className="text-ink/40" aria-hidden>▾</span>
       </button>
       {open && (
-        <div className="absolute z-30 mt-1 w-full overflow-hidden rounded-2xl border border-mist bg-white shadow-lg">
+        <div className={`absolute left-0 z-30 mt-1 ${menuClass} overflow-hidden rounded-2xl border border-mist bg-white shadow-lg`}>
           <div className="border-b border-mist p-2">
             <input ref={search} className="input" placeholder="🔍 Search" value={q} onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (list[0]) pick(list[0]); } if (e.key === "Escape") setOpen(false); }} />

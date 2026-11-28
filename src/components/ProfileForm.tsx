@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { sb } from "@/lib/supabase";
 import { SearchSelect } from "./SearchSelect";
-import { COUNTRIES } from "@/lib/countries";
+import { COUNTRIES, DIAL_OPTIONS, splitPhone } from "@/lib/countries";
 import { ROLE_LABEL, type Profile, type Role } from "@/lib/types";
 
 const SALUTATIONS = ["", "Dr.", "Mr.", "Ms.", "Mx.", "Prof."];
@@ -12,9 +12,10 @@ const SESSION_MODES = ["Online (video)", "In-person", "Phone", "Home visits", "G
 const LANGUAGES = ["English", "Hindi", "Bengali", "Marathi", "Telugu", "Tamil", "Gujarati", "Urdu", "Kannada", "Odia", "Malayalam", "Punjabi", "Assamese", "Konkani", "Sindhi", "Kashmiri", "Nepali", "Arabic", "French", "German", "Spanish"];
 const BODIES = ["RCI (Rehabilitation Council of India)", "BPS", "APA", "HCPC", "APS", "Other"];
 
-export type ProfileDraft = Partial<Profile> & { phone?: string; hide_phone?: boolean };
+export type ProfileDraft = Partial<Profile> & { phone?: string; hide_phone?: boolean; phone_code?: string };
 
 export function ProfileFields({ v, set }: { v: ProfileDraft; set: (p: ProfileDraft) => void }) {
+  const ph = phoneParts(v);
   const f = (k: keyof Profile) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => set({ ...v, [k]: e.target.value });
   return (
     <div className="space-y-4">
@@ -38,7 +39,12 @@ export function ProfileFields({ v, set }: { v: ProfileDraft; set: (p: ProfileDra
       <div><label className="label">Headline</label><input className="input" placeholder="e.g. Clinical psychologist, CBT & anxiety" value={v.headline || ""} onChange={f("headline")} /></div>
       <div>
         <label className="label">Phone number</label>
-        <input className="input" type="tel" inputMode="tel" autoComplete="tel" placeholder="+91 98765 43210" maxLength={20} value={v.phone || ""} onChange={(e) => set({ ...v, phone: e.target.value.replace(/[^\d+\-\s()]/g, "") })} />
+        <div className="grid grid-cols-[96px_1fr] gap-2">
+          <SearchSelect ariaLabel="Country code" value={ph.option} options={DIAL_OPTIONS} menuClass="w-72 max-w-[85vw]" label={(o) => o.slice(o.lastIndexOf("+"))}
+            onChange={(o) => set({ ...v, phone_code: o, phone: ph.local ? `${o.slice(o.lastIndexOf("+"))} ${ph.local}` : "" })} />
+          <input className="input" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="98765 43210" maxLength={16} value={ph.local}
+            onChange={(e) => { const local = e.target.value.replace(/[^\d\s-]/g, ""); const code = ph.option.slice(ph.option.lastIndexOf("+")); set({ ...v, phone_code: ph.option, phone: local.trim() ? `${code} ${local.trim()}` : "" }); }} />
+        </div>
         <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={v.hide_phone ?? true} onChange={(e) => set({ ...v, hide_phone: e.target.checked })} /> Hide my phone number from other members</label>
         <p className="mt-1 text-xs text-ink/50">You can also sign in with this number and your usual password. Hiding it does not affect sign-in.</p>
       </div>
@@ -142,6 +148,18 @@ export async function uploadAvatar(userId: string, file: File) {
   const { error } = await sb().storage.from("avatars").upload(path, blob, { contentType: blob.type || "image/jpeg", cacheControl: "31536000" });
   if (error) throw new Error("Photo upload failed: " + error.message);
   return sb().storage.from("avatars").getPublicUrl(path).data.publicUrl as string;
+}
+
+/** The country-code choice and local number for the phone field. */
+function phoneParts(v: ProfileDraft) {
+  const chosen = v.phone_code;
+  if (chosen) {
+    const code = chosen.slice(chosen.lastIndexOf("+"));
+    const p = (v.phone || "").trim();
+    if (!p) return { option: chosen, local: "" };
+    if (p.startsWith(code + " ")) return { option: chosen, local: p.slice(code.length + 1) };
+  }
+  return splitPhone(v.phone || "", v.country || undefined);
 }
 
 export function cleanProfile(v: ProfileDraft) {
