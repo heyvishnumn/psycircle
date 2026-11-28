@@ -68,6 +68,9 @@ function Network() {
     }}>Connect</button>;
   };
 
+  // Suggestions leave out people you're already connected with (a search still finds everyone).
+  const connectedIds = new Set(accepted.map((c) => other(c, me!.id).id));
+  const shown = q ? people : people.filter((p) => !connectedIds.has(p.id));
   const TABS = [["connections", `Connections (${accepted.length})`], ["requests", `Requests${incoming.length ? ` (${incoming.length})` : ""}`], ["find", "Find people"], ["invite", "Invite"]];
   return (
     <div className="mx-auto max-w-2xl space-y-4">
@@ -116,8 +119,8 @@ function Network() {
           </div>
           {!q && <div className="label">People you may know</div>}
           <div className="card divide-y divide-mist/70">
-            {people.length === 0 && <p className="muted">Nobody found yet. Invite colleagues to grow the circle.</p>}
-            {people.map((p) => <PersonRow key={p.id} p={p} right={connectBtn(p)} />)}
+            {shown.length === 0 && <p className="muted">{q ? "Nobody matches that search." : "No new suggestions right now. Invite colleagues to grow the circle."}</p>}
+            {shown.map((p) => <PersonRow key={p.id} p={p} right={connectBtn(p)} />)}
           </div>
         </div>
       )}
