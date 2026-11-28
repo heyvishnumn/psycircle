@@ -40,6 +40,7 @@ export function ProfileFields({ v, set }: { v: ProfileDraft; set: (p: ProfileDra
         <label className="label">Phone number</label>
         <input className="input" type="tel" inputMode="tel" autoComplete="tel" placeholder="+91 98765 43210" maxLength={20} value={v.phone || ""} onChange={(e) => set({ ...v, phone: e.target.value.replace(/[^\d+\-\s()]/g, "") })} />
         <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={v.hide_phone ?? true} onChange={(e) => set({ ...v, hide_phone: e.target.checked })} /> Hide my phone number from other members</label>
+        <p className="mt-1 text-xs text-ink/50">You can also sign in with this number and your usual password. Hiding it does not affect sign-in.</p>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div><label className="label">City</label><input className="input" value={v.city || ""} onChange={f("city")} /></div>

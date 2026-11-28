@@ -21,13 +21,26 @@ function LoginForm() {
         className="space-y-3"
         onSubmit={async (e) => {
           e.preventDefault(); setBusy(true); setErr("");
-          const { error } = await sb().auth.signInWithPassword({ email, password });
+          const id = email.trim();
+          const byPhone = !id.includes("@");
+          let loginEmail = id;
+          if (byPhone) {
+            // Phone sign-in: the database checks the password and only then tells us which account it is.
+            const { data, error } = await sb().rpc("phone_login_email", { p_phone: id, p_password: password });
+            if (error || !data) {
+              setBusy(false);
+              setErr(error ? error.message : "That phone number and password don't match. Add your number to your profile first, or sign in with your email.");
+              return;
+            }
+            loginEmail = data as string;
+          }
+          const { error } = await sb().auth.signInWithPassword({ email: loginEmail, password });
           setBusy(false);
-          if (error) setErr(error.message === "Invalid login credentials" ? "That email and password don't match." : error.message);
+          if (error) setErr(error.message === "Invalid login credentials" ? `That ${byPhone ? "phone number" : "email"} and password don't match.` : error.message);
           else router.replace(next);
         }}
       >
-        <div><label className="label">Email</label><input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+        <div><label className="label">Email or phone number</label><input className="input" type="text" inputMode="email" autoComplete="username" placeholder="you@example.com or +91 98765 43210" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
         <div><label className="label">Password</label><input className="input" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
         <button className="btn-primary w-full py-2.5" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
         <ErrorText msg={err} />
