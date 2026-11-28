@@ -4,6 +4,9 @@ import { sb } from "@/lib/supabase";
 import { ROLE_LABEL, type Profile, type Role } from "@/lib/types";
 
 const SALUTATIONS = ["", "Dr.", "Mr.", "Ms.", "Mx.", "Prof."];
+const SPECIALISATIONS = ["Anxiety", "Depression", "Trauma / PTSD", "Child and adolescent", "Couples and family", "Addiction", "OCD", "Grief", "Eating disorders", "Neurodevelopmental (ADHD, autism)", "Psychological assessment", "Neuropsychology", "Geriatric", "Workplace / organisational", "Health psychology", "Forensic", "Sports psychology", "School / educational", "Crisis intervention", "Sexuality and gender", "Research"];
+const APPROACHES = ["CBT", "DBT", "ACT", "Psychodynamic", "EMDR", "Mindfulness-based", "Person-centred", "Family systems", "Solution-focused", "Narrative", "Schema therapy", "Play therapy"];
+const LANGUAGES = ["English", "Hindi", "Bengali", "Marathi", "Telugu", "Tamil", "Gujarati", "Urdu", "Kannada", "Odia", "Malayalam", "Punjabi", "Assamese", "Konkani", "Sindhi", "Kashmiri", "Nepali", "Arabic", "French", "German", "Spanish"];
 const BODIES = ["RCI (Rehabilitation Council of India)", "BPS", "APA", "HCPC", "APS", "Other"];
 
 export type ProfileDraft = Partial<Profile>;
@@ -55,21 +58,47 @@ export function ProfileFields({ v, set }: { v: ProfileDraft; set: (p: ProfileDra
           )}
         </div>
       )}
-      <div><label className="label">Specialisations (comma separated)</label>
-        <ListInput placeholder="CBT, Child, Trauma" value={v.specialisations || []} onChange={(list) => set({ ...v, specialisations: list })} /></div>
-      <div><label className="label">Languages (comma separated)</label>
-        <ListInput placeholder="English, Hindi, Tamil" value={v.languages || []} onChange={(list) => set({ ...v, languages: list })} /></div>
+      <div><label className="label">Specialisations (tap all that apply)</label>
+        <ChipPicker groups={[["Areas", SPECIALISATIONS], ["Approaches", APPROACHES]]} value={v.specialisations || []} onChange={(list) => set({ ...v, specialisations: list })} addLabel="Add another specialisation" /></div>
+      <div><label className="label">Languages (tap all you work in)</label>
+        <ChipPicker groups={[["", LANGUAGES]]} value={v.languages || []} onChange={(list) => set({ ...v, languages: list })} addLabel="Add another language" /></div>
       <div><label className="label">About</label><textarea className="input min-h-24" value={v.bio || ""} onChange={f("bio")} /></div>
     </div>
   );
 }
 
 /** Free-typed comma list: keeps what the person types (including commas) and saves it as a list. */
-function ListInput({ value, onChange, placeholder }: { value: string[]; onChange: (v: string[]) => void; placeholder: string }) {
-  const [text, setText] = useState(value.join(", "));
+function ChipPicker({ groups, value, onChange, addLabel }: { groups: [string, string[]][]; value: string[]; onChange: (v: string[]) => void; addLabel: string }) {
+  const [extra, setExtra] = useState("");
+  const has = (x: string) => value.some((y) => y.toLowerCase() === x.toLowerCase());
+  const toggle = (x: string) => onChange(has(x) ? value.filter((y) => y.toLowerCase() !== x.toLowerCase()) : [...value, x]);
+  const known = groups.flatMap(([, o]) => o.map((x) => x.toLowerCase()));
+  const custom = value.filter((x) => !known.includes(x.toLowerCase()));
+  const add = () => { const x = extra.trim().slice(0, 40); if (x && !has(x)) onChange([...value, x]); setExtra(""); };
+  const chip = (x: string) => {
+    const on = has(x);
+    return (
+      <button type="button" key={x} onClick={() => toggle(x)} aria-pressed={on}
+        className={`px-3 py-1.5 rounded-full text-sm border transition ${on ? "bg-ink text-cream border-ink" : "bg-white text-ink border-mist hover:border-ink/40"}`}>
+        {on ? "✓ " : ""}{x}
+      </button>
+    );
+  };
   return (
-    <input className="input" placeholder={placeholder} value={text}
-      onChange={(e) => { setText(e.target.value); onChange(e.target.value.split(",").map((x) => x.trim()).filter(Boolean)); }} />
+    <div className="space-y-2">
+      {groups.map(([title, opts]) => (
+        <div key={title || "all"}>
+          {title && <div className="text-xs text-black/50 mb-1">{title}</div>}
+          <div className="flex flex-wrap gap-2">{opts.map(chip)}</div>
+        </div>
+      ))}
+      {custom.length > 0 && <div className="flex flex-wrap gap-2">{custom.map(chip)}</div>}
+      <div className="flex gap-2">
+        <input className="input flex-1" placeholder={addLabel} value={extra} maxLength={40}
+          onChange={(e) => setExtra(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
+        <button type="button" className="btn-ghost" onClick={add} disabled={!extra.trim()}>Add</button>
+      </div>
+    </div>
   );
 }
 
