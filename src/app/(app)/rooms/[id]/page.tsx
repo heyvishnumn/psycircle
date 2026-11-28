@@ -8,7 +8,7 @@ import { Avatar } from "@/components/Avatar";
 import { myConnections, other } from "@/lib/connections";
 import { displayName, type Profile } from "@/lib/types";
 
-type Part = { user_id: string; role: string; hand_raised: boolean; profiles: Profile };
+type Part = { user_id: string; role: string; hand_raised: boolean; invited_up?: boolean; profiles: Profile };
 type RoomRow = { id: string; title: string; is_private: boolean; live: boolean; host: string; invite_code: string };
 
 export default function RoomPage({ params }: { params: Promise<{ id: string }> }) {
@@ -32,7 +32,7 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
   const isMod = mine?.role === "host" || mine?.role === "moderator";
 
   const loadParts = useCallback(async () => {
-    const { data } = await sb().from("room_participants").select("user_id,role,hand_raised,profiles(*)").eq("room_id", id);
+    const { data } = await sb().from("room_participants").select("*,profiles(*)").eq("room_id", id);
     setParts((data || []) as Part[]);
   }, [id]);
 
@@ -146,6 +146,15 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
     const { error } = await sb().from("room_participants").update({ role, hand_raised: false }).match({ room_id: id, user_id: uid });
     setActErr(error ? error.message : ""); loadParts();
   };
+  // Asks a listener to come up. They join the speakers only if they accept.
+  const inviteUp = async (uid: string) => {
+    const { error } = await sb().from("room_participants").update({ invited_up: true }).match({ room_id: id, user_id: uid });
+    setActErr(error ? error.message : ""); loadParts();
+  };
+  const answerInvite = async (yes: boolean) => {
+    const { error } = await sb().from("room_participants").update(yes ? { role: "speaker" } : { invited_up: false }).match({ room_id: id, user_id: me!.id });
+    setActErr(error ? error.message : ""); loadParts();
+  };
   const toggleHand = async () => {
     const { error } = await sb().from("room_participants").update({ hand_raised: !mine?.hand_raised }).match({ room_id: id, user_id: me!.id });
     setActErr(error ? error.message : ""); loadParts();
@@ -174,7 +183,9 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
       <div className="text-[10px] text-ink/50">{p.role !== "listener" && p.role !== "speaker" ? p.role : ""}</div>
       {isMod && p.user_id !== me!.id && !room?.is_private && (
         <div className="flex gap-1 text-[10px]">
-          {p.role === "listener" ? <button className="underline" onClick={() => setRole(p.user_id, "speaker")}>{p.hand_raised ? "Accept" : "Invite up"}</button>
+          {p.role === "listener" ? (p.hand_raised ? <button className="underline" onClick={() => setRole(p.user_id, "speaker")}>Accept</button>
+              : p.invited_up ? <span className="text-ink/50">Invited…</span>
+              : <button className="underline" onClick={() => inviteUp(p.user_id)}>Invite up</button>)
             : p.role !== "host" && <button className="underline" onClick={() => setRole(p.user_id, "listener")}>Move down</button>}
           {mine?.role === "host" && p.role === "speaker" && <button className="underline" onClick={() => setRole(p.user_id, "moderator")}>Make mod</button>}
         </div>
@@ -203,6 +214,14 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
           ))}
         </div>
       )}
+      {room?.live && !room.is_private && mine?.role === "listener" && mine.invited_up && (
+        <div role="alertdialog" className="card flex flex-wrap items-center gap-3 border-2 border-brand">
+          <span className="text-2xl" aria-hidden>🎙️</span>
+          <p className="flex-1 text-sm font-semibold">You&apos;ve been invited to speak. Join the speakers?</p>
+          <button className="btn-primary" onClick={() => answerInvite(true)}>Join speakers</button>
+          <button className="btn-ghost" onClick={() => answerInvite(false)}>Not now</button>
+        </div>
+      )}
       {actErr && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{actErr}</p>}
       <div className="card">
         <div className="label">On stage</div>
@@ -217,6 +236,7 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
           ) : (
             <button className="btn-primary" onClick={toggleHand}>{mine?.hand_raised ? "Lower hand" : "✋ Raise hand"}</button>
           )}
+          {!room.is_private && (mine?.role === "speaker" || mine?.role === "moderator") && <button className="btn-ghost" onClick={async () => { await lk.current?.localParticipant.setMicrophoneEnabled(false); setMicOn(false); setRole(me!.id, "listener"); }}>Leave stage</button>}
           {mine?.role === "host" && room.is_private && <button className="btn-ghost" onClick={async () => { setInviting(!inviting); setFriends((await myConnections(me!.id)).filter((c) => c.status === "accepted").map((c) => other(c, me!.id))); }}>Invite</button>}
           {room.is_private && <button className="btn-ghost" onClick={() => navigator.clipboard.writeText(`${location.origin}/rooms/join/${room.invite_code}`).then(() => alert("Room link copied. Paste it into a chat."))}>Copy room link</button>}
           {mine?.role === "host" ? (
