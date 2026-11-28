@@ -102,10 +102,28 @@ function ChipPicker({ groups, value, onChange, addLabel }: { groups: [string, st
   );
 }
 
+// Shrinks any phone photo to a small square-ish JPEG so uploads are fast and always display.
+async function shrink(file: File): Promise<Blob> {
+  try {
+    const bmp = await createImageBitmap(file);
+    const max = 512, scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+    const out = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.85));
+    if (out) return out;
+  } catch { /* fall back to the original file */ }
+  return file;
+}
+
 export async function uploadAvatar(userId: string, file: File) {
-  const path = `${userId}/avatar-${Date.now()}.${file.name.split(".").pop() || "jpg"}`;
-  const { error } = await sb().storage.from("avatars").upload(path, file, { upsert: true });
-  if (error) throw error;
+  if (!file.type.startsWith("image/")) throw new Error("Please choose a photo (JPG or PNG).");
+  const blob = await shrink(file);
+  if (blob.size > 5 * 1024 * 1024) throw new Error("That photo is too large. Please choose one under 5 MB.");
+  const jpeg = blob.type === "image/jpeg";
+  const path = `${userId}/avatar-${Date.now()}.${jpeg ? "jpg" : (file.name.split(".").pop() || "jpg").toLowerCase()}`;
+  const { error } = await sb().storage.from("avatars").upload(path, blob, { contentType: blob.type || "image/jpeg", cacheControl: "31536000" });
+  if (error) throw new Error("Photo upload failed: " + error.message);
   return sb().storage.from("avatars").getPublicUrl(path).data.publicUrl as string;
 }
 

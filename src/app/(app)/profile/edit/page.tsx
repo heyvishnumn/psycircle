@@ -16,6 +16,8 @@ export default function EditProfile() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [newJob, setNewJob] = useState<Job | null>(null);
   const [msg, setMsg] = useState("");
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoMsg, setPhotoMsg] = useState("");
 
   useEffect(() => { sb().from("work_history").select("*").eq("user_id", me!.id).order("start_date", { ascending: false }).then(({ data }: { data: Job[] | null }) => setJobs(data || [])); }, [me]);
 
@@ -28,8 +30,19 @@ export default function EditProfile() {
       <div className="card space-y-4">
         <div className="flex items-center gap-3">
           <Avatar p={{ full_name: v.full_name || "", avatar_url: v.avatar_url || null }} size={64} />
-          <label className="btn-ghost cursor-pointer">Change photo<input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) set({ ...v, avatar_url: await uploadAvatar(me!.id, f) }); }} /></label>
+          <label className={`btn-ghost cursor-pointer ${photoBusy ? "pointer-events-none opacity-50" : ""}`}>{photoBusy ? "Uploading…" : "Change photo"}<input type="file" accept="image/*" className="hidden" onChange={async (e) => {
+            const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
+            setPhotoBusy(true); setPhotoMsg("");
+            try {
+              const url = await uploadAvatar(me!.id, f);
+              const { error } = await sb().from("profiles").update({ avatar_url: url }).eq("id", me!.id);
+              if (error) throw error;
+              set({ ...v, avatar_url: url }); setPhotoMsg("Photo updated.");
+            } catch (x) { setPhotoMsg((x as Error).message); }
+            setPhotoBusy(false);
+          }} /></label>
         </div>
+        {photoMsg && <p className="text-sm text-ink/70">{photoMsg}</p>}
         <div>
           <label className="label">Username</label>
           <div className="flex items-center gap-1"><span className="text-ink/50">@</span><input className="input" disabled={!!locked} value={username} onChange={(e) => setUsername(e.target.value.toLowerCase())} /></div>

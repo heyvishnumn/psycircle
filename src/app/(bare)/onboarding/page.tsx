@@ -53,7 +53,8 @@ export default function Onboarding() {
           <Avatar p={{ full_name: v.full_name || "", avatar_url: v.avatar_url || null }} size={64} />
           <label className="btn-ghost cursor-pointer">Add photo
             <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
-              const file = e.target.files?.[0]; if (!file) return;
+              const file = e.target.files?.[0]; e.target.value = ""; if (!file) return;
+              setErr("");
               try { set({ ...v, avatar_url: await uploadAvatar(me!.id, file) }); } catch (x) { setErr((x as Error).message); }
             }} />
           </label>
