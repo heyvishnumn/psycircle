@@ -2,7 +2,7 @@
 import { createBrowserClient } from "@supabase/ssr";
 
 // Writes to these tables can alert other members, so after one succeeds we ask the server to send pushes.
-const ALERTING = /\/rest\/v1\/(messages|connections|referrals|room_invites|rooms|comments|notifications|mentor_requests)(\?|$)/;
+const ALERTING = /\/rest\/v1\/(messages|connections|referrals|room_invites|rooms|comments|post_likes|post_helpful|notifications|mentor_requests)(\?|$)/;
 
 let client: ReturnType<typeof createBrowserClient> | null = null;
 export function sb() {
