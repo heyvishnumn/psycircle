@@ -8,6 +8,7 @@ import { Avatar } from "@/components/Avatar";
 import { ReportDialog } from "@/components/ReportDialog";
 import { Icon } from "@/components/Icon";
 import { LikersSheet } from "@/components/LikersSheet";
+import { UpcomingStrip } from "@/components/ScheduledRooms";
 import { PostCard, POST_SELECT, type Post } from "@/components/PostCard";
 import { Seg } from "@/components/Seg";
 import { TopicsSheet, useTopics } from "@/components/TopicsSheet";
@@ -116,6 +117,8 @@ export default function Feed() {
           </Link>
         </div>
       </section>
+
+      <UpcomingStrip />
 
       {askPush && (
         <div className="card rise flex items-center gap-3" style={{ "--i": 1 } as React.CSSProperties}>
