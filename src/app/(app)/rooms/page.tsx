@@ -8,6 +8,8 @@ import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icon";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
+import { PlanCard, useUpcoming } from "@/components/ScheduledRooms";
+import { planState } from "@/lib/scheduled";
 
 type Room = { id: string; title: string; is_private: boolean; created_at: string; host: Profile; room_participants: { user_id: string; last_seen: string }[] };
 const recent = (r: Room) => r.room_participants.filter((p) => Date.now() - new Date(p.last_seen).getTime() < 180000).length;
@@ -22,6 +24,8 @@ export default function Rooms() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [ended, setEnded] = useState(false);
+  const { list: plans, reload: reloadPlans } = useUpcoming(6);
+  const soon = (plans || []).filter((p) => planState(p) !== "live").slice(0, 4);
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("ended")) { setEnded(true); router.replace("/rooms"); setTimeout(() => setEnded(false), 6000); }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -39,7 +43,7 @@ export default function Rooms() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div className="flex items-center"><h1 className="h1">Voice rooms</h1><button className={`ml-auto ${show ? "btn-ghost" : "btn-primary"}`} onClick={() => setShow(!show)}>{show ? "Cancel" : <><Icon name="plus" size={18} />Start a room</>}</button></div>
+      <div className="flex items-center gap-2"><h1 className="h1">Voice rooms</h1>{!show && <Link href="/rooms/upcoming/new" aria-label="Schedule a room" className="btn-ghost ml-auto !px-3.5 min-[420px]:!px-5"><Icon name="bell" size={18} /><span className="hidden min-[420px]:inline">Schedule</span></Link>}<button className={`${show ? "btn-ghost ml-auto" : "btn-primary"}`} onClick={() => setShow(!show)}>{show ? "Cancel" : <><Icon name="plus" size={18} />Start a room</>}</button></div>
       {ended && <div role="status" className="card slidein bg-c2 text-[15px] font-semibold">The host ended that room.</div>}
       <p className="muted">Live audio conversations. Rooms aren&apos;t recorded. Public rooms: anyone can listen and raise a hand to speak. Private rooms: only people you invite can join, and everyone can speak.</p>
       {show && (
@@ -77,6 +81,11 @@ export default function Rooms() {
           </Link>
         ))}
       </div>
+      <section className="space-y-3 pt-2">
+        <h2 className="sec">Coming up <Link href="/rooms/upcoming" className="text-sm font-bold text-brandink">{soon.length ? "See all" : "Schedule one"}</Link></h2>
+        {plans && soon.length === 0 && <p className="muted">No rooms planned yet. Schedule a journal club, supervision circle or Q&amp;A so colleagues can RSVP.</p>}
+        {soon.map((p, i) => <PlanCard key={p.id} plan={p} i={i} onChange={reloadPlans} />)}
+      </section>
     </div>
   );
 }

@@ -126,7 +126,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           <span className="aura" aria-hidden />
           <div className="relative flex items-center gap-2 text-sm font-semibold"><span className="eq text-accentink" aria-hidden><i /><i /><i /><i /></span> {popup.body}</div>
           <div className="relative mt-3 flex gap-2">
-            <Link href={popup.link} data-haptic="join" onClick={() => setPopup(null)} className="btn-primary flex-1">Join now</Link>
+            <Link href={popup.link} data-haptic="join" onClick={() => setPopup(null)} className="btn-primary flex-1">{popup.link?.startsWith("/rooms/upcoming/") ? "Open" : "Join now"}</Link>
             <button className="btn-ghost flex-1" onClick={() => setPopup(null)}>Not now</button>
           </div>
         </div>

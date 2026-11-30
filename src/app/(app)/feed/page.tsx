@@ -9,6 +9,7 @@ import { Badge } from "@/components/Badge";
 import { ReportDialog } from "@/components/ReportDialog";
 import { Icon } from "@/components/Icon";
 import { LikersSheet } from "@/components/LikersSheet";
+import { UpcomingStrip } from "@/components/ScheduledRooms";
 import { enablePush, pushStatus } from "@/lib/push";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
 
@@ -106,6 +107,8 @@ export default function Feed() {
           </Link>
         </div>
       </section>
+
+      <UpcomingStrip />
 
       {askPush && (
         <div className="card rise flex items-center gap-3" style={{ "--i": 1 } as React.CSSProperties}>
