@@ -6,6 +6,7 @@ import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icon";
 import { useRoomSession, type Part } from "@/components/RoomSession";
+import { RoomChatLine, RoomChatSheet } from "@/components/RoomChat";
 import { myConnections, other } from "@/lib/connections";
 import { displayName, type Profile } from "@/lib/types";
 
@@ -16,12 +17,14 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
   const S = useRoomSession();
   // Opening a room page joins it (or keeps you in it if you were already there).
   useEffect(() => { S.join(id); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Close the chat when leaving the room screen, so it isn't still open when they come back.
+  useEffect(() => () => S.setChatOpen(false), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [inviting, setInviting] = useState(false);
   const [friends, setFriends] = useState<Profile[]>([]);
   const current = S.id === id;
   const room = current ? S.room : null;
   const status = current ? S.status : "Connecting…";
-  const { mine, isMod, hands, stage, audience, speaking, actErr, canSpeak, micOn, loadParts, setRole, inviteUp, answerInvite, toggleHand, toggleMic, leaveStage, leave, endRoom } = S;
+  const { chatUnread, setChatOpen, mine, isMod, hands, stage, audience, speaking, actErr, canSpeak, micOn, loadParts, setRole, inviteUp, answerInvite, toggleHand, toggleMic, leaveStage, leave, endRoom } = S;
 
   const [sel, setSel] = useState<Part | null>(null);
   const first = (p: Part) => p.profiles.full_name.replace(/^Dr\.? /, "").split(" ")[0];
@@ -126,9 +129,11 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
         </div>
       )}
 
-      {/* Controls */}
+      {/* Chat line + controls stay together at the bottom of the room */}
+      {live && <div className="mt-auto" />}
+      {live && current && <RoomChatLine />}
       {live && (
-        <div className="mt-auto flex items-start justify-center gap-4 px-4 pb-4 pt-8 sm:gap-6">
+        <div className="flex flex-wrap items-start justify-center gap-x-2 gap-y-2 px-4 pb-4 pt-6 sm:gap-6">
           {mine?.role === "host" ? (
             <Dock label="End room" tone="danger" onClick={async () => { if (confirm("End this room for everyone?")) { await endRoom(); router.replace("/rooms"); } }}><Icon name="x" /></Dock>
           ) : <Dock label="Leave" tone="danger" onClick={() => { leave(); router.push("/rooms"); }}><Icon name="x" /></Dock>}
@@ -137,11 +142,14 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
           ) : (
             <Dock big label={mine?.hand_raised ? "Lower hand" : "Raise hand"} tone={mine?.hand_raised ? "peach" : "brand"} onClick={toggleHand}><span key={String(mine?.hand_raised)} className={mine?.hand_raised ? "wig" : ""}><Icon name="hand" size={30} /></span></Dock>
           )}
+          <Dock label="Chat" tone="soft" badge={chatUnread} onClick={() => setChatOpen(true)}><Icon name="chat" /></Dock>
           {!room!.is_private && (mine?.role === "speaker" || mine?.role === "moderator") && <Dock label="Leave stage" onClick={leaveStage}><Icon name="back" className="-rotate-90" /></Dock>}
           {mine?.role === "host" && room!.is_private && <Dock label="Invite" tone={inviting ? "brand" : "soft"} onClick={async () => { setInviting(!inviting); setFriends((await myConnections(me!.id)).filter((c) => c.status === "accepted").map((c) => other(c, me!.id))); }}><Icon name="plus" /></Dock>}
           {room!.is_private && <Dock label="Copy link" onClick={() => navigator.clipboard.writeText(`${location.origin}/rooms/join/${room!.invite_code}`).then(() => alert("Room link copied. Paste it into a chat."))}><Icon name="link" /></Dock>}
         </div>
       )}
+
+      {current && <RoomChatSheet />}
 
       {/* Moderator actions for one person */}
       {sel && (
@@ -166,11 +174,14 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
 }
 
 const TONE = { danger: "bg-[#3a1f2a] text-danger", brand: "bg-brand text-onbrand", peach: "bg-accent text-onaccent", soft: "bg-soft text-ink" };
-function Dock({ children, label, onClick, big, tone = "soft" }: { children: React.ReactNode; label: string; onClick: () => void; big?: boolean; tone?: keyof typeof TONE }) {
+function Dock({ children, label, onClick, big, badge = 0, tone = "soft" }: { children: React.ReactNode; label: string; onClick: () => void; big?: boolean; badge?: number; tone?: keyof typeof TONE }) {
   const look = TONE[tone];
   return (
-    <div className="flex w-[74px] flex-col items-center gap-1.5">
-      <button aria-label={label} onClick={onClick} className={`grid place-items-center rounded-full transition active:scale-95 ${big ? "h-[74px] w-[74px] -mt-2.5" : "h-[54px] w-[54px]"} ${look}`}>{children}</button>
+    <div className="flex w-[60px] flex-col items-center gap-1.5 sm:w-[74px]">
+      <button aria-label={badge ? `${label}, ${badge} new` : label} onClick={onClick} className={`relative grid place-items-center rounded-full transition active:scale-95 ${big ? "h-[74px] w-[74px] -mt-2.5" : "h-[54px] w-[54px]"} ${look}`}>
+        {children}
+        {badge > 0 && <span key={badge} className="pop absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold text-onaccent ring-2 ring-cream" aria-hidden>{badge > 9 ? "9+" : badge}</span>}
+      </button>
       <span className="text-center text-[11px] font-medium leading-tight text-muted">{label}</span>
     </div>
   );

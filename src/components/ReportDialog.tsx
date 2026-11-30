@@ -4,10 +4,10 @@ import { sb } from "@/lib/supabase";
 import { REPORT_REASONS } from "@/lib/types";
 import { useAuth } from "./Auth";
 
-export function ReportDialog({ userId, postId, onClose }: { userId: string; postId?: string; onClose: () => void }) {
+export function ReportDialog({ userId, postId, initialText = "", onClose }: { userId: string; postId?: string; initialText?: string; onClose: () => void }) {
   const { me } = useAuth();
   const [reason, setReason] = useState(REPORT_REASONS[0]);
-  const [desc, setDesc] = useState("");
+  const [desc, setDesc] = useState(initialText);
   const [block, setBlock] = useState(false);
   const [msg, setMsg] = useState("");
   return (
