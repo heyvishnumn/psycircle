@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sb } from "@/lib/supabase";
+import { friendlyError, toast } from "@/lib/toast";
 import { useLive } from "@/lib/useLive";
 import { useAuth } from "./Auth";
 import { Avatar } from "./Avatar";
@@ -43,7 +44,10 @@ export function RsvpButtons({ plan, onChange, small = false }: { plan: Planned; 
         : sb().from("scheduled_room_rsvps").insert({ sroom_id: plan.id, user_id: me.id, going });
     const { error } = await q;
     setBusy(false);
-    if (error) setErr("Couldn't save: " + error.message); else onChange?.();
+    if (error) { setErr(friendlyError(error, "save your reply")); return; }
+    if (going === null) toast("Removed. You won't get reminders for this room");
+    else toast.ok(going ? "You're going" : "Reminder on", "We'll remind you before it starts.");
+    onChange?.();
   };
   const sz = small ? "!min-h-10 !px-3.5 !py-1.5 text-sm" : "";
   return (
@@ -134,16 +138,18 @@ export function PlanForm({ plan, onDone }: { plan?: Planned; onDone: (id: string
     const res = plan
       ? await sb().from("scheduled_rooms").update(row).eq("id", plan.id).select("id").single()
       : await sb().from("scheduled_rooms").insert({ ...row, host: me!.id }).select("id").single();
-    if (res.error) { setBusy(false); return setErr("Couldn't save: " + res.error.message); }
+    if (res.error) { setBusy(false); const m = friendlyError(res.error, "save the room"); toast.error(m); return setErr(m); }
     const id = res.data.id as string;
     if (priv) {
       const add = [...picked].filter((u) => !invited.current.has(u));
       const drop = [...invited.current].filter((u) => !picked.has(u));
-      if (add.length) { const r = await sb().from("scheduled_room_invites").insert(add.map((u) => ({ sroom_id: id, user_id: u }))); if (r.error) { setBusy(false); return setErr("Saved, but invites failed: " + r.error.message); } }
+      if (add.length) { const r = await sb().from("scheduled_room_invites").insert(add.map((u) => ({ sroom_id: id, user_id: u }))); if (r.error) { setBusy(false); const m = "The room is saved, but the invites didn't go out. Try saving again."; toast.error(m); return setErr(m); } }
       if (drop.length) await sb().from("scheduled_room_invites").delete().eq("sroom_id", id).in("user_id", drop);
     }
     pushSoon();
     setBusy(false);
+    if (plan) toast.ok("Room plan updated", "People who said they're going see the new details.");
+    else toast.ok("Your room is scheduled", priv ? "Your invitees can see it and will get a reminder before it starts." : "It's listed under Upcoming. People who RSVP get a reminder before it starts.");
     onDone(id);
   };
 

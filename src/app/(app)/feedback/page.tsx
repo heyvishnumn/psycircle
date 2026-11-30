@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { sb } from "@/lib/supabase";
+import { friendlyError, toast } from "@/lib/toast";
 import { useAuth } from "@/components/Auth";
 import { Icon } from "@/components/Icon";
 import { deviceSummary, FEEDBACK_CATEGORIES, FEEDBACK_LABEL, type Feedback, type FeedbackCategory } from "@/lib/feedback";
@@ -59,7 +60,8 @@ function FeedbackForm() {
     }
     const { error: err } = await sb().from("feedback").insert({ user_id: me!.id, category, message: message.trim(), screenshot_path, page: page || null, device: device || null });
     setBusy(false);
-    if (err) { setError(err.message); return; }
+    if (err) { const m = friendlyError(err, "send your feedback"); setError(m); toast.error(m); return; }
+    toast.ok("Thanks, your feedback was sent");
     setSent(true); setMessage(""); pick(null); loadMine();
   };
 

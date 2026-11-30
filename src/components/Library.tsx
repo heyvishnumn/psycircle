@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
+import { friendlyError, toast } from "@/lib/toast";
 import { useAuth } from "./Auth";
 import { Icon } from "./Icon";
 import type { Profile } from "@/lib/types";
@@ -100,7 +101,7 @@ export function ShareResourceSheet({ topics, onClose, onShared }: { topics: Topi
           .insert({ author: me!.id, url: link, title: title.trim(), description: desc.trim() || null, kind, topics: picked })
           .select("id").single();
         setBusy(false);
-        if (error) return setErr(error.code === "23505" ? "Someone has already shared this link. Search for it in the library and mark it helpful instead." : error.message);
+        if (error) { const m = error.code === "23505" ? "Someone has already shared this link. Search for it in the library and mark it helpful instead." : friendlyError(error, "share this link"); toast.error(m); return setErr(m); }
         onShared((data as { id: string }).id);
       }}>
         <div><label className="label" htmlFor="res-url">Link</label>

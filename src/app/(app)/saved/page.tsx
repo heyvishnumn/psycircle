@@ -9,13 +9,13 @@ import { LikersSheet } from "@/components/LikersSheet";
 import { PostCard, POST_SELECT, type Post } from "@/components/PostCard";
 import { ReportDialog } from "@/components/ReportDialog";
 import { useTopics } from "@/components/TopicsSheet";
+import { toast } from "@/lib/toast";
 
 /** Your saved posts, newest save first. Only you can see this list. */
 export default function Saved() {
   const { me } = useAuth();
   const { topicName } = useTopics(me!.id);
   const [posts, setPosts] = useState<Post[] | null>(null);
-  const [toast, setToast] = useState("");
   const [report, setReport] = useState<{ user: string; post: string } | null>(null);
   const [likersOf, setLikersOf] = useState<{ id: string; kind: "likes" | "helpful" } | null>(null);
   const closeLikers = useCallback(() => setLikersOf(null), []);
@@ -30,7 +30,7 @@ export default function Saved() {
   // Likes, Helpful marks and comments from anyone show up without a refresh.
   useTablesLive(["post_likes", "post_helpful", "comments"], load);
 
-  const showToast = (m: string) => { setToast(m); setTimeout(() => setToast((t) => (t === m ? "" : t)), 2200); };
+  const showToast = (t: string) => toast(t);
   const share = async (p: Post) => {
     const url = `${location.origin}/feed#${p.id}`;
     try { if (navigator.share) await navigator.share({ title: "PsyHuddle", text: p.body.slice(0, 100), url }); else { await navigator.clipboard.writeText(url); showToast("Link copied"); } } catch { /* cancelled */ }
@@ -63,7 +63,6 @@ export default function Saved() {
         ))}
       </div>
       {likersOf && <LikersSheet postId={likersOf.id} kind={likersOf.kind} onClose={closeLikers} />}
-      {toast && <div style={{ bottom: "calc(6.5rem + env(safe-area-inset-bottom))" }} className="slidein fixed inset-x-0 z-50 mx-auto w-fit rounded-full bg-ink px-4 py-2 text-sm font-semibold text-cream shadow-pop md:!bottom-8">{toast}</div>}
       {report && <ReportDialog userId={report.user} postId={report.post} onClose={() => setReport(null)} />}
     </div>
   );

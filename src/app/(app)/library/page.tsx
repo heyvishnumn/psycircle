@@ -13,6 +13,7 @@ import {
   type Resource, type ResourceKind, type Topic,
 } from "@/components/Library";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
+import { friendlyError, toast } from "@/lib/toast";
 
 type Tab = "browse" | "saved" | "mine" | "reports";
 type ReportRow = { id: string; reason: string; description: string | null; status: string; created_at: string; reporter: Profile; resource: Resource | null };
@@ -34,10 +35,8 @@ export default function Library() {
   const [share, setShare] = useState(false);
   const [report, setReport] = useState<Resource | null>(null);
   const [menu, setMenu] = useState("");
-  const [toast, setToast] = useState("");
   const [reports, setReports] = useState<ReportRow[]>([]);
 
-  const flash = (t: string) => { setToast(t); setTimeout(() => setToast(""), 2200); };
 
   useEffect(() => {
     const r = new URLSearchParams(window.location.search).get("r");
@@ -94,7 +93,7 @@ export default function Library() {
     const { error } = on
       ? await sb().from("resource_votes").delete().match({ resource_id: r.id, user_id: me!.id })
       : await sb().from("resource_votes").insert({ resource_id: r.id, user_id: me!.id });
-    if (error) { flash("Couldn't save that. Try again."); load(); }
+    if (error) { toast.error("Couldn't save that. Try again."); load(); }
   };
   const toggleSave = async (r: Resource) => {
     const on = saved.has(r.id);
@@ -102,18 +101,18 @@ export default function Library() {
     const { error } = on
       ? await sb().from("resource_saves").delete().match({ resource_id: r.id, user_id: me!.id })
       : await sb().from("resource_saves").insert({ resource_id: r.id, user_id: me!.id });
-    if (error) { flash("Couldn't save that. Try again."); load(); return; }
-    flash(on ? "Removed from Saved" : "Saved. Find it under the Saved tab.");
+    if (error) { toast.error("Couldn't save that. Try again."); load(); return; }
+    if (on) toast("Removed from Saved"); else toast.ok("Saved", "Find it under the Saved tab.");
     if (on && tab === "saved") setItems((l) => l && l.filter((x) => x.id !== r.id));
   };
   const copyLink = async (r: Resource) => {
     const url = `${location.origin}/library?r=${r.id}`;
-    try { if (navigator.share) await navigator.share({ title: r.title, text: `${r.title} on PsyHuddle`, url }); else { await navigator.clipboard.writeText(url); flash("Link copied"); } } catch { /* cancelled */ }
+    try { if (navigator.share) await navigator.share({ title: r.title, text: `${r.title} on PsyHuddle`, url }); else { await navigator.clipboard.writeText(url); toast("Link copied"); } } catch { /* cancelled */ }
   };
   const remove = async (r: Resource) => {
     if (!confirm(`Delete "${r.title}" from the library?`)) return;
     const { error } = await sb().from("resources").delete().eq("id", r.id);
-    if (error) flash(error.message); else { flash("Deleted"); setItems((l) => l && l.filter((x) => x.id !== r.id)); }
+    if (error) toast.error(friendlyError(error, "delete it")); else { toast.ok("Deleted"); setItems((l) => l && l.filter((x) => x.id !== r.id)); }
   };
   // Admin: keep the link (dismiss its reports and show it again) or remove it.
   const review = async (rid: string, keep: boolean) => {
@@ -271,9 +270,8 @@ export default function Library() {
         </div>
       )}
 
-      {share && <ShareResourceSheet topics={topics} onClose={() => setShare(false)} onShared={() => { setShare(false); setTab("mine"); setOnly(""); setTopic(""); setKind(""); setQ(""); flash("Shared with the circle"); }} />}
+      {share && <ShareResourceSheet topics={topics} onClose={() => setShare(false)} onShared={() => { setShare(false); setTab("mine"); setOnly(""); setTopic(""); setKind(""); setQ(""); toast.ok("Shared with the circle", "It's now in the library. Find it under Shared by me."); }} />}
       {report && <ReportResourceDialog resource={report} onClose={() => { setReport(null); load(); }} />}
-      {toast && <div style={{ bottom: "calc(6.5rem + env(safe-area-inset-bottom))" }} className="slidein fixed inset-x-0 z-50 mx-auto w-fit rounded-full bg-ink px-4 py-2 text-sm font-semibold text-cream shadow-pop md:!bottom-8">{toast}</div>}
     </div>
   );
 }

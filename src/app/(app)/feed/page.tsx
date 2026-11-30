@@ -14,6 +14,7 @@ import { Seg } from "@/components/Seg";
 import { TopicsSheet, useTopics } from "@/components/TopicsSheet";
 import { enablePush, pushStatus } from "@/lib/push";
 import { type Profile } from "@/lib/types";
+import { toast } from "@/lib/toast";
 
 type Mode = "all" | "following";
 const MODE_KEY = "psy_feed_mode";
@@ -43,7 +44,6 @@ export default function Feed() {
     window.addEventListener("psy:compose", open);
     return () => window.removeEventListener("psy:compose", open);
   }, []);
-  const [toast, setToast] = useState("");
   const [likersOf, setLikersOf] = useState<{ id: string; kind: "likes" | "helpful" } | null>(null);
   const closeLikers = useCallback(() => setLikersOf(null), []);
   const [askPush, setAskPush] = useState(false);
@@ -86,7 +86,7 @@ export default function Feed() {
   }, [loadRooms]);
   useLive(loadRooms);
 
-  const showToast = (m: string) => { setToast(m); setTimeout(() => setToast((t) => (t === m ? "" : t)), 2200); };
+  const showToast = (t: string) => toast(t);
   const following = (slug: string) => !!follows?.includes(slug);
   const chipTopics = mode === "following" ? topics.filter((t) => following(t.slug)) : topics;
 
@@ -212,7 +212,6 @@ export default function Feed() {
       </div>
       {picker && <TopicsSheet topics={topics} follows={follows || []} onToggle={(slug) => toggleFollow(slug).then((r) => r && showToast(r))} onClose={() => setPicker(false)} />}
       {likersOf && <LikersSheet postId={likersOf.id} kind={likersOf.kind} onClose={closeLikers} />}
-      {toast && <div style={{ bottom: "calc(6.5rem + env(safe-area-inset-bottom))" }} className="slidein fixed inset-x-0 z-50 mx-auto w-fit rounded-full bg-ink px-4 py-2 text-sm font-semibold text-cream shadow-pop md:!bottom-8">{toast}</div>}
       {report && <ReportDialog userId={report.user} postId={report.post} onClose={() => setReport(null)} />}
     </div>
   );

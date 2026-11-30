@@ -13,6 +13,7 @@ import { GrowNav } from "@/components/GrowNav";
 import { Icon } from "@/components/Icon";
 import { ReportDialog } from "@/components/ReportDialog";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
+import { friendlyError, toast } from "@/lib/toast";
 
 type RPost = { id: string; author: string; kind: ResearchKind; title: string; body: string; topic: string; mode: string; location: string | null; deadline: string | null; link: string | null; open: boolean; created_at: string; a: Profile };
 type Conn = { id: string; requester: string; addressee: string; status: string };
@@ -29,10 +30,10 @@ export default function Research() {
   const [composing, setComposing] = useState(false);
   const [form, setForm] = useState(BLANK);
   const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState("");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [report, setReport] = useState<{ user: string; text: string } | null>(null);
-  const [toast, setToast] = useState("");
 
   const load = useCallback(async () => {
     const [{ data: p }, { data: c }] = await Promise.all([
@@ -45,7 +46,6 @@ export default function Research() {
   useEffect(() => { load(); }, [load]);
   useLive(load);
 
-  const flash = (t: string) => { setToast(t); setTimeout(() => setToast(""), 2500); };
   const set = (k: keyof typeof BLANK) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
   const connWith = (id: string) => conns.find((c) => (c.requester === me!.id && c.addressee === id) || (c.addressee === me!.id && c.requester === id));
   const today = new Date().toISOString().slice(0, 10);
@@ -56,13 +56,13 @@ export default function Research() {
 
   const reply = (p: RPost) => {
     const c = connWith(p.author);
-    if (c?.status === "accepted") return <button className="btn-primary flex-1" onClick={async () => { try { router.push(`/messages/${await openChat(p.author)}`); } catch { flash("Messaging isn't available with this member."); } }}><Icon name="chat" size={18} /> Message</button>;
+    if (c?.status === "accepted") return <button className="btn-primary flex-1" onClick={async () => { try { router.push(`/messages/${await openChat(p.author)}`); } catch { toast.error("Messaging isn't available with this member."); } }}><Icon name="chat" size={18} /> Message</button>;
     if (c?.status === "pending" && c.requester === me!.id) return <span className="flex-1 rounded-full bg-soft px-4 py-2.5 text-center text-sm font-bold text-ink2">Connection request sent</span>;
     if (c?.status === "pending") return <Link href="/network?tab=requests" className="btn-primary flex-1">They asked to connect. Respond</Link>;
     return <button className="btn-primary flex-1" onClick={async () => {
       if (c) await sb().from("connections").delete().eq("id", c.id); // clear an old declined request
       const { error } = await sb().from("connections").insert({ requester: me!.id, addressee: p.author, note: `About your research post: ${p.title}`.slice(0, 200) });
-      if (error) flash("Couldn't send the request."); else { flash("Connection request sent. You can message once they accept."); load(); }
+      if (error) toast.error(friendlyError(error, "send the request")); else { toast.ok("Connection request sent", "You can message once they accept."); load(); }
     }}><Icon name="users" size={18} /> Connect to reply</button>;
   };
 
@@ -85,8 +85,11 @@ export default function Research() {
           if (row.title.length < 5) return setErr("Give it a title of at least 5 characters.");
           if (row.body.length < 20) return setErr("Describe it in a little more detail (at least 20 characters).");
           if (row.link && !/^https?:\/\//i.test(row.link)) return setErr("Links must start with https://");
+          setBusy(true);
           const { error } = await sb().from("research_posts").insert(row);
-          if (error) setErr(error.message); else { setForm(BLANK); setComposing(false); flash("Posted to the research board"); load(); }
+          setBusy(false);
+          if (error) { const m = friendlyError(error, "post this"); setErr(m); toast.error(m); return; }
+          setForm(BLANK); setComposing(false); toast.ok("Posted to the research board", "Members can now see it and connect with you about it."); load();
         }}>
           <h2 className="sec">New research post</h2>
           <div><label className="label">What are you looking for?</label>
@@ -103,8 +106,8 @@ export default function Research() {
           </div>
           <div><label className="label">Link (optional, e.g. form or study page)</label><input className="input" type="url" maxLength={300} placeholder="https://" value={form.link} onChange={set("link")} /></div>
           <p className="text-[13px] text-muted">Never include client or participant names or anything that could identify them.</p>
-          {err && <p className="text-sm text-danger">{err}</p>}
-          <div className="flex gap-2"><button type="button" className="btn-ghost flex-1" onClick={() => { setComposing(false); setErr(""); }}>Cancel</button><button data-haptic="send" className="btn-primary flex-1">Post</button></div>
+          {err && <p role="alert" className="rounded-2xl bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">{err}</p>}
+          <div className="flex gap-2"><button type="button" className="btn-ghost flex-1" onClick={() => { setComposing(false); setErr(""); }}>Cancel</button><button data-haptic="send" className="btn-primary flex-1" disabled={busy}>{busy ? "Posting…" : "Post"}</button></div>
         </form>
       )}
 
@@ -141,8 +144,8 @@ export default function Research() {
                   <div className="menu w-44">
                     {own ? (
                       <>
-                        <button onClick={async () => { setMenu(""); await sb().from("research_posts").update({ open: !p.open }).eq("id", p.id); load(); }}>{p.open ? "Close post" : "Reopen post"}</button>
-                        <button className="text-danger" onClick={async () => { setMenu(""); if (confirm("Delete this research post?")) { await sb().from("research_posts").delete().eq("id", p.id); load(); } }}>Delete</button>
+                        <button onClick={async () => { setMenu(""); const { error } = await sb().from("research_posts").update({ open: !p.open }).eq("id", p.id); if (error) toast.error(friendlyError(error, "update the post")); else toast.ok(p.open ? "Post closed" : "Post reopened"); load(); }}>{p.open ? "Close post" : "Reopen post"}</button>
+                        <button className="text-danger" onClick={async () => { setMenu(""); if (confirm("Delete this research post?")) { const { error } = await sb().from("research_posts").delete().eq("id", p.id); if (error) toast.error(friendlyError(error, "delete the post")); else toast.ok("Post deleted"); load(); } }}>Delete</button>
                       </>
                     ) : (
                       <>
@@ -172,7 +175,6 @@ export default function Research() {
         );
       })}
 
-      {toast && <div className="slidein fixed inset-x-4 bottom-28 z-40 mx-auto max-w-sm rounded-full bg-ink px-4 py-2.5 text-center text-sm font-semibold text-cream shadow-pop md:bottom-8">{toast}</div>}
       {report && <ReportDialog userId={report.user} initialText={report.text} onClose={() => setReport(null)} />}
     </div>
   );

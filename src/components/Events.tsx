@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
+import { friendlyError, toast } from "@/lib/toast";
 import { useAuth } from "./Auth";
 import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
@@ -128,7 +129,7 @@ export function GoingButton({ e, going, onDone, compact = false }: { e: PsyEvent
         )}
       </div>
       {ask && going && going === "none" && <p className="slidein text-[13px] text-muted">Want a reminder? Pick one above. You&apos;ll get it as a notification (and on your phone if notifications are on).</p>}
-      {err && <p className="rounded-2xl bg-danger/10 px-3 py-2 text-sm text-danger">{err}</p>}
+      {err && <p role="alert" className="rounded-2xl bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">{err}</p>}
     </div>
   );
 }
@@ -174,7 +175,9 @@ export function EventForm({ edit, onSaved, onCancel }: { edit?: PsyEvent; onSave
       ? await sb().from("events").update(row).eq("id", edit.id).select("id").single()
       : await sb().from("events").insert({ ...row, host: me!.id }).select("id").single();
     setBusy(false);
-    if (res.error) return setErr(me!.status !== "active" ? "Your account is on hold, so you can't post events right now." : "Couldn't save: " + res.error.message);
+    if (res.error) { const m = me!.status !== "active" ? "Your account is on hold, so you can't post events right now." : friendlyError(res.error, "save the event"); setErr(m); toast.error(m); return; }
+    if (edit) toast.ok("Event updated", "Members see the new details now.");
+    else toast.ok("Your event is posted", "Members can now find it under Events and say they're going.");
     onSaved(res.data.id);
   };
 
