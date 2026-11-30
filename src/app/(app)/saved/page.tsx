@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
-import { useLive } from "@/lib/useLive";
+import { useLive, useTablesLive } from "@/lib/useLive";
 import { useAuth } from "@/components/Auth";
 import { Icon } from "@/components/Icon";
 import { LikersSheet } from "@/components/LikersSheet";
@@ -27,6 +27,8 @@ export default function Saved() {
   }, [me]);
   useEffect(() => { load(); }, [load]);
   useLive(load);
+  // Likes, Helpful marks and comments from anyone show up without a refresh.
+  useTablesLive(["post_likes", "post_helpful", "comments"], load);
 
   const showToast = (m: string) => { setToast(m); setTimeout(() => setToast((t) => (t === m ? "" : t)), 2200); };
   const share = async (p: Post) => {

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, useRef } from "react";
 import { sb } from "@/lib/supabase";
-import { useLive } from "@/lib/useLive";
+import { useLive, useTablesLive } from "@/lib/useLive";
 import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
 import { ReportDialog } from "@/components/ReportDialog";
@@ -72,6 +72,8 @@ export default function Feed() {
 
   useEffect(() => { load(); }, [load]);
   useLive(load);
+  // Likes, Helpful marks and comments from anyone show up without a refresh.
+  useTablesLive(["post_likes", "post_helpful", "comments"], load);
   // Live rooms: load now, on every refresh, and the moment any room starts or ends.
   const loadRooms = useCallback(() => {
     sb().rpc("end_stale_rooms").then(() => sb().from("rooms").select("id,title,host:profiles!rooms_host_fkey(*),room_participants(user_id,last_seen)").eq("live", true).eq("is_private", false).order("created_at", { ascending: false }).limit(10)

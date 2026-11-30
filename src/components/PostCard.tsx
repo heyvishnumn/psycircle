@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
@@ -21,7 +21,7 @@ export const POST_SELECT = "*, author:profiles!posts_author_fkey(*), comments(*,
 
 type Props = {
   p: Post; me: Profile; index?: number; topicName: (slug: string) => string;
-  onChanged: () => void; onTopic?: (slug: string) => void; onReport: (userId: string, postId: string) => void;
+  onChanged: () => unknown; onTopic?: (slug: string) => void; onReport: (userId: string, postId: string) => void;
   onShare: (p: Post) => void; onPeople: (postId: string, kind: "likes" | "helpful") => void; onToast: (msg: string) => void;
   /** Called after unsaving, so the Saved list can drop the post at once. */
   onUnsaved?: (postId: string) => void;
@@ -31,32 +31,59 @@ export function PostCard({ p, me, index = 0, topicName, onChanged, onTopic, onRe
   const [menu, setMenu] = useState(false);
   const [open, setOpen] = useState(false);
   const [reply, setReply] = useState("");
-  // Optimistic state: the button flips at once, then the next reload confirms it.
+  // Optimistic state: the button and count change the moment you tap. Writes go out one after another
+  // (so a quick like-unlike can't arrive out of order), and the card only takes the server's numbers
+  // again once nothing of yours is still on its way. If a write fails, that tap is undone.
   const server = {
     liked: p.post_likes.some((l) => l.user_id === me.id), likes: p.post_likes.length,
     helped: (p.post_helpful || []).some((h) => h.user_id === me.id), helpful: (p.post_helpful || []).length,
     saved: (p.saved_posts || []).some((s) => s.user_id === me.id),
   };
-  const [s, setS] = useState(server);
+  const [s, setRaw] = useState(server);
+  const cur = useRef(s);
+  const setS = (v: typeof server) => { cur.current = v; setRaw(v); };
+  const pending = useRef(0);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
   const key = JSON.stringify(server);
-  useEffect(() => { setS(JSON.parse(key)); }, [key]);
+  const latest = useRef(key);
+  latest.current = key;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!pending.current) setS(JSON.parse(key)); }, [key]);
   const mine = p.author.id === me.id || me.is_admin;
 
-  const toggle = async (table: "post_likes" | "post_helpful", on: boolean) => {
-    const { error } = on
-      ? await sb().from(table).delete().match({ post_id: p.id, user_id: me.id })
-      : await sb().from(table).insert({ post_id: p.id, user_id: me.id });
-    if (error) { setS(server); onToast("Couldn't update. Try again"); }
-    onChanged();
+  const react = (kind: "like" | "helpful") => {
+    const like = kind === "like";
+    const was = like ? cur.current.liked : cur.current.helped;
+    const flip = (c: typeof server, on: boolean) => like
+      ? { ...c, liked: on, likes: Math.max(0, c.likes + (on ? 1 : -1)) }
+      : { ...c, helped: on, helpful: Math.max(0, c.helpful + (on ? 1 : -1)) };
+    setS(flip(cur.current, !was));
+    pending.current++;
+    const table = like ? "post_likes" : "post_helpful";
+    queue.current = queue.current.then(async () => {
+      const { error } = was
+        ? await sb().from(table).delete().match({ post_id: p.id, user_id: me.id })
+        : await sb().from(table).insert({ post_id: p.id, user_id: me.id });
+      // 23505: it was already there (e.g. tapped on two devices). That still means "on".
+      if (error && error.code !== "23505") {
+        setS(flip(cur.current, was));
+        onToast("Couldn't update. Try again");
+      }
+    }).finally(() => {
+      pending.current--;
+      if (pending.current) return;
+      // Reload, then take the server's view (it may also include other people's taps meanwhile).
+      Promise.resolve(onChanged()).then(() => setTimeout(() => { if (!pending.current) setS(JSON.parse(latest.current)); }, 60));
+    });
   };
 
   const save = async () => {
-    const was = s.saved;
-    setS({ ...s, saved: !was });
+    const was = cur.current.saved;
+    setS({ ...cur.current, saved: !was });
     const { error } = was
       ? await sb().from("saved_posts").delete().match({ post_id: p.id, user_id: me.id })
       : await sb().from("saved_posts").insert({ post_id: p.id, user_id: me.id });
-    if (error) { setS({ ...s, saved: was }); onToast("Couldn't update. Try again"); return; }
+    if (error) { setS({ ...cur.current, saved: was }); onToast("Couldn't update. Try again"); return; }
     onToast(was ? "Removed from Saved" : "Saved. Find it on your profile");
     if (was) onUnsaved?.(p.id);
     onChanged();
@@ -95,11 +122,11 @@ export function PostCard({ p, me, index = 0, topicName, onChanged, onTopic, onRe
       <p className="mb-3 mt-3 whitespace-pre-wrap text-base leading-relaxed text-ink">{p.body}</p>
       <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink">
         <span className={`flex h-10 items-center gap-1.5 rounded-full px-3.5 transition-colors ${s.liked ? "bg-brand" : "bg-cream"}`}>
-          <BurstButton on={s.liked} icon="heart" label="Like" onLabel="Unlike" onToggle={() => { setS({ ...s, liked: !s.liked, likes: s.likes + (s.liked ? -1 : 1) }); toggle("post_likes", s.liked); }} />
+          <BurstButton on={s.liked} icon="heart" label="Like" onLabel="Unlike" onToggle={() => react("like")} />
           {s.likes > 0 && <button className="min-h-8 hover:underline" aria-label={`${s.likes} ${s.likes === 1 ? "like" : "likes"}. See who`} onClick={() => onPeople(p.id, "likes")}>{s.likes}</button>}
         </span>
         <span className={`flex h-10 items-center gap-1.5 rounded-full px-3.5 transition-colors ${s.helped ? "bg-accent text-onaccent" : "bg-cream"}`}>
-          <BurstButton on={s.helped} icon="bulb" label="Mark as helpful" onLabel="Remove helpful" text="Helpful" onToggle={() => { setS({ ...s, helped: !s.helped, helpful: s.helpful + (s.helped ? -1 : 1) }); toggle("post_helpful", s.helped); }} />
+          <BurstButton on={s.helped} icon="bulb" label="Mark as helpful" onLabel="Remove helpful" text="Helpful" onToggle={() => react("helpful")} />
           {s.helpful > 0 && <button className="min-h-8 hover:underline" aria-label={`${s.helpful} found this helpful. See who`} onClick={() => onPeople(p.id, "helpful")}>{s.helpful}</button>}
         </span>
         <button className="tap flex h-10 items-center gap-1.5 rounded-full bg-cream px-3.5" aria-label={`Comments${p.comments.length ? `, ${p.comments.length}` : ""}`} aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="comment" size={19} />{p.comments.length > 0 && p.comments.length}</button>
