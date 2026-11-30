@@ -7,6 +7,7 @@ import { useAuth } from "@/components/Auth";
 import type { Profile } from "@/lib/types";
 
 export type Part = { user_id: string; role: string; hand_raised: boolean; invited_up?: boolean; profiles: Profile };
+export type RoomMsg = { id: string; room_id: string; sender: string; body: string; created_at: string; profiles?: Profile };
 export type RoomRow = { id: string; title: string; is_private: boolean; live: boolean; host: string; invite_code: string };
 
 /** Keeps the voice room connected while the member moves around the app.
@@ -30,6 +31,10 @@ function useRoomState() {
   const [id, setId] = useState<string | null>(null);
   const [endedNote, setEndedNote] = useState(false);
   const pathRef = useRef(path); pathRef.current = path;
+  // In-room text chat. Only people in the room can read it, and it is wiped when the room ends.
+  const [chat, setChat] = useState<RoomMsg[]>([]);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatSeen, setChatSeen] = useState("");
 
   const mine = parts.find((p) => p.user_id === me?.id);
   const isMod = mine?.role === "host" || mine?.role === "moderator";
@@ -39,6 +44,27 @@ function useRoomState() {
     const { data } = await sb().from("room_participants").select("*,profiles(*)").eq("room_id", id);
     setParts((data || []) as Part[]);
   }, [id]);
+
+  const loadChat = useCallback(async () => {
+    if (!id) return;
+    const { data, error } = await sb().from("room_messages").select("*,profiles(*)").eq("room_id", id).order("created_at").limit(300);
+    if (!error && data) setChat((old) => (old.length === data.length && old[old.length - 1]?.id === data[data.length - 1]?.id ? old : (data as RoomMsg[])));
+  }, [id]);
+  const sendChat = async (body: string) => {
+    const text = body.trim().slice(0, 500);
+    if (!id || !text) return true;
+    const { data, error } = await sb().from("room_messages").insert({ room_id: id, sender: me!.id, body: text }).select("*,profiles(*)").single();
+    if (error) return false;
+    setChat((m) => (m.some((x) => x.id === data.id) ? m : [...m, data as RoomMsg]));
+    return true;
+  };
+  const deleteChat = async (mid: string) => {
+    const { error } = await sb().from("room_messages").delete().eq("id", mid);
+    if (!error) setChat((m) => m.filter((x) => x.id !== mid));
+  };
+  // While the chat is open, everything in it counts as read.
+  useEffect(() => { if (chatOpen && chat.length) setChatSeen(chat[chat.length - 1].created_at); }, [chatOpen, chat]);
+  const chatUnread = chat.filter((m) => m.sender !== me?.id && m.created_at > chatSeen).length;
 
   // Keep the latest values in refs so the join/leave effect below runs only once per room.
   const sessionRef = useRef(session); sessionRef.current = session;
@@ -109,6 +135,7 @@ function useRoomState() {
   useEffect(() => {
     if (!id || !me) return;
     leaving.current = false;
+    setChat([]); setChatSeen(""); setChatOpen(false);
     setRoom(null); roomRef.current = null; setParts([]); setStatus("Connecting…"); setOnline([]); setSpeaking([]); setMicOn(false); setCanSpeak(false); setActErr("");
     (async () => {
       const { data } = await sb().from("rooms").select("*").eq("id", id).single();
@@ -118,15 +145,19 @@ function useRoomState() {
       await ensureJoined(data);
       await loadParts();
       connect();
+      loadChat();
     })();
     const ch = sb().channel("room-" + id)
       .on("postgres_changes", { event: "*", schema: "public", table: "room_participants", filter: `room_id=eq.${id}` }, loadParts)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "room_messages", filter: `room_id=eq.${id}` }, () => loadChat())
+      // Deleted messages can't be filtered by room, so just drop the id if we have it.
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "room_messages" }, (p: { old: { id?: string } }) => setChat((m) => m.filter((x) => x.id !== p.old.id)))
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "rooms", filter: `id=eq.${id}` }, (p: { new: RoomRow }) => { setRoom(p.new); if (!p.new.live) closeRef.current(); })
       .subscribe();
     // Phones pause pages in the background: when the person comes back, rejoin and reconnect if needed.
     const onVisible = async () => {
       if (document.visibilityState !== "visible" || leaving.current || !roomRef.current?.live) return;
-      await ensureJoined(roomRef.current); loadParts();
+      await ensureJoined(roomRef.current); loadParts(); loadChat();
       if (!lk.current || lk.current.state === "disconnected") connect();
       else lk.current.startAudio().catch(() => {});
     };
@@ -149,7 +180,7 @@ function useRoomState() {
       document.removeEventListener("click", unlockAudio);
       const r = lk.current; lk.current = null; r?.disconnect();
       sb().from("room_participants").delete().match({ room_id: id, user_id: me!.id });
-      setRoom(null); roomRef.current = null; setParts([]); setMicOn(false); setCanSpeak(false);
+      setRoom(null); roomRef.current = null; setParts([]); setMicOn(false); setCanSpeak(false); setChat([]); setChatOpen(false);
       if ("mediaSession" in navigator) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none"; }
     };
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -180,6 +211,11 @@ function useRoomState() {
   };
   // Fallback refresh every 4s in case live updates are slow or blocked.
   useEffect(() => { if (!id) return; const t = setInterval(loadParts, 4000); return () => clearInterval(t); }, [id, loadParts]);
+  useEffect(() => {
+    if (!id) return;
+    const t = setInterval(() => { if (document.visibilityState === "visible" && roomRef.current?.live) loadChat(); }, 5000);
+    return () => clearInterval(t);
+  }, [id, loadChat]);
   // Check in every 30s so room counts stay accurate and empty rooms end on their own.
   useEffect(() => {
     const beat = async () => {
@@ -206,6 +242,7 @@ function useRoomState() {
     leave();
   };
   return { id, room, parts, status, micOn, canSpeak, speaking, online, mine, isMod, here, hands, stage, audience, actErr, endedNote,
+    chat, chatOpen, setChatOpen, chatUnread, sendChat, deleteChat,
     audioBox, loadParts, setRole, inviteUp, answerInvite, toggleHand, toggleMic, leaveStage, join, leave, endRoom };
 }
 
@@ -237,7 +274,10 @@ export function RoomMiniBar() {
         </span>
       </button>
       {S.canSpeak && <button className="rounded-full bg-soft px-3 py-1.5 text-xs font-bold" onClick={S.toggleMic}>{S.micOn ? "Mute" : "Unmute"}</button>}
-      <button className="rounded-full bg-brand px-3 py-1.5 text-xs font-bold text-onbrand" onClick={() => router.push(`/rooms/${S.id}`)}>Open</button>
+      <button className="relative rounded-full bg-brand px-3 py-1.5 text-xs font-bold text-onbrand" onClick={() => router.push(`/rooms/${S.id}`)} aria-label={S.chatUnread ? `Open room, ${S.chatUnread} new chat messages` : "Open room"}>
+        Open
+        {S.chatUnread > 0 && <span className="absolute -right-1.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-onaccent ring-2 ring-surface" aria-hidden>{S.chatUnread > 9 ? "9+" : S.chatUnread}</span>}
+      </button>
       {S.mine?.role === "host"
         ? <button className="rounded-full bg-[#3a1f2a] px-3 py-1.5 text-xs font-bold text-danger" onClick={() => { if (confirm("End this room for everyone?")) S.endRoom(); }}>End</button>
         : <button className="rounded-full bg-soft px-3 py-1.5 text-xs font-bold" onClick={S.leave}>Leave</button>}
