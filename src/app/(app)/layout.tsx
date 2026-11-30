@@ -81,15 +81,18 @@ function Shell({ children }: { children: React.ReactNode }) {
   }, [me, path]);
 
   if (!me) return null;
-  const on = (h: string) => path.startsWith(h);
+  // Match whole path segments, so /feedback does not light up the /feed tab.
+  const on = (h: string) => path === h || path.startsWith(h + "/");
   const count = (n: number) => (n > 99 ? "99+" : n);
   const pip = (n: number, cls = "") => n > 0 && <span className={`absolute grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-onaccent ${cls}`}>{count(n)}</span>;
   const side = (href: string, label: string, icon: React.ReactNode, badge = 0) => (
-    <Link key={href} href={href} aria-label={label} className={`tap group flex min-h-12 items-center gap-3 rounded-full px-3.5 py-2.5 text-base transition ${on(href) ? "bg-brand font-bold text-onbrand" : "font-semibold text-muted hover:bg-surface hover:text-ink"}`}>
+    <Link key={href} href={href} aria-label={label} className={`tap group flex min-h-12 items-center gap-3 rounded-full px-3.5 py-2.5 text-base transition ${on(href.split("?")[0]) ? "bg-brand font-bold text-onbrand" : "font-semibold text-muted hover:bg-surface hover:text-ink"}`}>
       <span className="relative">{icon}{pip(badge, "-right-2 -top-1.5")}</span>
       <span className="hidden lg:inline">{label}</span>
     </Link>
   );
+  // The feedback form learns which page the tester was on.
+  const feedbackHref = path.startsWith("/feedback") ? "/feedback" : `/feedback?from=${encodeURIComponent(path)}`;
   const tab = NAV.findIndex((n) => on(n.href));
   const full = path.startsWith("/rooms/") || path.startsWith("/messages/");
   const chat = path.startsWith("/messages/");
@@ -107,6 +110,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         {side(`/u/${me.username}`, "Profile", <Avatar p={me} size={24} />)}
         {side("/saved", "Saved", <Icon name="bookmark" />)}
         {side("/settings", "Settings", <Icon name="settings" />)}
+        {side(feedbackHref, "Report a problem", <Icon name="flag" />)}
         {me.is_admin && side("/admin", "Admin", <Icon name="shield" />)}
         <Link href="/feed?compose=1" onClick={(e) => { if (path === "/feed") { e.preventDefault(); window.dispatchEvent(new Event("psy:compose")); } }} className="btn-dark mt-4 py-3"><Icon name="plus" size={20} /><span className="hidden lg:inline">New post</span></Link>
       </aside>

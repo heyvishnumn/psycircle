@@ -6,6 +6,7 @@ import { enablePush, disablePush, pushStatus } from "@/lib/push";
 import { buzz, canVibrate, hapticsOn, setHaptics, setMotion } from "@/lib/haptics";
 import { useAuth } from "@/components/Auth";
 import { PersonRow } from "@/components/PersonRow";
+import { Icon } from "@/components/Icon";
 import type { Profile } from "@/lib/types";
 
 export default function Settings() {
@@ -33,6 +34,11 @@ export default function Settings() {
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <h1 className="h1">Settings</h1>
+      <Link href="/feedback?from=/settings" className="card flex items-center gap-3 hover:brightness-[0.98]">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand text-onbrand"><Icon name="flag" size={20} /></span>
+        <span className="min-w-0 flex-1"><span className="block font-bold">Report a problem or give feedback</span><span className="block text-[13px] text-muted">Goes straight to the PsyHuddle team during the pilot.</span></span>
+        <Icon name="back" size={18} className="rotate-180 text-muted" />
+      </Link>
       <div className="card space-y-3">
         <div className="label">Notifications</div>
         <label className="flex items-center justify-between gap-3 text-[15px]"><span>Email me about connection requests, referrals and invites <span className="text-[13px] text-muted">(coming soon, in-app notifications work now)</span></span><input type="checkbox" role="switch" checked={me!.email_notifications} onChange={(e) => toggle("email_notifications", e.target.checked)} /></label>

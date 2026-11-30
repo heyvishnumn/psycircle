@@ -33,4 +33,4 @@ PsyHuddle then opens full screen from its own icon.
 - Be professional. You can report or block any member from their profile.
 
 ## Feedback
-Please send what worked, what confused you, and anything that broke (a screenshot helps) to the person who invited you.
+Tap the **flag** button at the top of the app (on a computer, **Report a problem** in the left menu, or **Settings → Report a problem or give feedback**). Pick what it's about, describe it in a sentence or two, and add a screenshot if you can. The page you were on and your phone or browser type are attached for you. You'll see there when the team has seen or fixed it.

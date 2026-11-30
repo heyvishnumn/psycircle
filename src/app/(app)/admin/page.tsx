@@ -6,6 +6,8 @@ import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Badge } from "@/components/Badge";
 import { PushSetup } from "@/components/PushSetup";
+import { FeedbackInbox } from "@/components/admin/FeedbackInbox";
+import { UsageDashboard } from "@/components/admin/UsageDashboard";
 import { displayName, ROLE_LABEL, timeAgo, type Profile, type Role } from "@/lib/types";
 
 type Report = { id: string; reason: string; description: string; status: string; created_at: string; reporter: Profile; reported: Profile };
@@ -19,6 +21,7 @@ export default function Admin() {
   const [members, setMembers] = useState<Profile[]>([]);
   const [q, setQ] = useState("");
   const [stats, setStats] = useState<Record<string, number>>({});
+  const [newFeedback, setNewFeedback] = useState(0);
 
   const load = useCallback(async () => {
     const [r, a, m] = await Promise.all([
@@ -33,6 +36,8 @@ export default function Admin() {
     const [{ count: posts }, { count: refs }] = await Promise.all([
       sb().from("posts").select("id", { count: "exact", head: true }), sb().from("referrals").select("id", { count: "exact", head: true })]);
     setStats({ ...counts, posts: posts || 0, referrals: refs || 0 });
+    const { count: fb, error: fbErr } = await sb().from("feedback").select("id", { count: "exact", head: true }).eq("status", "new");
+    if (!fbErr) setNewFeedback(fb || 0);
   }, []);
   useEffect(() => { if (me!.is_admin) load(); }, [me, load]);
   if (!me!.is_admin) return <div className="card">Admins only.</div>;
@@ -52,7 +57,10 @@ export default function Admin() {
           <div key={l as string} className="rounded-[18px] bg-surface p-3"><div className={`text-[26px] font-bold leading-tight ${l === "Open reports" && Number(n) > 0 ? "text-accentink" : ""}`}>{n ?? 0}</div><div className="text-xs leading-snug text-muted">{l}</div></div>
         ))}
       </div>
-      <Seg items={[["reports", "Reports"], ["appeals", "Appeals"], ["members", "Members"]]} value={tab} onChange={setTab} />
+      <Seg items={[["reports", "Reports"], ["appeals", "Appeals"], ["members", "Members"], ["feedback", newFeedback ? `Feedback · ${newFeedback}` : "Feedback"], ["usage", "Usage"]]} value={tab} onChange={setTab} />
+
+      {tab === "feedback" && <FeedbackInbox onCount={setNewFeedback} />}
+      {tab === "usage" && <UsageDashboard />}
 
       {tab === "reports" && (
         <div className="space-y-2">
