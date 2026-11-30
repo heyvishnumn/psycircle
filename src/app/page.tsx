@@ -26,7 +26,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
           <div className="rise mt-16 max-w-2xl md:mt-24">
             <span className="inline-flex items-center gap-2 rounded-full bg-accent/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-accentink"><i className="blink h-2 w-2 rounded-full bg-accent" />Free for every member</span>
             <h1 className="mt-5 text-4xl font-bold leading-[1.1] tracking-tight md:text-6xl">A trusted circle for people who work in psychology.</h1>
-            <p className="mt-5 max-w-xl text-lg text-ink2">Talk with colleagues, share what you&apos;re learning, refer clients safely and join live voice rooms, all in one place.</p>
+            <p className="mt-5 max-w-xl text-lg text-ink2">Whether you practise, research or study psychology, connect with peers, share what you&apos;re learning and join live voice rooms, all in one place.</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/signup" className="btn-primary px-7 py-3.5 text-base">Join PsyHuddle</Link>
               <Link href="/login" className="btn-ghost px-7 py-3.5 text-base">I have an account</Link>

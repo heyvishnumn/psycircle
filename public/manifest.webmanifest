@@ -1,7 +1,7 @@
 {
   "name": "PsyHuddle",
   "short_name": "PsyHuddle",
-  "description": "A trusted community for psychologists",
+  "description": "A trusted community for psychologists, researchers and students",
   "start_url": "/feed",
   "display": "standalone",
   "background_color": "#F3F5EE",
