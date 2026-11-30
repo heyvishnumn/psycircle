@@ -24,7 +24,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
             <Link href="/login" className="rounded-full bg-soft px-4 py-2 text-sm font-semibold hover:brightness-125">Sign in</Link>
           </div>
           <div className="rise mt-16 max-w-2xl md:mt-24">
-            <span className="inline-flex items-center gap-2 rounded-full bg-accent/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-accent"><i className="blink h-2 w-2 rounded-full bg-accent" />Free for every member</span>
+            <span className="inline-flex items-center gap-2 rounded-full bg-accent/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-accentink"><i className="blink h-2 w-2 rounded-full bg-accent" />Free for every member</span>
             <h1 className="mt-5 text-4xl font-bold leading-[1.1] tracking-tight md:text-6xl">A trusted circle for people who work in psychology.</h1>
             <p className="mt-5 max-w-xl text-lg text-ink2">Talk with colleagues, share what you&apos;re learning, refer clients safely and join live voice rooms, all in one place.</p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -37,7 +37,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
       <div className="relative mx-auto -mt-12 grid max-w-5xl gap-4 px-6 sm:grid-cols-2 lg:grid-cols-4">
         {FEATURES.map((f, i) => (
           <div key={f.title} className="card rise" style={{ "--i": i + 1 } as React.CSSProperties}>
-            <div className="grid h-11 w-11 place-items-center rounded-2xl bg-brand/15 text-brand"><Icon name={f.icon} /></div>
+            <div className="grid h-11 w-11 place-items-center rounded-2xl bg-brand/15 text-brandink"><Icon name={f.icon} /></div>
             <div className="mt-3 font-bold">{f.title}</div>
             <p className="mt-1 text-sm text-muted">{f.text}</p>
           </div>

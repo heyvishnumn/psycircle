@@ -57,11 +57,12 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
   return (
     <div className="space-y-4">
       <div className="-mx-4 -mt-3 sm:-mx-5 md:mx-0 md:mt-0 md:overflow-hidden md:rounded-3xl">
-        <div className="relative h-[150px] overflow-hidden bg-gradient-to-b from-c1 to-cream">
-          <svg className="absolute inset-x-0 bottom-0 h-[90px] w-full" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden><path d="M0 50 C80 20 160 80 240 50 S360 30 400 45 V90 H0Z" fill="rgb(var(--surface))" opacity=".7" /><path d="M0 65 C90 45 170 90 260 65 S370 55 400 62 V90 H0Z" fill="rgb(var(--bg))" /></svg>
+        <div className="relative h-[150px] overflow-hidden bg-brand">
+          <span aria-hidden className="morph absolute -left-10 -top-12 h-48 w-48 bg-brand2" />
+          <span aria-hidden className="morph absolute -bottom-20 -right-8 h-44 w-44 bg-accent" style={{ animationDelay: "-3s" }} />
           {!self && !blocked && (
             <div className="absolute right-3 top-3">
-              <button className="grid h-10 w-10 place-items-center rounded-full bg-black/25 text-ink backdrop-blur hover:bg-black/40" aria-label="More options" onClick={() => setMore(!more)}><Icon name="more" size={20} /></button>
+              <button className="grid h-10 w-10 place-items-center rounded-full bg-surface/85 text-ink backdrop-blur hover:bg-surface" aria-label="More options" onClick={() => setMore(!more)}><Icon name="more" size={20} /></button>
               {more && (
                 <div className="menu w-48">
                   {conn?.status === "accepted" && <button onClick={async () => { setMore(false); if (confirm("Remove this connection?")) { await sb().from("connections").delete().eq("id", conn.id); load(); } }}>Remove connection</button>}
@@ -96,10 +97,10 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
             <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-muted">
               {p.organisation && !p.hide_organisation && <span className="flex items-center gap-1"><Icon name="briefcase" size={15} />{p.organisation}</span>}
               {(p.city || p.country) && <span className="flex items-center gap-1"><Icon name="pin" size={15} />{[p.city, p.country].filter(Boolean).join(", ")}</span>}
-              {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="flex items-center gap-1 hover:text-brand"><Icon name="phone" size={15} />{phone}</a>}
+              {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="flex items-center gap-1 hover:text-brandink"><Icon name="phone" size={15} />{phone}</a>}
             </div>
             {p.role === "registered" && (p.accepts_referrals
-              ? <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-accent/15 px-3 py-1.5 text-[13px] font-semibold text-accent"><i className="blink h-2 w-2 rounded-full bg-accent" />Open to referrals</span>
+              ? <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-accent/15 px-3 py-1.5 text-[13px] font-semibold text-accentink"><i className="blink h-2 w-2 rounded-full bg-accent" />Open to referrals</span>
               : <span className="mt-3 inline-block rounded-full bg-soft px-3 py-1.5 text-[13px] font-semibold text-muted">Not accepting referrals</span>)}
           </div>
           <div className={`rise mt-4 grid rounded-[18px] bg-surface px-1 py-3.5 ${exp ? "grid-cols-2" : "grid-cols-1"}`} style={{ "--i": 2 } as React.CSSProperties}>
@@ -145,7 +146,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
       {(p.specialisations?.length > 0 || p.languages?.length > 0 || (p.session_modes?.length ?? 0) > 0) && (
         <div className="card space-y-3">
           {(p.session_modes?.length ?? 0) > 0 && <div><div className="label">Sessions</div><div className="flex flex-wrap gap-2">{(p.session_modes || []).map((m) => <span key={m} className="tag">{m}</span>)}</div></div>}
-          {p.specialisations?.length > 0 && <div><div className="label">Specialisations</div><div className="flex flex-wrap gap-2">{p.specialisations.map((s) => <span key={s} className="tag text-brand">{s}</span>)}</div></div>}
+          {p.specialisations?.length > 0 && <div><div className="label">Specialisations</div><div className="flex flex-wrap gap-2">{p.specialisations.map((s) => <span key={s} className="tag text-brandink">{s}</span>)}</div></div>}
           {p.languages?.length > 0 && <div><div className="label">Languages</div><div className="flex flex-wrap gap-2">{p.languages.map((l) => <span key={l} className="tag">{l}</span>)}</div></div>}
         </div>
       )}

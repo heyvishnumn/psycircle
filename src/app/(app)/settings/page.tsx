@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { enablePush, disablePush, pushStatus } from "@/lib/push";
+import { buzz, canVibrate, hapticsOn, setHaptics, setMotion } from "@/lib/haptics";
 import { useAuth } from "@/components/Auth";
 import { PersonRow } from "@/components/PersonRow";
 import type { Profile } from "@/lib/types";
@@ -17,6 +18,16 @@ export default function Settings() {
 
   const [alerts, setAlerts] = useState("");
   useEffect(() => { pushStatus().then((st) => setAlerts(st === "on" ? "On" : "")); }, []);
+  // Feel and motion are saved on this device only.
+  const [vibe, setVibe] = useState(true);
+  const [motion, setMotionState] = useState(true);
+  const [vibeOk, setVibeOk] = useState(true);
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    setVibe(hapticsOn()); setVibeOk(canVibrate());
+    try { setMotionState(localStorage.getItem("psy_motion") !== "off"); } catch { /* ignore */ }
+    setReduced(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
+  }, []);
   const toggle = async (k: "email_notifications" | "consent_marketing" | "show_last_seen", val: boolean) => { await sb().from("profiles").update({ [k]: val }).eq("id", me!.id); reload(); };
 
   return (
@@ -24,14 +35,21 @@ export default function Settings() {
       <h1 className="h1">Settings</h1>
       <div className="card space-y-3">
         <div className="label">Notifications</div>
-        <label className="flex items-center justify-between text-sm"><span>Email me about connection requests, referrals and invites <span className="text-xs text-ink/40">(coming soon, in-app notifications work now)</span></span><input type="checkbox" checked={me!.email_notifications} onChange={(e) => toggle("email_notifications", e.target.checked)} /></label>
-        <label className="flex items-center justify-between text-sm"><span>Show when I&apos;m online and last seen <span className="block text-xs text-ink/40">Only your connections see it. If you turn it off, you won&apos;t see theirs either.</span></span><input type="checkbox" checked={me!.show_last_seen ?? true} onChange={(e) => toggle("show_last_seen", e.target.checked)} /></label>
-        <div className="flex items-center justify-between gap-3 text-sm"><span>Push notifications on this device <span className="block text-xs text-ink/40">New messages, connection requests, referrals, room invites and comments, even when the app is closed.</span></span>
+        <label className="flex items-center justify-between gap-3 text-[15px]"><span>Email me about connection requests, referrals and invites <span className="text-[13px] text-muted">(coming soon, in-app notifications work now)</span></span><input type="checkbox" role="switch" checked={me!.email_notifications} onChange={(e) => toggle("email_notifications", e.target.checked)} /></label>
+        <label className="flex items-center justify-between gap-3 text-[15px]"><span>Show when I&apos;m online and last seen <span className="block text-[13px] text-muted">Only your connections see it. If you turn it off, you won&apos;t see theirs either.</span></span><input type="checkbox" role="switch" checked={me!.show_last_seen ?? true} onChange={(e) => toggle("show_last_seen", e.target.checked)} /></label>
+        <div className="flex items-center justify-between gap-3 text-[15px]"><span>Push notifications on this device <span className="block text-[13px] text-muted">New messages, connection requests, referrals, room invites and comments, even when the app is closed.</span></span>
           {alerts === "On"
             ? <button type="button" className="btn-ghost shrink-0 !py-1.5 text-xs" onClick={async () => { await disablePush(); setAlerts(""); }}>On · turn off</button>
             : <button type="button" className="btn-primary shrink-0 !py-1.5 text-xs" onClick={async () => setAlerts(await enablePush(me!.id))}>Turn on</button>}</div>
         {alerts && alerts !== "On" && <p className="text-xs text-danger">{alerts}</p>}
-        <label className="flex items-center justify-between text-sm">Occasional community event emails<input type="checkbox" checked={me!.consent_marketing} onChange={(e) => toggle("consent_marketing", e.target.checked)} /></label>
+        <label className="flex items-center justify-between gap-3 text-[15px]">Occasional community event emails<input type="checkbox" role="switch" checked={me!.consent_marketing} onChange={(e) => toggle("consent_marketing", e.target.checked)} /></label>
+      </div>
+      <div className="card space-y-3">
+        <div className="label">Feel and motion</div>
+        <label className="flex items-center justify-between gap-3 text-[15px]"><span>Vibrate on taps <span className="block text-[13px] text-muted">{vibeOk ? "A short buzz when you like, send, join a room or raise your hand." : "This phone or browser can't vibrate (iPhones can't from a web app), so buttons give a small glow instead."}</span></span>
+          <input type="checkbox" role="switch" checked={vibe} onChange={(e) => { setHaptics(e.target.checked); setVibe(e.target.checked); if (e.target.checked) buzz("tick", e.target); }} /></label>
+        <label className="flex items-center justify-between gap-3 text-[15px]"><span>Animations <span className="block text-[13px] text-muted">{reduced ? "Your device is set to reduce motion, so animations stay off." : "Moving and bouncing effects. Turn off for a calmer, still screen."}</span></span>
+          <input type="checkbox" role="switch" checked={motion && !reduced} disabled={reduced} onChange={(e) => { setMotion(e.target.checked); setMotionState(e.target.checked); }} /></label>
       </div>
       <div className="card space-y-3">
         <div className="label">Password</div>

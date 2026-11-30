@@ -16,18 +16,18 @@ export function RoomChatLine() {
   const S = useRoomSession();
   const last = S.chat.slice(-2);
   return (
-    <button onClick={() => S.setChatOpen(true)} className="mx-4 mt-6 hidden w-[calc(100%-2rem)] rounded-2xl border border-mist/60 bg-surface/60 px-3.5 py-2.5 text-left backdrop-blur-sm transition hover:bg-surface md:block" aria-label="Open room chat">
+    <button onClick={() => S.setChatOpen(true)} className="mx-4 mt-6 hidden w-[calc(100%-2rem)] rounded-2xl border-[1.5px] border-mist bg-cream px-3.5 py-2.5 text-left transition hover:bg-soft md:block" aria-label="Open room chat">
       {last.length === 0 ? (
         <span className="flex items-center gap-2 text-sm text-muted"><Icon name="chat" size={16} /> Say something to the room…</span>
       ) : (
         <span className="block space-y-1">
           {last.map((m) => (
             <span key={m.id} className="slidein flex items-baseline gap-1.5 text-sm">
-              <b className="shrink-0 font-semibold text-brand">{firstName(m)}</b>
+              <b className="shrink-0 font-semibold text-brandink">{firstName(m)}</b>
               <span className="min-w-0 truncate text-ink/85">{m.body}</span>
             </span>
           ))}
-          {S.chatUnread > 0 && <span className="block pt-0.5 text-[11px] font-bold text-accent">{S.chatUnread} new · tap to open chat</span>}
+          {S.chatUnread > 0 && <span className="block pt-0.5 text-[11px] font-bold text-accentink">{S.chatUnread} new · tap to open chat</span>}
         </span>
       )}
     </button>
@@ -65,18 +65,18 @@ export function RoomChatSheet() {
           <div role="dialog" aria-label="Room chat" onClick={(e) => { e.stopPropagation(); setMenu(null); }}
             className="slidein flex h-[78dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-mist bg-cream shadow-pop md:h-full md:max-w-sm md:rounded-none md:rounded-l-3xl">
             <div className="flex items-center gap-3 border-b border-mist px-4 py-3">
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-brand/15 text-brand"><Icon name="chat" size={18} /></span>
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-brand text-onbrand"><Icon name="chat" size={18} /></span>
               <div className="min-w-0 flex-1">
                 <div className="font-bold">Room chat</div>
-                <div className="text-xs text-muted">{S.room?.is_private ? "Only people in this private room can see this." : "Everyone in the room can see this."} Cleared when the room ends.</div>
+                <div className="text-[13px] text-muted">{S.room?.is_private ? "Only people in this private room can see this." : "Everyone in the room can see this."} Cleared when the room ends.</div>
               </div>
-              <button className="grid h-9 w-9 place-items-center rounded-full text-ink hover:bg-surface" aria-label="Close chat" onClick={close}><Icon name="x" size={18} /></button>
+              <button className="grid h-11 w-11 place-items-center rounded-full text-ink hover:bg-surface" aria-label="Close chat" onClick={close}><Icon name="x" size={18} /></button>
             </div>
 
             <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4">
               {S.chat.length === 0 && (
                 <div className="py-10 text-center">
-                  <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-soft text-brand"><Icon name="chat" size={26} /></div>
+                  <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-soft text-brandink"><Icon name="chat" size={26} /></div>
                   <p className="muted mt-2">No messages yet. Share a link, a question or a thank-you.</p>
                 </div>
               )}
@@ -85,9 +85,9 @@ export function RoomChatSheet() {
                 return (
                   <div key={m.id} className={`slidein relative flex gap-2 ${mine ? "flex-row-reverse" : ""}`}>
                     {!mine && m.profiles && <Avatar p={m.profiles} size={28} />}
-                    <button className={`max-w-[80%] px-3.5 py-2 text-left text-[15px] leading-snug ${mine ? "rounded-[20px] rounded-br-md bg-brand text-onbrand" : "rounded-[20px] rounded-bl-md bg-surface text-ink"}`}
+                    <button className={`max-w-[80%] px-3.5 py-2 text-left text-base leading-snug ${mine ? "rounded-[22px] rounded-br-lg bg-brand text-onbrand" : "rounded-[22px] rounded-bl-lg bg-surface text-ink"}`}
                       onClick={(e) => { e.stopPropagation(); setMenu(menu?.id === m.id ? null : m); }} aria-label={`Message from ${mine ? "you" : firstName(m)}. Tap for options`}>
-                      {!mine && <span className="block text-xs font-bold text-brand">{m.profiles ? displayName(m.profiles) : "Member"}</span>}
+                      {!mine && <span className="block text-xs font-bold text-brandink">{m.profiles ? displayName(m.profiles) : "Member"}</span>}
                       <span className="block whitespace-pre-wrap break-words">{m.body}</span>
                       <span className={`mt-0.5 block text-right text-[10px] ${mine ? "text-onbrand/60" : "text-ink/40"}`}>{timeAgo(m.created_at)}</span>
                     </button>
@@ -112,8 +112,8 @@ export function RoomChatSheet() {
                 if (!(await S.sendChat(b))) { setErr("Couldn't send. Check your connection and try again."); setText(b); }
                 input.current?.focus();
               }}>
-                <input ref={input} maxLength={500} className="min-w-0 flex-1 rounded-full border border-mist bg-surface px-4 py-2.5 text-[15px] text-ink outline-none placeholder:text-muted focus:ring-2 focus:ring-brand/40" placeholder="Message the room…" value={text} onChange={(e) => setText(e.target.value)} aria-label="Message the room" />
-                <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand text-onbrand transition active:scale-95 disabled:opacity-40" disabled={!text.trim()} aria-label="Send"><Icon name="send" size={18} /></button>
+                <input ref={input} maxLength={500} className="min-w-0 flex-1 rounded-full border-[1.5px] border-mist bg-surface px-4 py-2.5 text-base text-ink outline-none placeholder:text-muted focus:border-brandink" placeholder="Message the room…" value={text} onChange={(e) => setText(e.target.value)} aria-label="Message the room" />
+                <button data-haptic="send" className="tap grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand text-onbrand disabled:opacity-40" disabled={!text.trim()} aria-label="Send"><Icon name="send" size={18} /></button>
               </form>
             ) : <p className="border-t border-mist px-4 py-3 text-center text-sm text-muted">This room has ended.</p>}
           </div>

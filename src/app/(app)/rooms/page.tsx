@@ -40,7 +40,7 @@ export default function Rooms() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <div className="flex items-center"><h1 className="h1">Voice rooms</h1><button className={`ml-auto ${show ? "btn-ghost" : "btn-primary"}`} onClick={() => setShow(!show)}>{show ? "Cancel" : <><Icon name="plus" size={18} />Start a room</>}</button></div>
-      {ended && <div role="status" className="card slidein border-l-4 border-accent text-sm font-semibold">The host ended that room.</div>}
+      {ended && <div role="status" className="card slidein bg-c2 text-[15px] font-semibold">The host ended that room.</div>}
       <p className="muted">Live audio conversations. Rooms aren&apos;t recorded. Public rooms: anyone can listen and raise a hand to speak. Private rooms: only people you invite can join, and everyone can speak.</p>
       {show && (
         <form className="card slidein space-y-3" onSubmit={async (e) => {
@@ -53,26 +53,26 @@ export default function Rooms() {
         }}>
           <input className="input" required placeholder="What's the room about?" value={title} onChange={(e) => setTitle(e.target.value)} />
           <div className="flex gap-2">
-            <button type="button" onClick={() => setPriv(false)} className={`flex-1 rounded-2xl border p-3 text-left text-sm transition ${!priv ? "border-brand bg-brand/10 text-brand" : "border-mist text-muted"}`}><b>Public</b><br />Anyone can join and listen</button>
-            <button type="button" onClick={() => setPriv(true)} className={`flex-1 rounded-2xl border p-3 text-left text-sm transition ${priv ? "border-brand bg-brand/10 text-brand" : "border-mist text-muted"}`}><b>Private</b><br />Invite only, all can speak</button>
+            <button type="button" onClick={() => setPriv(false)} className={`flex-1 rounded-2xl border p-3 text-left text-sm transition ${!priv ? "border-ink bg-brand text-onbrand" : "border-mist text-muted"}`}><b>Public</b><br />Anyone can join and listen</button>
+            <button type="button" onClick={() => setPriv(true)} className={`flex-1 rounded-2xl border p-3 text-left text-sm transition ${priv ? "border-ink bg-brand text-onbrand" : "border-mist text-muted"}`}><b>Private</b><br />Invite only, all can speak</button>
           </div>
-          <button className="btn-primary w-full" disabled={busy}>{busy ? "Starting…" : "Go live"}</button>
+          <button data-haptic="join" className="btn-primary w-full" disabled={busy}>{busy ? "Starting…" : "Go live"}</button>
           {err && <p className="rounded-2xl bg-danger/10 px-3 py-2 text-sm text-danger">{err}</p>}
         </form>
       )}
-      {rooms.length === 0 && <div className="card py-10 text-center"><div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-soft text-brand"><Icon name="mic" size={26} /></div><div className="font-bold">No live rooms right now</div><p className="muted">Start one and your colleagues can drop in.</p></div>}
+      {rooms.length === 0 && <div className="card py-10 text-center"><div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-brand text-onbrand"><Icon name="mic" size={26} /></div><div className="font-bold">No live rooms right now</div><p className="muted">Start one and your colleagues can drop in.</p></div>}
       <div className="grid gap-3 sm:grid-cols-2">
         {rooms.map((r, i) => (
-          <Link key={r.id} href={`/rooms/${r.id}`} style={{ "--i": i } as React.CSSProperties} className={`rise relative flex min-h-[190px] flex-col overflow-hidden rounded-3xl p-[18px] transition active:scale-[0.98] ${i % 2 ? "bg-gradient-to-br from-c2 to-surface to-70%" : "bg-gradient-to-br from-c1 to-surface to-70%"}`}>
+          <Link key={r.id} href={`/rooms/${r.id}`} style={{ "--i": i } as React.CSSProperties} data-haptic="join" className="tap rise relative flex min-h-[190px] flex-col overflow-hidden rounded-[28px] bg-surface p-[18px] shadow-card">
             <span className={`aura ${i % 2 ? "peach" : ""}`} aria-hidden />
             <span className="relative flex flex-wrap items-center gap-2">
-              <span className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold ${i % 2 ? "bg-accent/15 text-accent" : "bg-brand/15 text-brand"}`}><span className="eq" aria-hidden><i /><i /><i /><i /></span>{recent(r)} in room</span>
-              {r.is_private && <span className="rounded-full bg-black/25 px-2.5 py-1 text-xs font-semibold text-ink2">Private</span>}
+              <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-[13px] font-extrabold text-onaccent"><span className="eq" aria-hidden><i /><i /><i /><i /></span>{recent(r)} in room</span>
+              {r.is_private && <span className="rounded-full border-[1.5px] border-mist px-3 py-1 text-[13px] font-bold text-muted">Private</span>}
             </span>
-            <h2 className="relative mb-auto mt-3.5 line-clamp-3 text-xl font-semibold leading-tight">{r.title}</h2>
+            <h2 className="relative mb-auto mt-3.5 line-clamp-3 font-display text-[22px] font-extrabold leading-tight tracking-tight">{r.title}</h2>
             <div className="relative mt-4 flex items-center justify-between gap-2">
-              <span className="flex min-w-0 items-center gap-2"><Avatar p={r.host} size={32} className="ring-2 ring-surface" /><span className="min-w-0"><span className="block truncate text-sm text-ink2">{displayName(r.host)}</span><span className="block text-xs text-muted">started {timeAgo(r.created_at)}</span></span></span>
-              <span className="rounded-full bg-brand px-[18px] py-2.5 text-sm font-bold text-onbrand">Join</span>
+              <span className="flex min-w-0 items-center gap-2"><Avatar p={r.host} size={32} className="ring-2 ring-surface" /><span className="min-w-0"><span className="block truncate text-sm text-ink2">{displayName(r.host)}</span><span className="block text-[13px] text-muted">started {timeAgo(r.created_at)}</span></span></span>
+              <span className="rounded-full bg-brand px-5 py-2.5 text-[15px] font-bold text-onbrand">Join</span>
             </div>
           </Link>
         ))}

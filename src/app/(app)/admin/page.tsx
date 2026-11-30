@@ -49,7 +49,7 @@ export default function Admin() {
       <PushSetup />
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[["Members", stats.total], ["Registered", stats.registered], ["Posts", stats.posts], ["Referrals", stats.referrals], ["Open reports", openReports.length], ["On hold", stats.on_hold], ["Pending appeals", appeals.filter((a) => a.status === "pending").length], ["Students", stats.student]].map(([l, n]) => (
-          <div key={l as string} className="rounded-[18px] bg-surface p-3"><div className={`text-[26px] font-bold leading-tight ${l === "Open reports" && Number(n) > 0 ? "text-accent" : ""}`}>{n ?? 0}</div><div className="text-xs leading-snug text-muted">{l}</div></div>
+          <div key={l as string} className="rounded-[18px] bg-surface p-3"><div className={`text-[26px] font-bold leading-tight ${l === "Open reports" && Number(n) > 0 ? "text-accentink" : ""}`}>{n ?? 0}</div><div className="text-xs leading-snug text-muted">{l}</div></div>
         ))}
       </div>
       <Seg items={[["reports", "Reports"], ["appeals", "Appeals"], ["members", "Members"]]} value={tab} onChange={setTab} />
