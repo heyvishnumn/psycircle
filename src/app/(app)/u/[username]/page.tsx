@@ -113,6 +113,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
             {self ? (
               <>
                 <Link href="/profile/edit" className="btn-primary min-h-12 flex-1">Edit profile</Link>
+                <Link href="/saved" className="btn-ghost min-h-12 flex-1"><Icon name="bookmark" size={17} /> Saved</Link>
                 <Link href="/settings" className="btn-ghost min-h-12 flex-1">Settings</Link>
                 {me!.is_admin && <Link href="/admin" className="btn-ghost min-h-12 flex-1">Admin</Link>}
               </>

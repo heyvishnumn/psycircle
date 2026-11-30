@@ -99,6 +99,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         {NAV.map((n) => side(n.href, n.label, <Icon name={n.icon} filled={false} />, n.href === "/messages" ? chats : 0))}
         {side("/notifications", "Notifications", <Icon name="bell" />, unread)}
         {side(`/u/${me.username}`, "Profile", <Avatar p={me} size={24} />)}
+        {side("/saved", "Saved", <Icon name="bookmark" />)}
         {side("/settings", "Settings", <Icon name="settings" />)}
         {me.is_admin && side("/admin", "Admin", <Icon name="shield" />)}
         <Link href="/feed?compose=1" onClick={(e) => { if (path === "/feed") { e.preventDefault(); window.dispatchEvent(new Event("psy:compose")); } }} className="btn-dark mt-4 py-3"><Icon name="plus" size={20} /><span className="hidden lg:inline">New post</span></Link>
