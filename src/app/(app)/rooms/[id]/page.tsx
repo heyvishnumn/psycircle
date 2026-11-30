@@ -20,7 +20,8 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
   // Close the chat when leaving the room screen, so it isn't still open when they come back.
   useEffect(() => () => S.setChatOpen(false), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [inviting, setInviting] = useState(false);
-  const [friends, setFriends] = useState<Profile[]>([]);
+  const [friends, setFriends] = useState<Profile[] | null>(null);
+  const [invited, setInvited] = useState<string[]>([]);
   const current = S.id === id;
   const room = current ? S.room : null;
   const status = current ? S.status : "Connecting…";
@@ -80,7 +81,7 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
 
       {/* Speakers circle the host */}
       {host && (
-        <div className="relative mx-auto mt-10 aspect-square w-[min(300px,78%)]">
+        <div className="relative mx-auto mt-6 aspect-square w-[min(280px,72%)] md:mt-10 md:w-[min(300px,78%)]">
           <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center" {...tap(host)}>
             <span className="glow" aria-hidden />
             <span className="relative">{face(host, 96)}</span>
@@ -119,13 +120,28 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
         </div>
       )}
 
+      {/* People to invite: a bottom sheet on phones (so the room controls stay on screen), a card in the page on wider screens. */}
       {inviting && (
-        <div className="slidein mx-4 mt-6 divide-y divide-mist rounded-3xl bg-surface px-4 py-2">
-          {friends.length === 0 && <p className="muted py-2">No connections to invite yet.</p>}
-          {friends.map((f) => (
-            <div key={f.id} className="flex items-center gap-3 py-2"><Avatar p={f} size={30} /><span className="min-w-0 flex-1 truncate">{displayName(f)}</span>
-              <button className="btn-ghost !py-2" onClick={async (e) => { (e.target as HTMLButtonElement).textContent = "Invited"; await sb().from("room_invites").insert({ room_id: id, user_id: f.id }); }}>Invite</button></div>
-          ))}
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-[2px] md:static md:z-auto md:mx-4 md:mt-6 md:block md:bg-transparent md:backdrop-blur-none" onClick={() => setInviting(false)}>
+          <div role="dialog" aria-label="Invite people" onClick={(e) => e.stopPropagation()}
+            className="slidein flex max-h-[70dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-mist bg-surface pb-[env(safe-area-inset-bottom)] shadow-pop md:max-h-none md:max-w-none md:rounded-3xl md:border-0 md:pb-0 md:shadow-none">
+            <div className="flex items-center gap-3 border-b border-mist px-4 py-3 md:hidden">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-brand/15 text-brand"><Icon name="plus" size={18} /></span>
+              <div className="min-w-0 flex-1">
+                <div className="font-bold">Invite people</div>
+                <div className="text-xs text-muted">Your connections get a pop-up to join.</div>
+              </div>
+              <button className="grid h-9 w-9 place-items-center rounded-full text-ink hover:bg-soft" aria-label="Close" onClick={() => setInviting(false)}><Icon name="x" size={18} /></button>
+            </div>
+            <div className="divide-y divide-mist overflow-y-auto overscroll-contain px-4 py-2">
+              {friends === null && <p className="muted py-2">Loading…</p>}
+              {friends?.length === 0 && <p className="muted py-2">No connections to invite yet.</p>}
+              {friends?.map((f) => (
+                <div key={f.id} className="flex items-center gap-3 py-2"><Avatar p={f} size={30} /><span className="min-w-0 flex-1 truncate">{displayName(f)}</span>
+                  <button className="btn-ghost !py-2" disabled={invited.includes(f.id)} onClick={async () => { setInvited((v) => [...v, f.id]); await sb().from("room_invites").insert({ room_id: id, user_id: f.id }); }}>{invited.includes(f.id) ? "Invited" : "Invite"}</button></div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 
@@ -133,7 +149,7 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
       {live && <div className="mt-auto" />}
       {live && current && <RoomChatLine />}
       {live && (
-        <div className="flex flex-wrap items-start justify-center gap-x-2 gap-y-2 px-4 pb-4 pt-6 sm:gap-6">
+        <div className="flex flex-wrap items-start justify-center gap-x-1 gap-y-2 px-2 pb-4 pt-4 min-[360px]:gap-x-2 min-[360px]:px-4 sm:gap-6 md:pt-6">
           {mine?.role === "host" ? (
             <Dock label="End room" tone="danger" onClick={async () => { if (confirm("End this room for everyone?")) { await endRoom(); router.replace("/rooms"); } }}><Icon name="x" /></Dock>
           ) : <Dock label="Leave" tone="danger" onClick={() => { leave(); router.push("/rooms"); }}><Icon name="x" /></Dock>}
@@ -144,7 +160,7 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
           )}
           <Dock label="Chat" tone="soft" badge={chatUnread} onClick={() => setChatOpen(true)}><Icon name="chat" /></Dock>
           {!room!.is_private && (mine?.role === "speaker" || mine?.role === "moderator") && <Dock label="Leave stage" onClick={leaveStage}><Icon name="back" className="-rotate-90" /></Dock>}
-          {mine?.role === "host" && <Dock label="Invite" tone={inviting ? "brand" : "soft"} onClick={async () => { setInviting(!inviting); setFriends((await myConnections(me!.id)).filter((c) => c.status === "accepted").map((c) => other(c, me!.id))); }}><Icon name="plus" /></Dock>}
+          {mine?.role === "host" && <Dock label="Invite" tone={inviting ? "brand" : "soft"} onClick={async () => { setInviting(!inviting); if (inviting) return; setFriends((await myConnections(me!.id)).filter((c) => c.status === "accepted").map((c) => other(c, me!.id))); }}><Icon name="plus" /></Dock>}
           {(room!.is_private || isMod) && <Dock label="Copy link" onClick={() => navigator.clipboard.writeText(room!.is_private ? `${location.origin}/rooms/join/${room!.invite_code}` : `${location.origin}/rooms/${id}`).then(() => alert("Room link copied. Paste it into a chat."))}><Icon name="link" /></Dock>}
         </div>
       )}
@@ -177,8 +193,8 @@ const TONE = { danger: "bg-[#3a1f2a] text-danger", brand: "bg-brand text-onbrand
 function Dock({ children, label, onClick, big, badge = 0, tone = "soft" }: { children: React.ReactNode; label: string; onClick: () => void; big?: boolean; badge?: number; tone?: keyof typeof TONE }) {
   const look = TONE[tone];
   return (
-    <div className="flex w-[60px] flex-col items-center gap-1.5 sm:w-[74px]">
-      <button aria-label={badge ? `${label}, ${badge} new` : label} onClick={onClick} className={`relative grid place-items-center rounded-full transition active:scale-95 ${big ? "h-[74px] w-[74px] -mt-2.5" : "h-[54px] w-[54px]"} ${look}`}>
+    <div className="flex w-[56px] flex-col items-center gap-1.5 min-[360px]:w-[60px] sm:w-[74px]">
+      <button aria-label={badge ? `${label}, ${badge} new` : label} onClick={onClick} className={`relative grid place-items-center rounded-full transition active:scale-95 ${big ? "-mt-2.5 h-16 w-16 min-[360px]:h-[74px] min-[360px]:w-[74px]" : "h-12 w-12 min-[360px]:h-[54px] min-[360px]:w-[54px]"} ${look}`}>
         {children}
         {badge > 0 && <span key={badge} className="pop absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold text-onaccent ring-2 ring-cream" aria-hidden>{badge > 9 ? "9+" : badge}</span>}
       </button>

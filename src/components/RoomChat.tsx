@@ -10,12 +10,13 @@ import { displayName, timeAgo } from "@/lib/types";
 
 const firstName = (m: RoomMsg) => (m.profiles?.full_name || "Member").replace(/^Dr\.? /, "").split(" ")[0];
 
-/** The last couple of chat messages, shown just above the room controls. Tap to open the full chat. */
+/** The last couple of chat messages, shown just above the room controls on wider screens. Tap to open the full chat.
+ *  Phones skip it to keep Mute and Leave on screen: there the Chat button (with its unread count) opens the chat. */
 export function RoomChatLine() {
   const S = useRoomSession();
   const last = S.chat.slice(-2);
   return (
-    <button onClick={() => S.setChatOpen(true)} className="mx-4 mt-6 block w-[calc(100%-2rem)] rounded-2xl border border-mist/60 bg-surface/60 px-3.5 py-2.5 text-left backdrop-blur-sm transition hover:bg-surface" aria-label="Open room chat">
+    <button onClick={() => S.setChatOpen(true)} className="mx-4 mt-6 hidden w-[calc(100%-2rem)] rounded-2xl border border-mist/60 bg-surface/60 px-3.5 py-2.5 text-left backdrop-blur-sm transition hover:bg-surface md:block" aria-label="Open room chat">
       {last.length === 0 ? (
         <span className="flex items-center gap-2 text-sm text-muted"><Icon name="chat" size={16} /> Say something to the room…</span>
       ) : (
