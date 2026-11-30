@@ -6,11 +6,13 @@ import { usePresenceHeartbeat } from "@/lib/presence";
 import { announceChange } from "@/lib/useLive";
 import { AuthGate, useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
-import { Icon, Logo } from "@/components/Icon";
+import { HuddleMark, Icon, Logo } from "@/components/Icon";
+import { LibIcon } from "@/components/Library";
 import { RightRail } from "@/components/RightRail";
 import { RoomMiniBar, RoomSessionProvider } from "@/components/RoomSession";
 import { sb } from "@/lib/supabase";
 import { buzz, installHaptics } from "@/lib/haptics";
+import { useEventReminders } from "@/lib/events";
 
 const NAV = [
   { href: "/feed", label: "Home", short: "Home", icon: "home" },
@@ -57,6 +59,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   }, [me, path]);
 
   usePresenceHeartbeat(!!me);
+  useEventReminders(!!me);
   // One listener gives every [data-haptic] button its vibration (Android) or pulse (iPhone).
   useEffect(() => installHaptics(), []);
 
@@ -97,6 +100,9 @@ function Shell({ children }: { children: React.ReactNode }) {
       <aside className="sticky top-0 hidden h-screen flex-col gap-1 border-r border-mist px-3 py-5 md:flex">
         <Link href="/feed" className="mb-5 px-2"><span className="lg:hidden"><Logo small /></span><span className="hidden lg:inline"><Logo /></span></Link>
         {NAV.map((n) => side(n.href, n.label, <Icon name={n.icon} filled={false} />, n.href === "/messages" ? chats : 0))}
+        {side(path.startsWith("/research") ? "/research" : "/mentorship", "Mentors & research", <Icon name="cap" />)}
+        {side("/library", "Library", <LibIcon name="book" size={22} />)}
+        {side("/events", "Events", <Icon name="calendar" />)}
         {side("/notifications", "Notifications", <Icon name="bell" />, unread)}
         {side(`/u/${me.username}`, "Profile", <Avatar p={me} size={24} />)}
         {side("/saved", "Saved", <Icon name="bookmark" />)}
@@ -108,8 +114,13 @@ function Shell({ children }: { children: React.ReactNode }) {
       <div className="min-w-0">
         {/* Phone top bar */}
         <header className="sticky top-0 z-20 flex items-center gap-2 bg-cream/90 px-4 py-2 backdrop-blur-xl md:hidden" style={{ paddingTop: "calc(0.5rem + env(safe-area-inset-top))" }}>
-          <Link href="/feed" aria-label="Home"><Logo small /></Link>
-          <div className="ml-auto flex items-center gap-2">
+          <Link href="/feed" aria-label="Home"><span className="hidden min-[420px]:inline"><Logo small /></span><span className="grid h-8 w-8 place-items-center rounded-xl bg-brand text-onbrand min-[420px]:hidden"><HuddleMark size={20} /></span></Link>
+          <div className="ml-auto flex items-center gap-1.5 min-[400px]:gap-2">
+            <Link href="/mentorship" data-haptic="tick" className={`tap grid h-11 w-11 place-items-center rounded-2xl ${on("/mentorship") || on("/research") ? "bg-brand text-onbrand" : "bg-surface text-ink"}`} aria-label="Mentors and research"><Icon name="cap" /></Link>
+            <Link href="/library" data-haptic="tick" className={`tap grid h-11 w-11 place-items-center rounded-2xl ${on("/library") ? "bg-brand text-onbrand" : "bg-surface text-ink"}`} aria-label="Library"><LibIcon name="book" size={22} /></Link>
+            <Link href="/events" data-haptic="tick" className={`tap grid h-11 w-11 place-items-center rounded-2xl ${on("/events") ? "bg-brand text-onbrand" : "bg-surface text-ink"}`} aria-label="Events">
+              <Icon name="calendar" />
+            </Link>
             <Link href="/notifications" data-haptic="tick" className="tap relative grid h-11 w-11 place-items-center rounded-2xl bg-surface text-ink" aria-label="Notifications">
               <Icon name="bell" />
               {pip(unread, "-right-1 -top-1")}
