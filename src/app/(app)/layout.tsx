@@ -8,6 +8,7 @@ import { AuthGate, useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
 import { Icon, Logo } from "@/components/Icon";
 import { RightRail } from "@/components/RightRail";
+import { RoomMiniBar, RoomSessionProvider } from "@/components/RoomSession";
 import { sb } from "@/lib/supabase";
 
 const NAV = [
@@ -133,6 +134,8 @@ function Shell({ children }: { children: React.ReactNode }) {
         </Link>
       )}
 
+      <RoomMiniBar />
+
       {/* Phone tab bar */}
       <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-mist/70 bg-white/90 backdrop-blur-xl md:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
         {NAV.map((n) => (
@@ -147,5 +150,5 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  return <AuthGate><Shell>{children}</Shell></AuthGate>;
+  return <AuthGate><RoomSessionProvider><Shell>{children}</Shell></RoomSessionProvider></AuthGate>;
 }

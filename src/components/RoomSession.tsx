@@ -1,0 +1,236 @@
+"use client";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { DisconnectReason, Room as LkRoom, RoomEvent, Track } from "livekit-client";
+import { sb } from "@/lib/supabase";
+import { useAuth } from "@/components/Auth";
+import type { Profile } from "@/lib/types";
+
+export type Part = { user_id: string; role: string; hand_raised: boolean; invited_up?: boolean; profiles: Profile };
+export type RoomRow = { id: string; title: string; is_private: boolean; live: boolean; host: string; invite_code: string };
+
+/** Keeps the voice room connected while the member moves around the app.
+ *  They leave only by tapping Leave or End room, or when the host ends the room. */
+function useRoomState() {
+  const { me, session } = useAuth();
+  const router = useRouter();
+  const path = usePathname();
+
+  const [actErr, setActErr] = useState("");
+  const [room, setRoom] = useState<RoomRow | null>(null);
+  const [parts, setParts] = useState<Part[]>([]);
+  const [status, setStatus] = useState("Connecting…");
+  const [micOn, setMicOn] = useState(false);
+  const [canSpeak, setCanSpeak] = useState(false);
+  const [speaking, setSpeaking] = useState<string[]>([]);
+  // Who is actually connected to the voice room right now (source of truth for "who's here").
+  const [online, setOnline] = useState<string[]>([]);
+  const lk = useRef<LkRoom | null>(null);
+  const audioBox = useRef<HTMLDivElement>(null);
+  const [id, setId] = useState<string | null>(null);
+  const [endedNote, setEndedNote] = useState(false);
+  const pathRef = useRef(path); pathRef.current = path;
+
+  const mine = parts.find((p) => p.user_id === me?.id);
+  const isMod = mine?.role === "host" || mine?.role === "moderator";
+
+  const loadParts = useCallback(async () => {
+    if (!id) return;
+    const { data } = await sb().from("room_participants").select("*,profiles(*)").eq("room_id", id);
+    setParts((data || []) as Part[]);
+  }, [id]);
+
+  // Keep the latest values in refs so the join/leave effect below runs only once per room.
+  const sessionRef = useRef(session); sessionRef.current = session;
+  const roomRef = useRef<RoomRow | null>(null); roomRef.current = room;
+  const leaving = useRef(false);
+  const connecting = useRef(false);
+  // The room is over: drop the call and send everyone back to the room list straight away.
+  const closeRoom = useCallback(() => {
+    if (leaving.current) return;
+    leaving.current = true;
+    const r = lk.current; lk.current = null; r?.disconnect();
+    // Only send people to the room list if they are looking at the room; elsewhere just tell them.
+    if (pathRef.current === `/rooms/${id}`) router.replace("/rooms?ended=1");
+    else { setEndedNote(true); setTimeout(() => setEndedNote(false), 6000); }
+    setId(null);
+  }, [id, router]);
+  const closeRef = useRef(closeRoom); closeRef.current = closeRoom;
+
+  const ensureJoined = useCallback(async (r: RoomRow) => {
+    await sb().from("room_participants").upsert(
+      { room_id: id, user_id: me!.id, role: r.host === me!.id ? "host" : r.is_private ? "speaker" : "listener" },
+      { onConflict: "room_id,user_id", ignoreDuplicates: true });
+  }, [id, me]);
+
+  const connect = useCallback(async () => {
+    if (connecting.current) return;
+    connecting.current = true;
+    try {
+      const old = lk.current; lk.current = null; old?.disconnect();
+      const res = await fetch("/api/livekit-token", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${sessionRef.current!.access_token}` }, body: JSON.stringify({ roomId: id }) });
+      const j = await res.json();
+      if (!res.ok) { setStatus(j.error); return; }
+      const r = new LkRoom({ adaptiveStream: true });
+      r.on(RoomEvent.TrackSubscribed, (track) => { if (track.kind === Track.Kind.Audio) audioBox.current?.appendChild(track.attach()); });
+      r.on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((el) => el.remove()));
+      r.on(RoomEvent.ActiveSpeakersChanged, (sp) => setSpeaking(sp.map((x) => x.identity)));
+      const syncOnline = () => setOnline([...r.remoteParticipants.values()].map((x) => x.identity));
+      r.on(RoomEvent.ParticipantConnected, syncOnline);
+      r.on(RoomEvent.ParticipantDisconnected, syncOnline);
+      r.on(RoomEvent.Reconnecting, () => setStatus("Connection dropped, reconnecting…"));
+      r.on(RoomEvent.Reconnected, () => setStatus(""));
+      r.on(RoomEvent.Disconnected, (reason?: DisconnectReason) => {
+        if (lk.current !== r || leaving.current || !roomRef.current?.live) return;
+        const why = reason !== undefined ? DisconnectReason[reason] : "UNKNOWN";
+        if (why === "ROOM_DELETED") { closeRef.current(); return; }
+        if (why === "DUPLICATE_IDENTITY") { setStatus("You joined this room on another device or tab, so this one was disconnected."); return; }
+        setStatus(`Reconnecting… (${why})`);
+        setTimeout(() => { if (!leaving.current && document.visibilityState === "visible") connect(); }, 2000);
+      });
+      await r.connect(j.url, j.token);
+      lk.current = r; setCanSpeak(j.canSpeak); setMicOn(false); setStatus(""); syncOnline();
+      r.startAudio().catch(() => setStatus("Tap anywhere to turn on sound"));
+    } catch {
+      setStatus("Couldn't connect to the voice server. Retrying…");
+      setTimeout(() => { if (!leaving.current) connect(); }, 3000);
+    } finally { connecting.current = false; }
+  }, [id]);
+
+  useEffect(() => {
+    if (!id || !me) return;
+    leaving.current = false;
+    setRoom(null); roomRef.current = null; setParts([]); setStatus("Connecting…"); setOnline([]); setSpeaking([]); setMicOn(false); setCanSpeak(false); setActErr("");
+    (async () => {
+      const { data } = await sb().from("rooms").select("*").eq("id", id).single();
+      if (!data) { setStatus("This room is private or doesn't exist."); return; }
+      setRoom(data); roomRef.current = data;
+      if (!data.live) { setStatus("This room has ended."); return; }
+      await ensureJoined(data);
+      await loadParts();
+      connect();
+    })();
+    const ch = sb().channel("room-" + id)
+      .on("postgres_changes", { event: "*", schema: "public", table: "room_participants", filter: `room_id=eq.${id}` }, loadParts)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "rooms", filter: `id=eq.${id}` }, (p: { new: RoomRow }) => { setRoom(p.new); if (!p.new.live) closeRef.current(); })
+      .subscribe();
+    // Phones pause pages in the background: when the person comes back, rejoin and reconnect if needed.
+    const onVisible = async () => {
+      if (document.visibilityState !== "visible" || leaving.current || !roomRef.current?.live) return;
+      await ensureJoined(roomRef.current); loadParts();
+      if (!lk.current || lk.current.state === "disconnected") connect();
+      else lk.current.startAudio().catch(() => {});
+    };
+    // Safety net in case a live update is missed: check every 5 seconds whether the room is still on.
+    const poll = setInterval(async () => {
+      if (leaving.current || document.visibilityState !== "visible" || !roomRef.current?.live) return;
+      const { data, error } = await sb().from("rooms").select("live").eq("id", id).maybeSingle();
+      if (!error && (!data || !data.live)) closeRef.current(); // a network hiccup never kicks anyone out
+    }, 5000);
+    const unlockAudio = () => lk.current?.startAudio().then(() => setStatus((s) => (s.startsWith("Tap anywhere") ? "" : s))).catch(() => {});
+    const onUnload = () => { sb().from("room_participants").delete().match({ room_id: id, user_id: me!.id }); };
+    window.addEventListener("beforeunload", onUnload);
+    document.addEventListener("visibilitychange", onVisible);
+    document.addEventListener("click", unlockAudio);
+    return () => {
+      leaving.current = true;
+      clearInterval(poll); sb().removeChannel(ch);
+      window.removeEventListener("beforeunload", onUnload);
+      document.removeEventListener("visibilitychange", onVisible);
+      document.removeEventListener("click", unlockAudio);
+      const r = lk.current; lk.current = null; r?.disconnect();
+      sb().from("room_participants").delete().match({ room_id: id, user_id: me!.id });
+      setRoom(null); roomRef.current = null; setParts([]); setMicOn(false); setCanSpeak(false);
+    };
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // When promoted to speaker, reconnect with microphone rights.
+  const prevRole = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (prevRole.current && prevRole.current !== mine?.role && room?.live) connect();
+    prevRole.current = mine?.role;
+  }, [mine?.role, room?.live, connect]);
+
+  const setRole = async (uid: string, role: string) => {
+    const { error } = await sb().from("room_participants").update({ role, hand_raised: false }).match({ room_id: id, user_id: uid });
+    setActErr(error ? error.message : ""); loadParts();
+  };
+  // Asks a listener to come up. They join the speakers only if they accept.
+  const inviteUp = async (uid: string) => {
+    const { error } = await sb().from("room_participants").update({ invited_up: true }).match({ room_id: id, user_id: uid });
+    setActErr(error ? error.message : ""); loadParts();
+  };
+  const answerInvite = async (yes: boolean) => {
+    const { error } = await sb().from("room_participants").update(yes ? { role: "speaker" } : { invited_up: false }).match({ room_id: id, user_id: me!.id });
+    setActErr(error ? error.message : ""); loadParts();
+  };
+  const toggleHand = async () => {
+    const { error } = await sb().from("room_participants").update({ hand_raised: !mine?.hand_raised }).match({ room_id: id, user_id: me!.id });
+    setActErr(error ? error.message : ""); loadParts();
+  };
+  // Fallback refresh every 4s in case live updates are slow or blocked.
+  useEffect(() => { if (!id) return; const t = setInterval(loadParts, 4000); return () => clearInterval(t); }, [id, loadParts]);
+  // Check in every 30s so room counts stay accurate and empty rooms end on their own.
+  useEffect(() => {
+    const beat = async () => {
+      if (!id || leaving.current || !roomRef.current?.live) return;
+      const { count } = await sb().from("room_participants").update({ last_seen: new Date().toISOString() }, { count: "exact" }).match({ room_id: id, user_id: me!.id });
+      if (count === 0 && roomRef.current) { await ensureJoined(roomRef.current); loadParts(); }
+    };
+    const t = setInterval(beat, 30000); return () => clearInterval(t);
+  }, [id, me, ensureJoined, loadParts]);
+  // Show only people who are connected now (plus yourself); people who closed the app drop off automatically.
+  const here = lk.current ? parts.filter((p) => p.user_id === me!.id || online.includes(p.user_id)) : parts;
+  const hands = here.filter((p) => p.hand_raised && p.role === "listener");
+  const stage = here.filter((p) => room?.is_private || ["host", "moderator", "speaker"].includes(p.role));
+  const audience = here.filter((p) => !stage.includes(p));
+
+  const toggleMic = async () => { await lk.current?.localParticipant.setMicrophoneEnabled(!micOn); setMicOn(!micOn); };
+  const leaveStage = async () => { await lk.current?.localParticipant.setMicrophoneEnabled(false); setMicOn(false); setRole(me!.id, "listener"); };
+  const join = useCallback((rid: string) => setId((cur) => (cur === rid ? cur : rid)), []);
+  const leave = useCallback(() => { leaving.current = true; setId(null); }, []);
+  const endRoom = async () => {
+    if (!id) return;
+    const res = await fetch("/api/end-room", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${session!.access_token}` }, body: JSON.stringify({ roomId: id }) }).catch(() => null);
+    if (!res?.ok) await sb().from("rooms").update({ live: false, ended_at: new Date().toISOString() }).eq("id", id);
+    leave();
+  };
+  return { id, room, parts, status, micOn, canSpeak, speaking, online, mine, isMod, here, hands, stage, audience, actErr, endedNote,
+    audioBox, loadParts, setRole, inviteUp, answerInvite, toggleHand, toggleMic, leaveStage, join, leave, endRoom };
+}
+
+type RoomSession = ReturnType<typeof useRoomState>;
+const Ctx = createContext<RoomSession | null>(null);
+export const useRoomSession = () => useContext(Ctx)!;
+
+export function RoomSessionProvider({ children }: { children: React.ReactNode }) {
+  const s = useRoomState();
+  return <Ctx.Provider value={s}>{children}<div ref={s.audioBox} className="hidden" /></Ctx.Provider>;
+}
+
+/** A small bar shown on every other page while you are in a room: back to the room, mute, or leave. */
+export function RoomMiniBar() {
+  const S = useRoomSession();
+  const path = usePathname();
+  const router = useRouter();
+  if (S.endedNote) return (
+    <div role="status" className="fixed inset-x-3 bottom-20 z-30 mx-auto max-w-sm rounded-2xl bg-ink px-4 py-3 text-sm font-semibold text-white shadow-pop md:bottom-6">The host ended the room.</div>
+  );
+  if (!S.id || !S.room?.live || path === `/rooms/${S.id}`) return null;
+  return (
+    <div className="fixed inset-x-3 bottom-20 z-30 mx-auto flex max-w-md items-center gap-2 rounded-2xl bg-gradient-to-r from-brand to-brand2 p-2 pl-3 text-white shadow-pop md:bottom-6">
+      <button className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => router.push(`/rooms/${S.id}`)}>
+        <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-white" />
+        <span className="min-w-0">
+          <span className="block text-[10px] font-bold uppercase tracking-wide text-white/75">You&apos;re in a live room</span>
+          <span className="block truncate text-sm font-semibold">{S.room.title}</span>
+        </span>
+      </button>
+      {S.canSpeak && <button className="rounded-full bg-white/20 px-3 py-1.5 text-xs font-bold" onClick={S.toggleMic}>{S.micOn ? "Mute" : "Unmute"}</button>}
+      <button className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-brand" onClick={() => router.push(`/rooms/${S.id}`)}>Open</button>
+      {S.mine?.role === "host"
+        ? <button className="rounded-full bg-white/20 px-3 py-1.5 text-xs font-bold" onClick={() => { if (confirm("End this room for everyone?")) S.endRoom(); }}>End</button>
+        : <button className="rounded-full bg-white/20 px-3 py-1.5 text-xs font-bold" onClick={S.leave}>Leave</button>}
+    </div>
+  );
+}
