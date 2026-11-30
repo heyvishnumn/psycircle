@@ -11,6 +11,7 @@ import { Icon } from "@/components/Icon";
 import { DateBlock, EventForm, EventReportDialog, GoingButton, HostRow, useEventTopics } from "@/components/Events";
 import { FORMAT_LABEL, KIND_LABEL, costText, downloadIcs, endOf, googleCalUrl, hostTimeText, isLiveNow, placeText, whenText, type PsyEvent, type Remind } from "@/lib/events";
 import { displayName, type Profile } from "@/lib/types";
+import { friendlyError, toast } from "@/lib/toast";
 
 type Going = { user_id: string; profile: Profile };
 type Report = { id: string; reason: string; note: string | null; created_at: string };
@@ -26,7 +27,6 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
   const [edit, setEdit] = useState(false);
   const [menu, setMenu] = useState(false);
   const [report, setReport] = useState(false);
-  const [toast, setToast] = useState("");
   const [reports, setReports] = useState<Report[]>([]);
   const [cal, setCal] = useState(false);
 
@@ -46,7 +46,6 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
   useEffect(() => { load(); }, [load]);
   useLive(load, 60000);
 
-  const flash = (t: string) => { setToast(t); setTimeout(() => setToast(""), 2200); };
   if (e === undefined) return <p className="muted">Loading…</p>;
   if (e === null) return (
     <div className="card py-10 text-center">
@@ -64,18 +63,18 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
   const other = hostTimeText(e);
   const tn = (s: string) => topics.find((t) => t.slug === s)?.name || s;
   const share = async () => {
-    try { if (navigator.share) await navigator.share({ title: e.title, text: `${e.title} · ${whenText(e)}`, url }); else { await navigator.clipboard.writeText(url); flash("Link copied"); } } catch { /* cancelled */ }
+    try { if (navigator.share) await navigator.share({ title: e.title, text: `${e.title} · ${whenText(e)}`, url }); else { await navigator.clipboard.writeText(url); toast("Link copied"); } } catch { /* cancelled */ }
   };
   const remove = async () => {
     setMenu(false);
     if (!confirm(going.length > 1 ? "Delete this event? People who said they're going will be told it's cancelled." : "Delete this event?")) return;
     const { error } = await sb().from("events").delete().eq("id", e.id);
-    if (error) flash(error.message); else router.push("/events");
+    if (error) toast.error(friendlyError(error, "delete the event")); else { toast.ok("Event deleted"); router.push("/events"); }
   };
   const keep = async () => {
     await sb().from("event_reports").update({ status: "dismissed" }).eq("event_id", e.id).eq("status", "open");
     await sb().from("events").update({ hidden: false }).eq("id", e.id);
-    flash("Kept. Reports cleared"); load();
+    toast.ok("Kept. Reports cleared"); load();
   };
 
   return (
@@ -183,7 +182,6 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
       )}
 
       {report && <EventReportDialog e={e} onClose={() => { setReport(false); load(); }} />}
-      {toast && <div style={{ bottom: "calc(6.5rem + env(safe-area-inset-bottom))" }} className="slidein fixed inset-x-0 z-50 mx-auto w-fit rounded-full bg-ink px-4 py-2 text-sm font-semibold text-cream shadow-pop md:!bottom-8">{toast}</div>}
     </div>
   );
 }

@@ -11,8 +11,10 @@ import { Seg } from "@/components/Seg";
 import { Avatar } from "@/components/Avatar";
 import { Badge } from "@/components/Badge";
 import { GrowNav } from "@/components/GrowNav";
+import { Icon } from "@/components/Icon";
 import { ReportDialog } from "@/components/ReportDialog";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
+import { friendlyError, toast } from "@/lib/toast";
 
 type Offer = { user_id: string; topics: string[]; note: string | null; open: boolean; created_at: string; p: Profile };
 type Req = { id: string; mentee: string; mentor: string; topic: string; message: string; status: string; response_note: string | null; created_at: string; responded_at: string | null; me_p: Profile; mr_p: Profile };
@@ -22,6 +24,8 @@ const STATUS: Record<string, [string, string]> = {
 };
 const RANK: Record<string, number> = { registered: 0, unregistered: 1, researcher: 2, student: 3 };
 const expText = (p: Profile) => (p.experience_years ? `${p.experience_years}+ yr experience` : "");
+const offerKey = (topics: string[], note: string, open: boolean) => JSON.stringify([[...topics].sort(), note.trim(), open]);
+const listTopics = (t: string[]) => (t.length <= 1 ? t.join("") : `${t.slice(0, -1).join(", ")} and ${t[t.length - 1]}`);
 
 function Mentorship() {
   const { me } = useAuth();
@@ -36,13 +40,15 @@ function Mentorship() {
   const [asking, setAsking] = useState<string | null>(null);
   const [form, setForm] = useState({ topic: "", message: "" });
   const [err, setErr] = useState("");
-  const [toast, setToast] = useState("");
   const [declining, setDeclining] = useState<string | null>(null);
   const [declineNote, setDeclineNote] = useState("");
   const [report, setReport] = useState<{ user: string; text: string } | null>(null);
   // My own offer (the "Offer to mentor" tab)
   const [mine, setMine] = useState<{ topics: string[]; note: string; open: boolean; saved: boolean }>({ topics: [], note: "", open: true, saved: false });
   const [offerMsg, setOfferMsg] = useState("");
+  const [offerBusy, setOfferBusy] = useState(false);
+  // What is saved in the database, to tell whether the form has unsaved changes.
+  const [savedOffer, setSavedOffer] = useState("");
   const seeded = useRef(false);
 
   const load = useCallback(async () => {
@@ -55,12 +61,11 @@ function Mentorship() {
     setReqs((r || []) as Req[]);
     // Fill the "My offer" form once, from the saved offer, without overwriting edits on later refreshes.
     const own = all.find((x) => x.user_id === me!.id);
-    if (!seeded.current) { seeded.current = true; if (own) setMine({ topics: own.topics, note: own.note || "", open: own.open, saved: true }); }
+    if (!seeded.current) { seeded.current = true; if (own) { setMine({ topics: own.topics, note: own.note || "", open: own.open, saved: true }); setSavedOffer(offerKey(own.topics, own.note || "", own.open)); } }
   }, [me]);
   useEffect(() => { load(); }, [load]);
   useLive(load);
 
-  const flash = (t: string) => { setToast(t); setTimeout(() => setToast(""), 2500); };
   const openWith = (mentor: string) => reqs.find((r) => r.mentee === me!.id && r.mentor === mentor && (r.status === "pending" || r.status === "accepted"));
   const s = q.trim().toLowerCase();
   const mentors = offers
@@ -77,14 +82,17 @@ function Mentorship() {
     if (form.message.trim().length < 10) { setErr("Please write a little more (at least 10 characters)."); return; }
     const { error } = await sb().from("mentor_requests").insert({ mentee: me!.id, mentor: mentor.user_id, topic: form.topic || mentor.topics[0], message: form.message.trim() });
     if (error) { setErr(error.code === "23505" ? "You already have an open request with this mentor." : error.message); return; }
-    setAsking(null); setForm({ topic: "", message: "" }); flash(`Request sent to ${displayName(mentor.p)}`); load();
+    setAsking(null); setForm({ topic: "", message: "" }); toast.ok(`Request sent to ${displayName(mentor.p)}`, "You'll get a notification when they reply. Track it under Requests."); load();
   };
   const setStatus = async (r: Req, status: string, note?: string) => {
     const { error } = await sb().from("mentor_requests").update({ status, ...(note !== undefined ? { response_note: note || null } : {}) }).eq("id", r.id);
-    if (error) flash(error.message); else { setDeclining(null); setDeclineNote(""); load(); }
+    if (error) { toast.error(friendlyError(error, "update the request")); return; }
+    setDeclining(null); setDeclineNote("");
+    toast.ok({ accepted: "Request accepted. You're now connected", declined: "Request declined", withdrawn: "Request withdrawn", ended: "Mentorship ended" }[status] || "Saved");
+    load();
   };
   const message = async (otherId: string) => {
-    try { router.push(`/messages/${await openChat(otherId)}`); } catch { flash("You need to be connected to message. Check your Network."); }
+    try { router.push(`/messages/${await openChat(otherId)}`); } catch { toast.error("You need to be connected to message. Check your Network."); }
   };
 
   const tabs: [string, React.ReactNode][] = [
@@ -212,9 +220,25 @@ function Mentorship() {
         <form className="card space-y-4" onSubmit={async (e) => {
           e.preventDefault(); setOfferMsg("");
           if (!mine.topics.length) { setOfferMsg("Pick at least one topic."); return; }
+          setOfferBusy(true);
           const { error } = await sb().from("mentor_offers").upsert({ user_id: me!.id, topics: mine.topics, note: mine.note.trim() || null, open: mine.open });
-          if (error) setOfferMsg(error.message); else { setMine({ ...mine, saved: true }); setOfferMsg(mine.open ? "Saved. You're listed as a mentor." : "Saved. Your offer is paused and hidden."); load(); }
+          setOfferBusy(false);
+          if (error) { const m = friendlyError(error, "save your mentor offer"); setOfferMsg(m); toast.error(m); return; }
+          const first = !mine.saved;
+          setMine({ ...mine, saved: true }); setSavedOffer(offerKey(mine.topics, mine.note, mine.open));
+          if (!mine.open) toast.ok("Offer saved and paused", "You're hidden from Find a mentor until you tick Taking new requests.");
+          else toast.ok(first ? "Your mentor offer is live" : "Mentor offer updated", `Mentees can now ask you about ${listTopics(mine.topics)}.`);
+          load();
         }}>
+          {mine.saved && (
+            <div className={`flex items-start gap-2.5 rounded-2xl p-3 ${mine.open ? "bg-ok/10 text-ok" : "bg-soft text-ink2"}`} role="status">
+              <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/70"><Icon name={mine.open ? "check" : "bell"} size={15} /></span>
+              <div className="min-w-0 text-sm">
+                <div className="font-bold">{mine.open ? "Your offer is live" : "Your offer is paused"}</div>
+                <div className="text-ink2">{mine.open ? <>Mentees see you under <button type="button" className="font-semibold underline" onClick={() => setTab("find")}>Find a mentor</button> and can ask you about the topics below.</> : "You're hidden from Find a mentor. Tick Taking new requests and save to go live again."}</div>
+              </div>
+            </div>
+          )}
           <div>
             <label className="label">Topics you can help with</label>
             <div className="flex flex-wrap gap-2">
@@ -229,16 +253,17 @@ function Mentorship() {
             <textarea className="input min-h-20" maxLength={600} placeholder="e.g. Happy to do a 30 minute call once a month. Best for students in Bengaluru or online." value={mine.note} onChange={(e) => setMine({ ...mine, note: e.target.value })} />
           </div>
           <label className="flex items-center gap-2.5 text-[15px] font-semibold"><input type="checkbox" className="h-5 w-5 accent-[rgb(var(--brand))]" checked={mine.open} onChange={(e) => setMine({ ...mine, open: e.target.checked })} /> Taking new requests</label>
-          {offerMsg && <p className="text-sm font-semibold text-ink">{offerMsg}</p>}
+          {offerMsg && <p role="alert" className="rounded-2xl bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">{offerMsg}</p>}
           <div className="flex gap-2">
-            {mine.saved && <button type="button" className="btn-ghost" onClick={async () => { if (!confirm("Stop offering mentoring? Existing mentorships stay as they are.")) return; await sb().from("mentor_offers").delete().eq("user_id", me!.id); setMine({ topics: [], note: "", open: true, saved: false }); setOfferMsg("You're no longer listed."); load(); }}>Stop offering</button>}
-            <button data-haptic="send" className="btn-primary flex-1">{mine.saved ? "Save changes" : "Offer to mentor"}</button>
+            {mine.saved && <button type="button" className="btn-ghost" onClick={async () => { if (!confirm("Stop offering mentoring? Existing mentorships stay as they are.")) return; const { error } = await sb().from("mentor_offers").delete().eq("user_id", me!.id); if (error) { toast.error(friendlyError(error, "remove your offer")); return; } setMine({ topics: [], note: "", open: true, saved: false }); setSavedOffer(""); toast.ok("You're no longer listed as a mentor", "Existing mentorships stay as they are."); load(); }}>Stop offering</button>}
+            {mine.saved && !offerBusy && savedOffer === offerKey(mine.topics, mine.note, mine.open)
+              ? <button type="button" disabled className="btn flex-1 bg-ok/15 text-ok disabled:opacity-100"><Icon name="check" size={18} /> {mine.open ? "Offer live" : "Saved (paused)"}</button>
+              : <button data-haptic="send" className="btn-primary flex-1" disabled={offerBusy}>{offerBusy ? "Saving…" : mine.saved ? "Save changes" : "Offer to mentor"}</button>}
           </div>
         </form>
       )}
       {!canMentor && tab === "find" && <p className="muted text-center text-[13px]">Mentoring is offered by professionals and researchers. Students can ask.</p>}
 
-      {toast && <div className="slidein fixed inset-x-4 bottom-28 z-40 mx-auto max-w-sm rounded-full bg-ink px-4 py-2.5 text-center text-sm font-semibold text-cream shadow-pop md:bottom-8">{toast}</div>}
       {report && <ReportDialog userId={report.user} initialText={report.text} onClose={() => setReport(null)} />}
     </div>
   );

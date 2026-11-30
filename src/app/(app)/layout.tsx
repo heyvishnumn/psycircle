@@ -9,6 +9,7 @@ import { Avatar } from "@/components/Avatar";
 import { HuddleMark, Icon, Logo } from "@/components/Icon";
 import { LibIcon } from "@/components/Library";
 import { RightRail } from "@/components/RightRail";
+import { Toaster } from "@/components/Toaster";
 import { RoomMiniBar, RoomSessionProvider } from "@/components/RoomSession";
 import { sb } from "@/lib/supabase";
 import { buzz, installHaptics } from "@/lib/haptics";
@@ -160,6 +161,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       )}
 
       <RoomMiniBar />
+      <Toaster />
 
       {/* Phone tab bar: a floating white pill, with a lime highlight that slides to the open tab */}
       <nav aria-label="Main" className="fixed inset-x-3 z-20 mx-auto h-16 max-w-md rounded-full border-[1.5px] border-mist bg-nav p-1.5 shadow-pop md:hidden" style={{ bottom: "calc(0.625rem + env(safe-area-inset-bottom))" }}>
