@@ -69,8 +69,8 @@ export function RightRail() {
         </div>
       )}
       <Link href="/network?tab=invite" className="relative block overflow-hidden rounded-3xl bg-gradient-to-br from-c2 to-surface p-4">
-        <span className="aura peach" aria-hidden /><div className="relative font-bold">Invite colleagues</div>
-        <p className="relative mt-1 text-sm text-ink2">PsyHuddle grows best through people you trust. Share your personal link.</p>
+        <span className="aura peach" aria-hidden /><div className="relative font-bold">Invite your Psy circle</div>
+        <p className="relative mt-1 text-sm text-ink2">Know someone who studies, practises or researches psychology? Share your personal link and bring them in.</p>
         <span className="relative mt-3 inline-block rounded-xl bg-accent px-3 py-1.5 text-xs font-bold text-onaccent">Get my link</span>
       </Link>
       <p className="px-2 text-xs text-muted"><Link href="/privacy" className="hover:underline">Privacy</Link> · <Link href="/terms" className="hover:underline">Terms</Link> · PsyHuddle pilot</p>
