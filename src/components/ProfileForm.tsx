@@ -24,7 +24,7 @@ export function ProfileFields({ v, set }: { v: ProfileDraft; set: (p: ProfileDra
         <div className="grid grid-cols-2 gap-2">
           {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
             <button type="button" key={r} onClick={() => set({ ...v, role: r })}
-              className={`rounded-xl border px-3 py-2 text-left text-sm ${v.role === r ? "border-brand bg-brand text-onbrand" : "border-mist bg-surface"}`}>
+              className={`rounded-xl border px-3 py-2 text-left text-sm ${v.role === r ? "border-brandink bg-brand text-onbrand" : "border-mist bg-surface"}`}>
               {ROLE_LABEL[r]}
             </button>
           ))}
@@ -34,7 +34,7 @@ export function ProfileFields({ v, set }: { v: ProfileDraft; set: (p: ProfileDra
       <div className="grid grid-cols-[90px_1fr] gap-2">
         <div><label className="label">Title</label>
           <select className="input" value={v.salutation || ""} onChange={f("salutation")}>{SALUTATIONS.map((s) => <option key={s} value={s}>{s || "None"}</option>)}</select></div>
-        <div><label className="label">Full name <span className="text-accent">*</span></label><input className="input" required minLength={2} value={v.full_name || ""} onChange={f("full_name")} /></div>
+        <div><label className="label">Full name <span className="text-accentink">*</span></label><input className="input" required minLength={2} value={v.full_name || ""} onChange={f("full_name")} /></div>
       </div>
       <div><label className="label">Headline</label><input className="input" placeholder="e.g. Clinical psychologist, CBT & anxiety" value={v.headline || ""} onChange={f("headline")} /></div>
       <div>
@@ -63,7 +63,7 @@ export function ProfileFields({ v, set }: { v: ProfileDraft; set: (p: ProfileDra
       </div>
       {(v.role === "registered" || v.role === "unregistered") && (
         <div className="rounded-xl bg-cream p-3">
-          <label className="label">Licence / registration {v.role === "registered" && <span className="text-accent">*</span>}</label>
+          <label className="label">Licence / registration {v.role === "registered" && <span className="text-accentink">*</span>}</label>
           {v.role === "registered" && <p className="mb-2 text-xs text-ink/55">Required for registered psychologists.</p>}
           {v.role !== "registered" && <label className="mb-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={!!v.not_registered} onChange={(e) => set({ ...v, not_registered: e.target.checked, ...(e.target.checked ? { licence_number: "", licence_body: "" } : {}) })} /> Not registered with any body</label>}
           {(v.role === "registered" || !v.not_registered) && (
@@ -102,7 +102,7 @@ function ChipPicker({ groups, value, onChange, addLabel }: { groups: [string, st
     const on = has(x);
     return (
       <button type="button" key={x} onClick={() => toggle(x)} aria-pressed={on}
-        className={`px-3 py-1.5 rounded-full text-sm border transition ${on ? "bg-brand text-onbrand border-brand" : "bg-surface text-ink border-mist hover:border-brand/40"}`}>
+        className={`px-3 py-1.5 rounded-full text-sm border transition ${on ? "bg-brand text-onbrand border-brandink" : "bg-surface text-ink border-mist hover:border-brandink/40"}`}>
         {on ? "✓ " : ""}{x}
       </button>
     );

@@ -39,7 +39,7 @@ export function Logo({ small = false }: { small?: boolean }) {
       <span className={`grid place-items-center rounded-xl bg-brand text-onbrand ${small ? "h-8 w-8" : "h-10 w-10"}`}>
         <HuddleMark size={small ? 20 : 24} />
       </span>
-      <span className={`font-bold tracking-tight ${small ? "text-xl" : "text-[22px]"}`}>Psy<span className="text-brand">Huddle</span></span>
+      <span className={`font-bold tracking-tight ${small ? "text-xl" : "text-[22px]"}`}>Psy<span className="text-brandink">Huddle</span></span>
     </span>
   );
 }

@@ -9,6 +9,7 @@ import { useRoomSession, type Part } from "@/components/RoomSession";
 import { RoomChatLine, RoomChatSheet } from "@/components/RoomChat";
 import { myConnections, other } from "@/lib/connections";
 import { displayName, type Profile } from "@/lib/types";
+import type { Haptic } from "@/lib/haptics";
 
 export default function RoomPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -34,7 +35,7 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
   const face = (p: Part, size: number) => (
     <span className={`spk relative inline-block ${speaking.includes(p.user_id) ? "on" : ""}`}>
       <Avatar p={p.profiles} size={size} />
-      {p.hand_raised && <span className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-accent text-onaccent ring-2 ring-cream" aria-label="Hand raised"><Icon name="hand" size={13} /></span>}
+      {p.hand_raised && <span className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-accent text-onaccent ring-2 ring-surface" aria-label="Hand raised"><Icon name="hand" size={13} /></span>}
     </span>
   );
   const tap = (p: Part) => canManage(p) ? { role: "button", tabIndex: 0, onClick: () => setSel(p), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter") setSel(p); } } : {};
@@ -46,35 +47,40 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
   const live = !!room?.live;
 
   return (
-    <div className="-mx-4 -mt-3 flex min-h-[calc(100dvh-9rem)] flex-col bg-[radial-gradient(120%_70%_at_50%_30%,rgb(var(--c1)/0.75),rgb(var(--bg))_70%)] sm:-mx-5 md:mx-0 md:mt-0 md:min-h-[calc(100dvh-3rem)] md:rounded-3xl">
+    <div className="relative -mx-4 -mt-3 flex min-h-[calc(100dvh-9rem)] flex-col overflow-hidden sm:-mx-5 md:mx-0 md:mt-0 md:min-h-[calc(100dvh-3rem)] md:rounded-[32px]">
+      {/* White room with soft lime and coral shapes that slowly change shape behind it.
+          Layers use negative z so the room's pop-up sheets (z-50) still cover the tab bar. */}
+      <span aria-hidden className="pointer-events-none absolute inset-0 -z-20 bg-surface" />
+      <span aria-hidden className="morph pointer-events-none absolute -right-16 -top-14 -z-10 h-56 w-56 bg-c1" />
+      <span aria-hidden className="morph pointer-events-none absolute -left-20 top-72 -z-10 h-44 w-44 bg-c2/70" style={{ animationDelay: "-3s" }} />
       <div className="flex items-center justify-between px-4 pt-3">
-        <button className="grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-surface" aria-label="All rooms" onClick={() => router.push("/rooms")}><Icon name="back" /></button>
-        <span className="flex items-center gap-2 text-sm text-muted">{live && <span className="eq text-brand" aria-hidden><i /><i /><i /><i /></span>}{live ? `${audience.length} listening` : "Ended"}{room?.is_private && " · Private"}</span>
-        <span className="w-10" />
+        <button className="tap grid h-11 w-11 place-items-center rounded-2xl bg-cream text-ink" aria-label="All rooms" onClick={() => router.push("/rooms")}><Icon name="back" /></button>
+        <span className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-extrabold tracking-wide ${live ? "bg-accent text-onaccent" : "bg-soft text-muted"}`}>{live && <span className="blink h-2 w-2 rounded-full bg-onaccent" aria-hidden />}{live ? "LIVE" : "ENDED"} · {room?.is_private ? "PRIVATE" : "PUBLIC"}</span>
+        <span className="w-11" />
       </div>
       <div className="px-6 pt-1 text-center">
-        <h1 className="text-[22px] font-bold leading-tight">{room?.title}</h1>
-        <p className="mt-1 text-sm text-muted">{room?.is_private ? "Private room" : "Public room"}. Not recorded.{status ? ` ${status}` : ""}</p>
+        <h1 className="font-display text-[28px] font-extrabold leading-[1.05] tracking-tight">{room?.title}</h1>
+        <p className="mt-1.5 text-sm text-muted">{live ? `${audience.length} listening · ` : ""}Not recorded.{status ? ` ${status}` : ""}</p>
       </div>
 
       {isMod && hands.length > 0 && (
-        <div className="slidein mx-4 mt-4 space-y-2 rounded-3xl bg-surface p-4">
-          <div className="label flex items-center gap-1.5 text-accent"><Icon name="hand" size={14} /> Hands raised</div>
+        <div className="slidein mx-4 mt-4 space-y-2 rounded-3xl border-[1.5px] border-mist bg-surface p-4">
+          <div className="label flex items-center gap-1.5 text-accentink"><Icon name="hand" size={14} /> Hands raised</div>
           {hands.map((h) => (
             <div key={h.user_id} className="flex flex-wrap items-center gap-2">
               <Avatar p={h.profiles} size={30} /><span className="min-w-0 flex-1 truncate text-sm font-semibold">{displayName(h.profiles)}</span>
-              <button className="btn-primary !py-2" onClick={() => setRole(h.user_id, "speaker")}>Let them speak</button>
+              <button data-haptic="tick" className="btn-primary !py-2" onClick={() => setRole(h.user_id, "speaker")}>Let them speak</button>
               <button className="btn-ghost !py-2" onClick={async () => { await sb().from("room_participants").update({ hand_raised: false }).match({ room_id: id, user_id: h.user_id }); loadParts(); }}>Dismiss</button>
             </div>
           ))}
         </div>
       )}
       {live && !room!.is_private && mine?.role === "listener" && mine.invited_up && (
-        <div role="alertdialog" className="slidein mx-4 mt-4 flex flex-wrap items-center gap-3 rounded-3xl border border-brand/50 bg-surface p-4">
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-brand/15 text-brand" aria-hidden><Icon name="mic" size={20} /></span>
+        <div role="alertdialog" className="slidein mx-4 mt-4 flex flex-wrap items-center gap-3 rounded-3xl bg-brand p-4 text-onbrand">
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-ink text-brand" aria-hidden><Icon name="mic" size={20} /></span>
           <p className="min-w-0 flex-1 text-sm font-semibold">You&apos;ve been invited to speak. Join the speakers?</p>
-          <button className="btn-primary" onClick={() => answerInvite(true)}>Join speakers</button>
-          <button className="btn-ghost" onClick={() => answerInvite(false)}>Not now</button>
+          <button data-haptic="join" className="btn-dark" onClick={() => answerInvite(true)}>Join speakers</button>
+          <button className="btn bg-surface text-ink" onClick={() => answerInvite(false)}>Not now</button>
         </div>
       )}
       {actErr && <p className="mx-4 mt-3 rounded-2xl bg-danger/10 px-3 py-2 text-sm text-danger">{actErr}</p>}
@@ -85,7 +91,7 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
           <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center" {...tap(host)}>
             <span className="glow" aria-hidden />
             <span className="relative">{face(host, 96)}</span>
-            <small className="relative mt-1.5 block whitespace-nowrap text-xs text-muted">{first(host)}{host.role === "host" ? ", host" : ""}</small>
+            <small className="relative mt-2 block whitespace-nowrap text-sm font-bold text-ink">{first(host)}{host.role === "host" ? <span className="font-semibold text-muted">, host</span> : ""}</small>
           </div>
           {orbit.map((p, i) => {
             const a = (i / orbit.length) * Math.PI * 2 - Math.PI / 2;
@@ -93,7 +99,7 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
               <div key={p.user_id} className="absolute -translate-x-1/2 -translate-y-1/2 text-center" style={{ left: `${50 + Math.cos(a) * 44}%`, top: `${50 + Math.sin(a) * 44}%` }} {...tap(p)}>
                 <div className="rise" style={{ "--i": i } as React.CSSProperties}>
                   {face(p, orbit.length > 6 ? 48 : 56)}
-                  <small className="mt-1 block max-w-[76px] truncate text-xs text-muted">{first(p)}{p.role === "moderator" ? " · mod" : ""}</small>
+                  <small className="mt-1.5 block max-w-[80px] truncate text-[13px] font-semibold text-ink">{first(p)}{p.role === "moderator" ? " · mod" : ""}</small>
                 </div>
               </div>
             );
@@ -108,12 +114,12 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
 
       {audience.length > 0 && (
         <div className="mx-4 mt-8">
-          <div className="mb-3 text-sm text-muted">Listening ({audience.length}){isMod && !room?.is_private && " · tap someone to invite them up"}</div>
+          <div className="mb-3 text-[13px] font-bold uppercase tracking-wide text-muted">Listening ({audience.length}){isMod && !room?.is_private && " · tap someone to invite them up"}</div>
           <div className="grid grid-cols-5 gap-3 sm:grid-cols-8">
             {audience.map((p, i) => (
               <div key={p.user_id} className="rise text-center" style={{ "--i": i } as React.CSSProperties} {...tap(p)}>
                 {face(p, 44)}
-                <small className="mt-1 block truncate text-[11px] text-muted">{p.invited_up ? "Invited…" : first(p)}</small>
+                <small className="mt-1 block truncate text-xs text-muted">{p.invited_up ? "Invited…" : first(p)}</small>
               </div>
             ))}
           </div>
@@ -126,19 +132,19 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
           <div role="dialog" aria-label="Invite people" onClick={(e) => e.stopPropagation()}
             className="slidein flex max-h-[70dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-mist bg-surface pb-[env(safe-area-inset-bottom)] shadow-pop md:max-h-none md:max-w-none md:rounded-3xl md:border-0 md:pb-0 md:shadow-none">
             <div className="flex items-center gap-3 border-b border-mist px-4 py-3 md:hidden">
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-brand/15 text-brand"><Icon name="plus" size={18} /></span>
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-brand text-onbrand"><Icon name="plus" size={18} /></span>
               <div className="min-w-0 flex-1">
                 <div className="font-bold">Invite people</div>
-                <div className="text-xs text-muted">Your connections get a pop-up to join.</div>
+                <div className="text-[13px] text-muted">Your connections get a pop-up to join.</div>
               </div>
-              <button className="grid h-9 w-9 place-items-center rounded-full text-ink hover:bg-soft" aria-label="Close" onClick={() => setInviting(false)}><Icon name="x" size={18} /></button>
+              <button className="grid h-11 w-11 place-items-center rounded-full text-ink hover:bg-soft" aria-label="Close" onClick={() => setInviting(false)}><Icon name="x" size={18} /></button>
             </div>
             <div className="divide-y divide-mist overflow-y-auto overscroll-contain px-4 py-2">
               {friends === null && <p className="muted py-2">Loading…</p>}
               {friends?.length === 0 && <p className="muted py-2">No connections to invite yet.</p>}
               {friends?.map((f) => (
                 <div key={f.id} className="flex items-center gap-3 py-2"><Avatar p={f} size={30} /><span className="min-w-0 flex-1 truncate">{displayName(f)}</span>
-                  <button className="btn-ghost !py-2" disabled={invited.includes(f.id)} onClick={async () => { setInvited((v) => [...v, f.id]); await sb().from("room_invites").insert({ room_id: id, user_id: f.id }); }}>{invited.includes(f.id) ? "Invited" : "Invite"}</button></div>
+                  <button data-haptic="tick" className="btn-ghost !py-2" disabled={invited.includes(f.id)} onClick={async () => { setInvited((v) => [...v, f.id]); await sb().from("room_invites").insert({ room_id: id, user_id: f.id }); }}>{invited.includes(f.id) ? "Invited" : "Invite"}</button></div>
               ))}
             </div>
           </div>
@@ -151,14 +157,14 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
       {live && (
         <div className="flex flex-wrap items-start justify-center gap-x-1 gap-y-2 px-2 pb-4 pt-4 min-[360px]:gap-x-2 min-[360px]:px-4 sm:gap-6 md:pt-6">
           {mine?.role === "host" ? (
-            <Dock label="End room" tone="danger" onClick={async () => { if (confirm("End this room for everyone?")) { await endRoom(); router.replace("/rooms"); } }}><Icon name="x" /></Dock>
-          ) : <Dock label="Leave" tone="danger" onClick={() => { leave(); router.push("/rooms"); }}><Icon name="x" /></Dock>}
+            <Dock haptic="thud" label="End room" tone="danger" onClick={async () => { if (confirm("End this room for everyone?")) { await endRoom(); router.replace("/rooms"); } }}><Icon name="x" /></Dock>
+          ) : <Dock haptic="thud" label="Leave" tone="danger" onClick={() => { leave(); router.push("/rooms"); }}><Icon name="x" /></Dock>}
           {canSpeak ? (
-            <Dock big label={micOn ? "Mute" : "Unmute"} tone={micOn ? "brand" : "soft"} onClick={toggleMic}><Icon name={micOn ? "mic" : "micoff"} size={30} /></Dock>
+            <Dock big haptic="tick" label={micOn ? "Mute" : "Unmute"} tone={micOn ? "brand" : "soft"} onClick={toggleMic}><Icon name={micOn ? "mic" : "micoff"} size={30} /></Dock>
           ) : (
-            <Dock big label={mine?.hand_raised ? "Lower hand" : "Raise hand"} tone={mine?.hand_raised ? "peach" : "brand"} onClick={toggleHand}><span key={String(mine?.hand_raised)} className={mine?.hand_raised ? "wig" : ""}><Icon name="hand" size={30} /></span></Dock>
+            <Dock big haptic={mine?.hand_raised ? "soft" : "knock"} label={mine?.hand_raised ? "Lower hand" : "Raise hand"} tone={mine?.hand_raised ? "peach" : "brand"} onClick={toggleHand}><span key={String(mine?.hand_raised)} className={mine?.hand_raised ? "wig" : ""}><Icon name="hand" size={30} /></span></Dock>
           )}
-          <Dock label="Chat" tone="soft" badge={chatUnread} onClick={() => setChatOpen(true)}><Icon name="chat" /></Dock>
+          <Dock haptic="tick" label="Chat" tone="soft" badge={chatUnread} onClick={() => setChatOpen(true)}><Icon name="chat" /></Dock>
           {!room!.is_private && (mine?.role === "speaker" || mine?.role === "moderator") && <Dock label="Leave stage" onClick={leaveStage}><Icon name="back" className="-rotate-90" /></Dock>}
           {mine?.role === "host" && <Dock label="Invite" tone={inviting ? "brand" : "soft"} onClick={async () => { setInviting(!inviting); if (inviting) return; setFriends((await myConnections(me!.id)).filter((c) => c.status === "accepted").map((c) => other(c, me!.id))); }}><Icon name="plus" /></Dock>}
           {(room!.is_private || isMod) && <Dock label="Copy link" onClick={() => navigator.clipboard.writeText(room!.is_private ? `${location.origin}/rooms/join/${room!.invite_code}` : `${location.origin}/rooms/${id}`).then(() => alert("Room link copied. Paste it into a chat."))}><Icon name="link" /></Dock>}
@@ -189,16 +195,16 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
   );
 }
 
-const TONE = { danger: "bg-[#3a1f2a] text-danger", brand: "bg-brand text-onbrand", peach: "bg-accent text-onaccent", soft: "bg-soft text-ink" };
-function Dock({ children, label, onClick, big, badge = 0, tone = "soft" }: { children: React.ReactNode; label: string; onClick: () => void; big?: boolean; badge?: number; tone?: keyof typeof TONE }) {
+const TONE = { danger: "bg-accent text-onaccent", brand: "bg-brand text-onbrand", peach: "bg-ink text-brand", soft: "bg-cream text-ink border-[1.5px] border-mist" };
+function Dock({ children, label, onClick, big, badge = 0, tone = "soft", haptic = "tick" }: { children: React.ReactNode; label: string; onClick: () => void; big?: boolean; badge?: number; tone?: keyof typeof TONE; haptic?: Haptic }) {
   const look = TONE[tone];
   return (
     <div className="flex w-[56px] flex-col items-center gap-1.5 min-[360px]:w-[60px] sm:w-[74px]">
-      <button aria-label={badge ? `${label}, ${badge} new` : label} onClick={onClick} className={`relative grid place-items-center rounded-full transition active:scale-95 ${big ? "-mt-2.5 h-16 w-16 min-[360px]:h-[74px] min-[360px]:w-[74px]" : "h-12 w-12 min-[360px]:h-[54px] min-[360px]:w-[54px]"} ${look}`}>
+      <button data-haptic={haptic} aria-label={badge ? `${label}, ${badge} new` : label} onClick={onClick} className={`tap relative grid place-items-center rounded-full ${big ? "-mt-2.5 h-16 w-16 min-[360px]:h-[74px] min-[360px]:w-[74px]" : "h-12 w-12 min-[360px]:h-[54px] min-[360px]:w-[54px]"} ${look}`}>
         {children}
-        {badge > 0 && <span key={badge} className="pop absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold text-onaccent ring-2 ring-cream" aria-hidden>{badge > 9 ? "9+" : badge}</span>}
+        {badge > 0 && <span key={badge} className="pop absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold text-onaccent ring-2 ring-surface" aria-hidden>{badge > 9 ? "9+" : badge}</span>}
       </button>
-      <span className="text-center text-[11px] font-medium leading-tight text-muted">{label}</span>
+      <span className="text-center text-xs font-bold leading-tight text-ink">{label}</span>
     </div>
   );
 }

@@ -10,8 +10,8 @@ import { Avatar } from "@/components/Avatar";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
 
 type Ref = { id: string; sender: string; recipient: string; client_age_group: string | null; concern: string; urgency: string; mode: string; language: string | null; city: string | null; notes: string | null; status: string; response_note: string | null; created_at: string; s: Profile; r: Profile };
-const URG: Record<string, string> = { routine: "bg-soft text-ink2", soon: "bg-accent/15 text-accent", urgent: "bg-danger/15 text-danger" };
-const STATUS: Record<string, string> = { sent: "bg-accent/15 text-accent", accepted: "bg-ok/15 text-ok", completed: "bg-soft text-ink2", declined: "bg-danger/15 text-danger" };
+const URG: Record<string, string> = { routine: "bg-soft text-ink2", soon: "bg-accent/15 text-accentink", urgent: "bg-danger/15 text-danger" };
+const STATUS: Record<string, string> = { sent: "bg-accent/15 text-accentink", accepted: "bg-ok/15 text-ok", completed: "bg-soft text-ink2", declined: "bg-danger/15 text-danger" };
 const STEPS = ["sent", "accepted", "completed"];
 
 function Referrals() {
@@ -87,7 +87,7 @@ function Referrals() {
           <div><label className="label">City (for in-person)</label><input className="input" value={form.city} onChange={set("city")} /></div>
           <div><label className="label">Presenting concern</label><textarea required className="input min-h-20" placeholder="e.g. Generalised anxiety, work stress, 6 months" value={form.concern} onChange={set("concern")} /></div>
           <div><label className="label">Notes for the psychologist (optional)</label><textarea className="input" value={form.notes} onChange={set("notes")} /></div>
-          <button className="btn-primary w-full" disabled={!to}>Send referral</button>
+          <button data-haptic="send" className="btn-primary w-full" disabled={!to}>Send referral</button>
         </form>
       ))}
 

@@ -24,7 +24,7 @@ export default function Notifications() {
     <div className="mx-auto max-w-2xl space-y-4">
       <h1 className="h1">Notifications</h1>
       <div className="-mx-4 sm:-mx-5 md:mx-0">
-        {list.length === 0 && <div className="card mx-4 py-10 text-center sm:mx-5 md:mx-0"><div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-soft text-brand"><Icon name="bell" size={26} /></div><div className="font-bold">You&apos;re all caught up</div></div>}
+        {list.length === 0 && <div className="card mx-4 py-10 text-center sm:mx-5 md:mx-0"><div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-soft text-brandink"><Icon name="bell" size={26} /></div><div className="font-bold">You&apos;re all caught up</div></div>}
         {list.map((n, i) => {
           const [ic, tone] = ICON[n.kind] || ["bell", "bg-soft text-ink"];
           return (

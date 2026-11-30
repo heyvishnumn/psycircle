@@ -76,7 +76,7 @@ export default function Messages() {
           const p = pic(c);
           return (
             <Link key={c.id} href={`/messages/${c.id}`} style={{ "--i": i } as React.CSSProperties} className="rise flex items-center gap-3 px-4 py-3 transition hover:bg-surface sm:px-5 md:rounded-2xl">
-              {c.is_group ? <div className="grid h-[50px] w-[50px] shrink-0 place-items-center rounded-2xl bg-[#3f5f8a] text-lg font-semibold text-white">{(c.title || "G")[0]}</div> : p ? <span className="relative shrink-0"><Avatar p={p} size={50} /><OnlineDot last={seen[p.id]} size={13} /></span> : null}
+              {c.is_group ? <div className="grid h-[50px] w-[50px] shrink-0 place-items-center rounded-2xl bg-c2 text-lg font-bold text-ink">{(c.title || "G")[0]}</div> : p ? <span className="relative shrink-0"><Avatar p={p} size={50} /><OnlineDot last={seen[p.id]} size={13} /></span> : null}
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2"><div className={`min-w-0 flex-1 truncate text-[15px] ${unread ? "font-bold" : "font-semibold"}`}>{name(c)}{c.is_group && <span className="ml-2 text-xs font-normal text-ink/50">{c.conversation_members.length} people</span>}</div>{last && <span className="shrink-0 text-xs text-muted">{timeAgo(last.created_at)}</span>}</div>
                 <div className="flex items-center gap-2"><div className={`min-w-0 flex-1 truncate text-sm ${unread ? "text-ink" : "text-muted"}`}>{last ? last.body : "No messages yet"}</div>{unread && <span className="pop h-2.5 w-2.5 shrink-0 rounded-full bg-brand" aria-label="Unread" />}</div>

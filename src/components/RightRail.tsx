@@ -38,14 +38,14 @@ export function RightRail() {
       </Link>
       <div className="card">
         <h3 className="sec mb-3">Live now <Link href="/rooms">See all</Link></h3>
-        {rooms.length === 0 && <p className="muted">No live rooms right now. <Link href="/rooms" className="font-semibold text-brand">Start one</Link></p>}
+        {rooms.length === 0 && <p className="muted">No live rooms right now. <Link href="/rooms" className="font-semibold text-brandink">Start one</Link></p>}
         <div className="space-y-2">
           {rooms.map((r) => (
             <Link key={r.id} href={`/rooms/${r.id}`} className="relative flex items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-br from-c1 to-soft p-3 transition hover:brightness-110">
               <Avatar p={r.host} size={36} />
               <div className="min-w-0">
                 <div className="truncate text-sm font-semibold">{r.title}</div>
-                <div className="flex items-center gap-1.5 text-xs text-brand"><span className="eq scale-75" aria-hidden><i /><i /><i /><i /></span>{r.room_participants.filter((p) => Date.now() - new Date(p.last_seen).getTime() < 180000).length} listening</div>
+                <div className="flex items-center gap-1.5 text-xs text-brandink"><span className="eq scale-75" aria-hidden><i /><i /><i /><i /></span>{r.room_participants.filter((p) => Date.now() - new Date(p.last_seen).getTime() < 180000).length} listening</div>
               </div>
             </Link>
           ))}
