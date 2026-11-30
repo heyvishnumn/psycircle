@@ -73,7 +73,7 @@ export function OtpFlow({ mode }: { mode: "signup" | "reset" }) {
       }}
     >
       <p className="muted">Email verified. {mode === "signup" ? "Now tell us your name and choose a password." : "Now set a new password for signing in."}</p>
-      {mode === "signup" && <div><label className="label">Full name <span className="text-accent">*</span></label><input className="input" required minLength={2} autoComplete="name" placeholder="e.g. Ananya Iyer" value={name} onChange={(e) => setName(e.target.value)} /></div>}
+      {mode === "signup" && <div><label className="label">Full name <span className="text-accentink">*</span></label><input className="input" required minLength={2} autoComplete="name" placeholder="e.g. Ananya Iyer" value={name} onChange={(e) => setName(e.target.value)} /></div>}
       <div><label className="label">Password</label><input className="input" type="password" value={pw} onChange={(e) => setPw(e.target.value)} /></div>
       <div><label className="label">Confirm password</label><input className="input" type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></div>
       <button className="btn-primary w-full py-2.5" disabled={busy}>{busy ? "Saving…" : "Continue"}</button>

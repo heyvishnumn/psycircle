@@ -6,7 +6,10 @@ import { useRouter } from "next/navigation";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
+import { Icon } from "@/components/Icon";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
+import { PlanCard, useUpcoming } from "@/components/ScheduledRooms";
+import { planState } from "@/lib/scheduled";
 
 type Room = { id: string; title: string; is_private: boolean; created_at: string; host: Profile; room_participants: { user_id: string; last_seen: string }[] };
 const recent = (r: Room) => r.room_participants.filter((p) => Date.now() - new Date(p.last_seen).getTime() < 180000).length;
@@ -21,6 +24,8 @@ export default function Rooms() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [ended, setEnded] = useState(false);
+  const { list: plans, reload: reloadPlans } = useUpcoming(6);
+  const soon = (plans || []).filter((p) => planState(p) !== "live").slice(0, 4);
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("ended")) { setEnded(true); router.replace("/rooms"); setTimeout(() => setEnded(false), 6000); }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -38,11 +43,11 @@ export default function Rooms() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div className="flex items-center"><h1 className="h1">Voice rooms</h1><button className="btn-coral ml-auto" onClick={() => setShow(!show)}>Start a room</button></div>
-      {ended && <div role="status" className="card border-l-4 border-accent text-sm font-semibold">The host ended that room.</div>}
+      <div className="flex items-center gap-2"><h1 className="h1">Voice rooms</h1>{!show && <Link href="/rooms/upcoming/new" aria-label="Schedule a room" className="btn-ghost ml-auto !px-3.5 min-[420px]:!px-5"><Icon name="bell" size={18} /><span className="hidden min-[420px]:inline">Schedule</span></Link>}<button className={`${show ? "btn-ghost ml-auto" : "btn-primary"}`} onClick={() => setShow(!show)}>{show ? "Cancel" : <><Icon name="plus" size={18} />Start a room</>}</button></div>
+      {ended && <div role="status" className="card slidein bg-c2 text-[15px] font-semibold">The host ended that room.</div>}
       <p className="muted">Live audio conversations. Rooms aren&apos;t recorded. Public rooms: anyone can listen and raise a hand to speak. Private rooms: only people you invite can join, and everyone can speak.</p>
       {show && (
-        <form className="card space-y-3" onSubmit={async (e) => {
+        <form className="card slidein space-y-3" onSubmit={async (e) => {
           e.preventDefault(); setErr(""); setBusy(true);
           const { data, error } = await sb().from("rooms").insert({ host: me!.id, title, is_private: priv }).select("id").single();
           if (error) { setBusy(false); setErr("Couldn't start the room: " + error.message); return; }
@@ -52,25 +57,35 @@ export default function Rooms() {
         }}>
           <input className="input" required placeholder="What's the room about?" value={title} onChange={(e) => setTitle(e.target.value)} />
           <div className="flex gap-2">
-            <button type="button" onClick={() => setPriv(false)} className={`flex-1 rounded-xl border p-3 text-left text-sm ${!priv ? "border-brand bg-soft text-brand" : "border-mist"}`}><b>Public</b><br />Anyone can join and listen</button>
-            <button type="button" onClick={() => setPriv(true)} className={`flex-1 rounded-xl border p-3 text-left text-sm ${priv ? "border-brand bg-soft text-brand" : "border-mist"}`}><b>Private</b><br />Invite only, all can speak</button>
+            <button type="button" onClick={() => setPriv(false)} className={`flex-1 rounded-2xl border p-3 text-left text-sm transition ${!priv ? "border-ink bg-brand text-onbrand" : "border-mist text-muted"}`}><b>Public</b><br />Anyone can join and listen</button>
+            <button type="button" onClick={() => setPriv(true)} className={`flex-1 rounded-2xl border p-3 text-left text-sm transition ${priv ? "border-ink bg-brand text-onbrand" : "border-mist text-muted"}`}><b>Private</b><br />Invite only, all can speak</button>
           </div>
-          <button className="btn-primary w-full" disabled={busy}>{busy ? "Starting…" : "Go live"}</button>
-          {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>}
+          <button data-haptic="join" className="btn-primary w-full" disabled={busy}>{busy ? "Starting…" : "Go live"}</button>
+          {err && <p className="rounded-2xl bg-danger/10 px-3 py-2 text-sm text-danger">{err}</p>}
         </form>
       )}
-      {rooms.length === 0 && <div className="card py-10 text-center"><div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-soft text-2xl">🎙️</div><div className="font-bold">No live rooms right now</div><p className="muted">Start one and your colleagues can drop in.</p></div>}
-      {rooms.map((r) => (
-        <Link key={r.id} href={`/rooms/${r.id}`} className="card flex items-center gap-3 transition hover:-translate-y-0.5 hover:shadow-pop">
-          <span className="relative shrink-0 rounded-full bg-gradient-to-tr from-accent via-brand2 to-brand p-[3px]"><span className="block rounded-full bg-white p-[2px]"><Avatar p={r.host} size={46} /></span></span>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2"><span className="rounded-md bg-accent px-1.5 text-[10px] font-extrabold uppercase text-onaccent">Live</span>{r.is_private && <span className="text-xs text-ink/50">🔒 Private</span>}</div>
-            <div className="truncate font-bold">{r.title}</div>
-            <div className="text-xs text-ink/50">{displayName(r.host)} · started {timeAgo(r.created_at)} · {recent(r)} in room</div>
-          </div>
-          <span className="btn-primary">Join</span>
-        </Link>
-      ))}
+      {rooms.length === 0 && <div className="card py-10 text-center"><div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-brand text-onbrand"><Icon name="mic" size={26} /></div><div className="font-bold">No live rooms right now</div><p className="muted">Start one and your colleagues can drop in.</p></div>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {rooms.map((r, i) => (
+          <Link key={r.id} href={`/rooms/${r.id}`} style={{ "--i": i } as React.CSSProperties} data-haptic="join" className="tap rise relative flex min-h-[190px] flex-col overflow-hidden rounded-[28px] bg-surface p-[18px] shadow-card">
+            <span className={`aura ${i % 2 ? "peach" : ""}`} aria-hidden />
+            <span className="relative flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-[13px] font-extrabold text-onaccent"><span className="eq" aria-hidden><i /><i /><i /><i /></span>{recent(r)} in room</span>
+              {r.is_private && <span className="rounded-full border-[1.5px] border-mist px-3 py-1 text-[13px] font-bold text-muted">Private</span>}
+            </span>
+            <h2 className="relative mb-auto mt-3.5 line-clamp-3 font-display text-[22px] font-extrabold leading-tight tracking-tight">{r.title}</h2>
+            <div className="relative mt-4 flex items-center justify-between gap-2">
+              <span className="flex min-w-0 items-center gap-2"><Avatar p={r.host} size={32} className="ring-2 ring-surface" /><span className="min-w-0"><span className="block truncate text-sm text-ink2">{displayName(r.host)}</span><span className="block text-[13px] text-muted">started {timeAgo(r.created_at)}</span></span></span>
+              <span className="rounded-full bg-brand px-5 py-2.5 text-[15px] font-bold text-onbrand">Join</span>
+            </div>
+          </Link>
+        ))}
+      </div>
+      <section className="space-y-3 pt-2">
+        <h2 className="sec">Coming up <Link href="/rooms/upcoming" className="text-sm font-bold text-brandink">{soon.length ? "See all" : "Schedule one"}</Link></h2>
+        {plans && soon.length === 0 && <p className="muted">No rooms planned yet. Schedule a journal club, supervision circle or Q&amp;A so colleagues can RSVP.</p>}
+        {soon.map((p, i) => <PlanCard key={p.id} plan={p} i={i} onChange={reloadPlans} />)}
+      </section>
     </div>
   );
 }

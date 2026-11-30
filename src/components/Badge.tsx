@@ -1,4 +1,4 @@
 import { ROLE_BADGE, ROLE_LABEL, type Role } from "@/lib/types";
 export function Badge({ role }: { role: Role }) {
-  return <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${ROLE_BADGE[role]}`}>{ROLE_LABEL[role]}</span>;
+  return <span className={`inline-block max-w-full truncate align-middle whitespace-nowrap rounded-full border px-2 py-px text-xs font-bold ${ROLE_BADGE[role]}`}>{ROLE_LABEL[role]}</span>;
 }

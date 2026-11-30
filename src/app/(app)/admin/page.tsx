@@ -1,10 +1,13 @@
 "use client";
+import { Seg } from "@/components/Seg";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Badge } from "@/components/Badge";
 import { PushSetup } from "@/components/PushSetup";
+import { FeedbackInbox } from "@/components/admin/FeedbackInbox";
+import { UsageDashboard } from "@/components/admin/UsageDashboard";
 import { displayName, ROLE_LABEL, timeAgo, type Profile, type Role } from "@/lib/types";
 
 type Report = { id: string; reason: string; description: string; status: string; created_at: string; reporter: Profile; reported: Profile };
@@ -18,6 +21,7 @@ export default function Admin() {
   const [members, setMembers] = useState<Profile[]>([]);
   const [q, setQ] = useState("");
   const [stats, setStats] = useState<Record<string, number>>({});
+  const [newFeedback, setNewFeedback] = useState(0);
 
   const load = useCallback(async () => {
     const [r, a, m] = await Promise.all([
@@ -32,6 +36,8 @@ export default function Admin() {
     const [{ count: posts }, { count: refs }] = await Promise.all([
       sb().from("posts").select("id", { count: "exact", head: true }), sb().from("referrals").select("id", { count: "exact", head: true })]);
     setStats({ ...counts, posts: posts || 0, referrals: refs || 0 });
+    const { count: fb, error: fbErr } = await sb().from("feedback").select("id", { count: "exact", head: true }).eq("status", "new");
+    if (!fbErr) setNewFeedback(fb || 0);
   }, []);
   useEffect(() => { if (me!.is_admin) load(); }, [me, load]);
   if (!me!.is_admin) return <div className="card">Admins only.</div>;
@@ -48,10 +54,13 @@ export default function Admin() {
       <PushSetup />
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[["Members", stats.total], ["Registered", stats.registered], ["Posts", stats.posts], ["Referrals", stats.referrals], ["Open reports", openReports.length], ["On hold", stats.on_hold], ["Pending appeals", appeals.filter((a) => a.status === "pending").length], ["Students", stats.student]].map(([l, n]) => (
-          <div key={l as string} className="card p-3"><div className="text-2xl font-semibold">{n ?? 0}</div><div className="text-xs text-ink/50">{l}</div></div>
+          <div key={l as string} className="rounded-[18px] bg-surface p-3"><div className={`text-[26px] font-bold leading-tight ${l === "Open reports" && Number(n) > 0 ? "text-accentink" : ""}`}>{n ?? 0}</div><div className="text-xs leading-snug text-muted">{l}</div></div>
         ))}
       </div>
-      <div className="flex gap-1">{[["reports", "Reports"], ["appeals", "Appeals"], ["members", "Members"]].map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`rounded-full px-3 py-1.5 text-sm ${tab === k ? "bg-brand text-white" : "bg-white"}`}>{l}</button>)}</div>
+      <Seg items={[["reports", "Reports"], ["appeals", "Appeals"], ["members", "Members"], ["feedback", newFeedback ? `Feedback · ${newFeedback}` : "Feedback"], ["usage", "Usage"]]} value={tab} onChange={setTab} />
+
+      {tab === "feedback" && <FeedbackInbox onCount={setNewFeedback} />}
+      {tab === "usage" && <UsageDashboard />}
 
       {tab === "reports" && (
         <div className="space-y-2">
@@ -74,7 +83,7 @@ export default function Admin() {
           {appeals.length === 0 && <div className="card muted">No appeals.</div>}
           {appeals.map((a) => (
             <div key={a.id} className="card space-y-1">
-              <div className="text-sm"><Link className="font-semibold underline" href={`/u/${a.user.username}`}>{displayName(a.user)}</Link> · {timeAgo(a.created_at)} · <b>{a.status}</b> {a.status === "pending" && Date.now() - new Date(a.created_at).getTime() > 36 * 3600e3 && <span className="text-red-700">· due soon (48h)</span>}</div>
+              <div className="text-sm"><Link className="font-semibold underline" href={`/u/${a.user.username}`}>{displayName(a.user)}</Link> · {timeAgo(a.created_at)} · <b>{a.status}</b> {a.status === "pending" && Date.now() - new Date(a.created_at).getTime() > 36 * 3600e3 && <span className="text-danger">· due soon (48h)</span>}</div>
               <p className="text-sm">{a.message}</p>
               {a.status === "pending" && <div className="flex gap-2 pt-1">
                 <button className="btn-primary" onClick={async () => {
@@ -102,7 +111,7 @@ export default function Admin() {
                 </select>
                 <span className="text-xs text-ink/50">{m.signup_method === "linkedin_oidc" ? "LinkedIn" : "Email"} · joined {timeAgo(m.created_at)}</span>
                 {m.status === "active"
-                  ? m.id !== me!.id && <button className="text-xs text-red-700 underline" onClick={async () => { await setStatus(m.id, "on_hold", "Paused by admin"); await notify(m.id, "Your account was put on hold by an admin."); load(); }}>Put on hold</button>
+                  ? m.id !== me!.id && <button className="text-xs text-danger underline" onClick={async () => { await setStatus(m.id, "on_hold", "Paused by admin"); await notify(m.id, "Your account was put on hold by an admin."); load(); }}>Put on hold</button>
                   : <button className="text-xs underline" onClick={async () => { await setStatus(m.id, "active", null); load(); }}>Restore ({m.status})</button>}
               </div>
             ))}

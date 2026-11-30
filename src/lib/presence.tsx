@@ -51,5 +51,5 @@ export function lastSeenText(last?: string) {
 
 export function OnlineDot({ last, size = 12 }: { last?: string; size?: number }) {
   if (!isOnline(last)) return null;
-  return <span className="absolute bottom-0 right-0 rounded-full border-2 border-white bg-green-500" style={{ width: size, height: size }} aria-label="Online" />;
+  return <span className="absolute bottom-0 right-0 rounded-full border-2 border-cream bg-ok" style={{ width: size, height: size }} aria-label="Online" />;
 }

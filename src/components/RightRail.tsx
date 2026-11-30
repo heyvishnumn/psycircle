@@ -33,19 +33,19 @@ export function RightRail() {
   if (!me) return null;
   return (
     <aside className="sticky top-0 hidden h-screen space-y-4 overflow-y-auto px-4 py-5 xl:block">
-      <Link href="/network?tab=find" className="flex items-center gap-2 rounded-full border border-mist bg-white px-4 py-2.5 text-sm text-ink/45 shadow-card hover:border-brand/40">
-        <Icon name="search" size={18} /> Search people
+      <Link href="/network?tab=find" className="flex items-center gap-2.5 rounded-2xl bg-surface px-4 py-3 text-[15px] text-muted transition hover:text-ink">
+        <Icon name="search" size={18} /> Search people, topics
       </Link>
       <div className="card">
-        <div className="mb-3 flex items-center justify-between"><h3 className="font-bold">Live now</h3><Link href="/rooms" className="text-xs font-semibold text-brand">See all</Link></div>
-        {rooms.length === 0 && <p className="muted">No live rooms right now. <Link href="/rooms" className="font-semibold text-brand">Start one</Link></p>}
+        <h3 className="sec mb-3">Live now <Link href="/rooms">See all</Link></h3>
+        {rooms.length === 0 && <p className="muted">No live rooms right now. <Link href="/rooms" className="font-semibold text-brandink">Start one</Link></p>}
         <div className="space-y-2">
           {rooms.map((r) => (
-            <Link key={r.id} href={`/rooms/${r.id}`} className="flex items-center gap-3 rounded-2xl p-2 hover:bg-soft">
-              <span className="rounded-full bg-gradient-to-br from-accent to-brand2 p-[2px]"><span className="block rounded-full bg-white p-[2px]"><Avatar p={r.host} size={36} /></span></span>
+            <Link key={r.id} href={`/rooms/${r.id}`} className="relative flex items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-br from-c1 to-soft p-3 transition hover:brightness-110">
+              <Avatar p={r.host} size={36} />
               <div className="min-w-0">
                 <div className="truncate text-sm font-semibold">{r.title}</div>
-                <div className="flex items-center gap-1.5 text-xs text-ink/50"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />{r.room_participants.filter((p) => Date.now() - new Date(p.last_seen).getTime() < 180000).length} listening</div>
+                <div className="flex items-center gap-1.5 text-xs text-brandink"><span className="eq scale-75" aria-hidden><i /><i /><i /><i /></span>{r.room_participants.filter((p) => Date.now() - new Date(p.last_seen).getTime() < 180000).length} listening</div>
               </div>
             </Link>
           ))}
@@ -53,7 +53,7 @@ export function RightRail() {
       </div>
       {people.length > 0 && (
         <div className="card">
-          <h3 className="mb-3 font-bold">People you may know</h3>
+          <h3 className="sec mb-3">People you may know</h3>
           <div className="space-y-3">
             {people.map((p) => (
               <Link key={p.id} href={`/u/${p.username}`} className="flex items-center gap-3">
@@ -62,18 +62,18 @@ export function RightRail() {
                   <div className="truncate text-sm font-semibold">{displayName(p)}</div>
                   <Badge role={p.role} />
                 </div>
-                <span className="rounded-full bg-soft px-3 py-1 text-xs font-bold text-brand">View</span>
+                <span className="rounded-xl bg-soft px-3 py-1.5 text-xs font-bold">View</span>
               </Link>
             ))}
           </div>
         </div>
       )}
-      <Link href="/network?tab=invite" className="block overflow-hidden rounded-3xl bg-gradient-to-br from-brand to-brand2 p-4 text-white shadow-card">
-        <div className="font-bold">Invite your Psy circle</div>
-        <p className="mt-1 text-sm text-white/80">Know someone who studies, practises or researches psychology? Share your personal link and bring them in.</p>
-        <span className="mt-3 inline-block rounded-full bg-white px-3 py-1.5 text-xs font-bold text-brand">Get my link</span>
+      <Link href="/network?tab=invite" className="relative block overflow-hidden rounded-3xl bg-gradient-to-br from-c2 to-surface p-4">
+        <span className="aura peach" aria-hidden /><div className="relative font-bold">Invite your Psy circle</div>
+        <p className="relative mt-1 text-sm text-ink2">Know someone who studies, practises or researches psychology? Share your personal link and bring them in.</p>
+        <span className="relative mt-3 inline-block rounded-xl bg-accent px-3 py-1.5 text-xs font-bold text-onaccent">Get my link</span>
       </Link>
-      <p className="px-2 text-xs text-ink/40"><Link href="/privacy" className="hover:underline">Privacy</Link> · <Link href="/terms" className="hover:underline">Terms</Link> · PsyHuddle pilot</p>
+      <p className="px-2 text-xs text-muted"><Link href="/privacy" className="hover:underline">Privacy</Link> · <Link href="/terms" className="hover:underline">Terms</Link> · PsyHuddle pilot</p>
     </aside>
   );
 }

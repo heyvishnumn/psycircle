@@ -18,6 +18,18 @@ const PATHS: Record<string, string> = {
   pin: "M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0zM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
   briefcase: "M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2zM16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16",
   phone: "M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z",
+  hand: "M8 12V6a1.5 1.5 0 0 1 3 0v5M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7 6 6 0 0 1-5-3l-2.5-4.5a1.5 1.5 0 0 1 2.5-1.6L8 14",
+  x: "M6 6l12 12M18 6 6 18",
+  check: "m5 12 4.5 4.5L19 7",
+  micoff: "M2 2l20 20M9 9v3a3 3 0 0 0 5.1 2.1M15 9.3V5a3 3 0 0 0-5.9-.7M19 10v2a7 7 0 0 1-.9 3.4M5 10v2a7 7 0 0 0 11.3 5.5M12 19v3",
+  link: "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7",
+  bookmark: "M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z",
+  bulb: "M9 18h6M10 22h4M12 2a7 7 0 0 0-4.2 12.6c.7.6 1.2 1.4 1.2 2.3V18h6v-1.1c0-.9.5-1.7 1.2-2.3A7 7 0 0 0 12 2z",
+  cap: "M22 10 12 5 2 10l10 5 10-5zM6 12v5c3 2 9 2 12 0v-5M22 10v6",
+  calendar: "M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",
+  ticket: "M3 9a3 3 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a3 3 0 0 1 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1zM14 5v2M14 11v2M14 17v2",
+  flag: "M4 22V4M4 4h13l-2 4 2 4H4",
+  chart: "M4 20V10M10 20V4M16 20v-7M2 20h20",
   camera: "M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
 };
 export type IconName = keyof typeof PATHS;
@@ -31,24 +43,23 @@ export function Icon({ name, size = 22, className = "", filled = false }: { name
 export function Logo({ small = false }: { small?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2">
-      <span className={`grid place-items-center rounded-2xl bg-gradient-to-br from-brand to-brand2 text-white shadow-md shadow-brand/30 ${small ? "h-8 w-8" : "h-10 w-10"}`}>
+      <span className={`grid place-items-center rounded-xl bg-brand text-onbrand ${small ? "h-8 w-8" : "h-10 w-10"}`}>
         <HuddleMark size={small ? 20 : 24} />
       </span>
-      <span className={`font-extrabold tracking-tight ${small ? "text-lg" : "text-xl"}`}>Psy<span className="brand-text">Huddle</span></span>
+      <span className={`font-bold tracking-tight ${small ? "text-xl" : "text-[22px]"}`}>Psy<span className="text-brandink">Huddle</span></span>
     </span>
   );
 }
 
-/** Three people gathered together: the PsyHuddle mark. */
+/** The PsyHuddle mark: a bold P whose bowl is a speech bubble, with a coral dot at its centre.
+ *  Forest ink on the lime brand tile; the dot uses the coral accent. */
 export function HuddleMark({ size = 24 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-      <circle cx="12" cy="8" r="3.3" />
-      <circle cx="6" cy="10.5" r="2.6" opacity="0.8" />
-      <circle cx="18" cy="10.5" r="2.6" opacity="0.8" />
-      <path d="M6.5 20a5.5 5.5 0 0 1 11 0z" />
-      <path d="M1.8 18.5a4.2 4.2 0 0 1 6-3.6 7 7 0 0 0-2 4.6H1.8z" opacity="0.8" />
-      <path d="M22.2 18.5a4.2 4.2 0 0 0-6-3.6 7 7 0 0 1 2 4.6h4z" opacity="0.8" />
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden>
+      <rect x="16" y="12" width="18" height="78" rx="9" fill="currentColor" />
+      <path d="M68 60l15 17-3-21z" fill="currentColor" />
+      <circle cx="56" cy="40" r="23" fill="none" stroke="currentColor" strokeWidth="15" />
+      <circle cx="56" cy="40" r="7.5" fill="rgb(var(--accent))" />
     </svg>
   );
 }

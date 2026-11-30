@@ -2,45 +2,135 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Colour themes. The active one is set on <html data-theme="..."> in src/app/layout.tsx. Values are R G B. */
-:root, [data-theme="violet"] {
-  --brand: 109 93 246; --brand2: 168 85 247; --accent: 255 107 139; --onaccent: 255 255 255;
-  --ink: 30 27 58; --bg: 245 244 251; --line: 231 229 244; --soft: 239 236 255;
-}
-[data-theme="teal"] {
-  --brand: 13 148 136; --brand2: 6 182 212; --accent: 245 158 11; --onaccent: 255 255 255;
-  --ink: 15 42 46; --bg: 241 248 247; --line: 220 235 232; --soft: 224 244 241;
-}
-[data-theme="sunset"] {
-  --brand: 242 84 91; --brand2: 255 142 83; --accent: 255 181 71; --onaccent: 30 42 74;
-  --ink: 30 42 74; --bg: 255 247 243; --line: 243 227 218; --soft: 255 236 228;
-}
-[data-theme="classic"] {
-  --brand: 15 42 46; --brand2: 27 63 68; --accent: 245 158 123; --onaccent: 15 42 46;
-  --ink: 15 42 46; --bg: 244 241 236; --line: 230 225 216; --soft: 236 231 222;
+/* Citrus Grove: a bright, warm-white app. Lime for action fills, forest green for text and dark chips,
+   coral for care moments (likes, referrals, live). Values are R G B so Tailwind can add opacity (e.g. bg-brand/20).
+   Lime and coral are too light to read as text on white, so text uses the darker "ink" versions (text-brandink, text-accentink). */
+:root, [data-theme="citrus"] {
+  color-scheme: light;
+  --bg: 243 245 238;       /* warm off-white #F3F5EE */
+  --surface: 255 255 255;  /* cards */
+  --soft: 233 238 223;     /* chips, raised bits #E9EEDF */
+  --line: 215 224 207;     /* hairlines #D7E0CF */
+  --nav: 255 255 255;      /* bars */
+  --ink: 15 61 46;         /* forest #0F3D2E */
+  --ink2: 36 68 57;        /* body text #244439 */
+  --muted: 74 93 83;       /* secondary text #4A5D53 */
+  --brand: 200 244 90;     /* lime #C8F45A, fills only */
+  --brand2: 178 227 58;
+  --brandink: 31 110 67;   /* green text and links #1F6E43 */
+  --onbrand: 15 61 46;
+  --accent: 255 107 87;    /* coral #FF6B57, fills only */
+  --accentink: 196 50 28;  /* coral text #C4321C */
+  --onaccent: 42 26 20;
+  --c1: 238 248 214;       /* lime tint #EEF8D6 */
+  --c2: 255 225 211;       /* coral tint #FFE1D3 */
+  --ok: 21 128 61;
+  --danger: 200 40 40;
 }
 
-input[type=checkbox], input[type=radio] { accent-color: rgb(var(--brand)); width: 1.05rem; height: 1.05rem; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { background: rgb(var(--bg)); color: rgb(var(--ink)); -webkit-tap-highlight-color: transparent; overflow-x: hidden; }
+input[type=checkbox], input[type=radio] { accent-color: rgb(var(--ink)); width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
+/* On/off switches: <input type="checkbox" role="switch">. Forest track with a lime knob when on. */
+input[type=checkbox][role=switch] { appearance: none; -webkit-appearance: none; position: relative; width: 54px; height: 32px; border-radius: 999px;
+  background: rgb(var(--line)); cursor: pointer; transition: background .3s; }
+input[type=checkbox][role=switch]::after { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .2); transition: transform .35s cubic-bezier(.3,1.6,.5,1), background .3s; }
+input[type=checkbox][role=switch]:checked { background: rgb(var(--ink)); }
+input[type=checkbox][role=switch]:checked::after { transform: translateX(22px); background: rgb(var(--brand)); }
+input[type=checkbox][role=switch]:disabled { opacity: .5; cursor: default; }
+input[type=checkbox][role=switch]:focus-visible { outline: 3px solid rgb(var(--brandink)); outline-offset: 2px; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: rgb(var(--bg)); }
+/* No body background: html paints it, so the room screen's layers behind its content (negative z) stay visible. */
+body { color: rgb(var(--ink)); -webkit-tap-highlight-color: transparent; overflow-x: hidden; }
+select option { background: rgb(var(--surface)); color: rgb(var(--ink)); }
+::selection { background: rgb(var(--brand) / 0.35); }
 /* iPhones zoom the page when you tap a text box smaller than 16px, and it stays zoomed. Keep typing boxes at 16px on phones. */
 @media (max-width: 767px) {
   input:not([type=checkbox]):not([type=radio]), textarea, select { font-size: 16px !important; }
 }
 /* Room for the notch / Dynamic Island and the home bar when installed on the home screen. */
 .pt-safe { padding-top: env(safe-area-inset-top); }
+.no-bar { scrollbar-width: none; }
+.no-bar::-webkit-scrollbar { display: none; }
+
 @layer components {
-  .card { @apply bg-white rounded-3xl border border-mist/70 p-4 shadow-card; }
-  .btn { @apply whitespace-nowrap inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100; }
-  .btn-primary { @apply btn bg-gradient-to-r from-brand to-brand2 text-white shadow-md shadow-brand/25 hover:brightness-105; }
+  .card { @apply bg-surface rounded-[26px] p-4 shadow-card; }
+  .btn { @apply whitespace-nowrap inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[15px] font-bold transition active:scale-[0.95] disabled:opacity-50 disabled:active:scale-100; }
+  .btn-primary { @apply btn bg-brand text-onbrand hover:brightness-95; }
   .btn-coral { @apply btn bg-accent text-onaccent hover:brightness-105; }
-  .btn-ghost { @apply btn border border-mist bg-white text-ink hover:bg-soft; }
-  .input { @apply w-full rounded-2xl border border-mist bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-ink/35 focus:border-brand focus:ring-4 focus:ring-brand/10; }
-  .label { @apply block text-xs font-semibold text-ink/60 mb-1.5; }
-  .h1 { @apply text-2xl font-extrabold tracking-tight; }
-  .muted { @apply text-sm text-ink/55; }
-  .chip { @apply rounded-full px-3.5 py-1.5 text-sm font-medium transition; }
-  .chip-on { @apply chip bg-brand text-white; }
-  .chip-off { @apply chip bg-white text-ink/70 border border-mist hover:border-brand/40; }
-  .brand-text { @apply bg-gradient-to-r from-brand to-brand2 bg-clip-text text-transparent; }
+  .btn-ghost { @apply btn bg-soft text-ink hover:brightness-95; }
+  .btn-dark { @apply btn bg-ink text-cream hover:brightness-110; }
+  .input { @apply w-full rounded-2xl border-[1.5px] border-mist bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-muted focus:border-brandink focus:ring-4 focus:ring-brand/40; }
+  .label { @apply block text-[13px] font-bold uppercase tracking-wide text-muted mb-1.5; }
+  .h1 { @apply font-display text-[28px] font-extrabold leading-tight tracking-tight; }
+  .muted { @apply text-sm text-muted; }
+  .chip { @apply inline-flex min-h-10 items-center rounded-full border-[1.5px] px-4 py-1.5 text-[15px] font-bold transition active:scale-95; }
+  .chip-on { @apply chip border-ink bg-ink text-brand; }
+  .chip-off { @apply chip border-mist bg-surface text-ink hover:border-ink/40; }
+  .brand-text { @apply text-brandink; }
+  .sec { @apply flex items-center justify-between font-display text-xl font-extrabold tracking-tight; }
+  .sec a, .sec button { @apply font-sans text-sm font-bold tracking-normal text-brandink; }
+  .tag { @apply inline-block rounded-full border-[1.5px] border-mist px-3 py-1 text-[13px] font-bold text-muted; }
+  .menu { @apply absolute right-0 z-10 mt-1 overflow-hidden rounded-2xl border border-mist bg-surface py-1 text-[15px] shadow-pop; }
+  .menu > button, .menu > a { @apply block w-full px-4 py-2.5 text-left hover:bg-soft; }
 }
+
+/* ---------- Motion ---------- */
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { transform: scale(1); } 35% { transform: scale(1.45) rotate(-8deg); } 70% { transform: scale(.9); } 100% { transform: scale(1); } }
+@keyframes ripple { 0% { transform: scale(1); opacity: .6; } 100% { transform: scale(1.6); opacity: 0; } }
+@keyframes breathe { 0%, 100% { transform: scale(1); opacity: .35; } 50% { transform: scale(1.12); opacity: .7; } }
+@keyframes eq { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+@keyframes burst { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(.4); } }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes wig { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(20deg); } 75% { transform: rotate(-14deg); } }
+@keyframes slidein { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes morph { 0%, 100% { border-radius: 42% 58% 63% 37% / 45% 40% 60% 55%; } 50% { border-radius: 58% 42% 38% 62% / 55% 60% 40% 45%; } }
+@keyframes hpulse { 0% { box-shadow: 0 0 0 0 rgb(var(--brand) / .9); } 100% { box-shadow: 0 0 0 12px rgb(var(--brand) / 0); } }
+
+/* Lists come in with a short stagger: set style={{"--i": n}}. */
+.rise { animation: rise .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(min(var(--i, 0), 8) * 60ms); }
+.pop { animation: pop .5s cubic-bezier(.3,1.6,.5,1); }
+.wig { transform-origin: 70% 90%; animation: wig .5s ease 2; }
+.slidein { animation: slidein .35s cubic-bezier(.2,.8,.2,1); }
+.blink { animation: blink 1.4s ease-in-out infinite; }
+.bob { animation: bob 3.2s ease-in-out infinite; }
+.spin { animation: spin 4s linear infinite; }
+.morph { border-radius: 46% 54% 55% 45% / 50% 45% 55% 50%; animation: morph 7s ease-in-out infinite; }
+/* Buttons squish a little when pressed, with a springy release. */
+.tap { transition: transform .18s cubic-bezier(.3,1.6,.5,1); }
+.tap:active { transform: scale(.93); }
+/* Visual stand-in for a vibration on phones that can't vibrate (iPhone), or when vibration is off. */
+.hpulse { animation: hpulse .45s ease-out; }
+/* Little equaliser shown on live things. */
+.eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 14px; }
+.eq i { display: block; width: 3px; height: 14px; border-radius: 2px; background: currentColor; transform-origin: bottom; animation: eq .9s ease-in-out infinite; }
+.eq i:nth-child(2) { animation-delay: -.3s; } .eq i:nth-child(3) { animation-delay: -.6s; } .eq i:nth-child(4) { animation-delay: -.15s; }
+/* Soft lime / coral glow that breathes on a 5 second cycle. */
+.aura { position: absolute; right: -40px; top: -40px; width: 170px; height: 170px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgb(var(--brand) / .55), transparent 65%); animation: breathe 5s ease-in-out infinite; }
+.aura.peach { background: radial-gradient(circle, rgb(var(--accent) / .4), transparent 65%); }
+.glow { position: absolute; inset: -26px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgb(var(--brand) / .5), transparent 70%); animation: breathe 4s ease-in-out infinite; }
+/* Speaking: two soft coral ripples spread out from the face. */
+.spk { position: relative; border-radius: 9999px; }
+.spk.on::before, .spk.on::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgb(var(--accent) / .45); animation: ripple 1.6s ease-out infinite; pointer-events: none; z-index: -1; }
+.spk.on::after { animation-delay: .8s; }
+.spk > img, .spk > div { position: relative; }
+/* Like: small coral sparks. */
+.spark { position: absolute; left: 8px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: rgb(var(--accent)); animation: burst .6s ease-out forwards; pointer-events: none; }
+.spark-lime { background: rgb(var(--brand)); box-shadow: 0 0 0 1.5px rgb(var(--ink) / .25); }
+/* Save: the bookmark drops in from above. */
+.drop { display: inline-block; animation: drop .45s cubic-bezier(.3,1.5,.5,1); }
+@keyframes drop { 0% { transform: translateY(-9px) scale(.7); opacity: .3; } 60% { transform: translateY(2px) scale(1.12); opacity: 1; } 100% { transform: none; } }
+/* Live room bubble: a slowly turning lime-to-coral ring. */
+.ring-live { background: conic-gradient(rgb(var(--brand)), rgb(var(--accent)), rgb(var(--brand))); }
+
+/* Motion off: the device asks for less motion, or the member turned animations off in Settings. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .spark { display: none; }
+}
+[data-motion="off"] *, [data-motion="off"] *::before, [data-motion="off"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+[data-motion="off"] .spark { display: none; }
