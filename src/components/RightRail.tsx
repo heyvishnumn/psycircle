@@ -69,7 +69,7 @@ export function RightRail() {
         </div>
       )}
       <Link href="/network?tab=invite" className="block overflow-hidden rounded-3xl bg-gradient-to-br from-brand to-brand2 p-4 text-white shadow-card">
-        <div className="font-bold">Invite your Psy friends</div>
+        <div className="font-bold">Invite your Psy circle</div>
         <p className="mt-1 text-sm text-white/80">Know someone who studies, practises or researches psychology? Share your personal link and bring them in.</p>
         <span className="mt-3 inline-block rounded-full bg-white px-3 py-1.5 text-xs font-bold text-brand">Get my link</span>
       </Link>

@@ -119,7 +119,7 @@ function Network() {
           </div>
           {!q && <div className="label">People you may know</div>}
           <div className="card divide-y divide-mist/70">
-            {shown.length === 0 && <p className="muted">{q ? "Nobody matches that search." : "No new suggestions right now. Invite your Psy friends to grow the circle."}</p>}
+            {shown.length === 0 && <p className="muted">{q ? "Nobody matches that search." : "No new suggestions right now. Invite your Psy circle to join you here."}</p>}
             {shown.map((p) => <PersonRow key={p.id} p={p} right={connectBtn(p)} />)}
           </div>
         </div>
