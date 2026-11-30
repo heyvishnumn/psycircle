@@ -144,8 +144,8 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
           )}
           <Dock label="Chat" tone="soft" badge={chatUnread} onClick={() => setChatOpen(true)}><Icon name="chat" /></Dock>
           {!room!.is_private && (mine?.role === "speaker" || mine?.role === "moderator") && <Dock label="Leave stage" onClick={leaveStage}><Icon name="back" className="-rotate-90" /></Dock>}
-          {mine?.role === "host" && room!.is_private && <Dock label="Invite" tone={inviting ? "brand" : "soft"} onClick={async () => { setInviting(!inviting); setFriends((await myConnections(me!.id)).filter((c) => c.status === "accepted").map((c) => other(c, me!.id))); }}><Icon name="plus" /></Dock>}
-          {room!.is_private && <Dock label="Copy link" onClick={() => navigator.clipboard.writeText(`${location.origin}/rooms/join/${room!.invite_code}`).then(() => alert("Room link copied. Paste it into a chat."))}><Icon name="link" /></Dock>}
+          {mine?.role === "host" && <Dock label="Invite" tone={inviting ? "brand" : "soft"} onClick={async () => { setInviting(!inviting); setFriends((await myConnections(me!.id)).filter((c) => c.status === "accepted").map((c) => other(c, me!.id))); }}><Icon name="plus" /></Dock>}
+          {(room!.is_private || isMod) && <Dock label="Copy link" onClick={() => navigator.clipboard.writeText(room!.is_private ? `${location.origin}/rooms/join/${room!.invite_code}` : `${location.origin}/rooms/${id}`).then(() => alert("Room link copied. Paste it into a chat."))}><Icon name="link" /></Dock>}
         </div>
       )}
 
