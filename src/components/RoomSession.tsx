@@ -6,7 +6,7 @@ import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import type { Profile } from "@/lib/types";
 
-export type Part = { user_id: string; role: string; hand_raised: boolean; invited_up?: boolean; profiles: Profile };
+export type Part = { user_id: string; role: string; hand_raised: boolean; invited_up?: boolean; last_seen?: string; joined_at?: string; profiles: Profile };
 export type RoomMsg = { id: string; room_id: string; sender: string; body: string; created_at: string; profiles?: Profile };
 export type RoomRow = { id: string; title: string; is_private: boolean; live: boolean; host: string; invite_code: string };
 
@@ -87,6 +87,8 @@ function useRoomState() {
     await sb().from("room_participants").upsert(
       { room_id: id, user_id: me!.id, role: r.host === me!.id ? "host" : r.is_private ? "speaker" : "listener" },
       { onConflict: "room_id,user_id", ignoreDuplicates: true });
+    // Coming back to a room you were already in: check in now so others see you straight away.
+    await sb().from("room_participants").update({ last_seen: new Date().toISOString() }).match({ room_id: id, user_id: me!.id });
   }, [id, me]);
 
   const connect = useCallback(async () => {
@@ -105,7 +107,7 @@ function useRoomState() {
       r.on(RoomEvent.ParticipantConnected, syncOnline);
       r.on(RoomEvent.ParticipantDisconnected, syncOnline);
       r.on(RoomEvent.Reconnecting, () => setStatus("Connection dropped, reconnecting…"));
-      r.on(RoomEvent.Reconnected, () => setStatus(""));
+      r.on(RoomEvent.Reconnected, () => { setStatus(""); syncOnline(); });
       r.on(RoomEvent.Disconnected, (reason?: DisconnectReason) => {
         if (lk.current !== r || leaving.current || !roomRef.current?.live) return;
         const why = reason !== undefined ? DisconnectReason[reason] : "UNKNOWN";
@@ -209,8 +211,17 @@ function useRoomState() {
     const { error } = await sb().from("room_participants").update({ hand_raised: !mine?.hand_raised }).match({ room_id: id, user_id: me!.id });
     setActErr(error ? error.message : ""); loadParts();
   };
-  // Fallback refresh every 4s in case live updates are slow or blocked.
-  useEffect(() => { if (!id) return; const t = setInterval(loadParts, 4000); return () => clearInterval(t); }, [id, loadParts]);
+  // Fallback refresh every 4s in case live updates are slow or blocked. Also re-reads who is on the
+  // voice line, because a phone that was asleep can miss the "someone joined" event.
+  useEffect(() => {
+    if (!id) return;
+    const t = setInterval(() => {
+      loadParts();
+      const r = lk.current;
+      if (r) setOnline((old) => { const now = [...r.remoteParticipants.values()].map((x) => x.identity); return now.length === old.length && now.every((x) => old.includes(x)) ? old : now; });
+    }, 4000);
+    return () => clearInterval(t);
+  }, [id, loadParts]);
   useEffect(() => {
     if (!id) return;
     const t = setInterval(() => { if (document.visibilityState === "visible" && roomRef.current?.live) loadChat(); }, 5000);
@@ -225,8 +236,13 @@ function useRoomState() {
     };
     const t = setInterval(beat, 30000); return () => clearInterval(t);
   }, [id, me, ensureJoined, loadParts]);
-  // Show only people who are connected now (plus yourself); people who closed the app drop off automatically.
-  const here = lk.current ? parts.filter((p) => p.user_id === me!.id || online.includes(p.user_id)) : parts;
+  // Who is in the room: anyone on the voice line, plus anyone whose app checked in recently (every 30s).
+  // The check-in matters: someone who joined late can be in the room before their voice line is up, or their
+  // line can drop for a moment, and the host must still see them and their raised hand.
+  // "Recently" is measured against the newest check-in, not this phone's clock, so a wrong clock can't hide anyone.
+  const latest = Math.max(0, ...parts.map((p) => Date.parse(p.last_seen || p.joined_at || "") || 0));
+  const fresh = (p: Part) => { const t = Date.parse(p.last_seen || p.joined_at || "") || 0; return !t || latest - t < 90000; };
+  const here = lk.current ? parts.filter((p) => p.user_id === me!.id || online.includes(p.user_id) || fresh(p)) : parts;
   const hands = here.filter((p) => p.hand_raised && p.role === "listener");
   const stage = here.filter((p) => room?.is_private || ["host", "moderator", "speaker"].includes(p.role));
   const audience = here.filter((p) => !stage.includes(p));
