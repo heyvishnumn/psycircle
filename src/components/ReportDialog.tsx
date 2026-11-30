@@ -11,7 +11,7 @@ export function ReportDialog({ userId, postId, onClose }: { userId: string; post
   const [block, setBlock] = useState(false);
   const [msg, setMsg] = useState("");
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm p-4" onClick={onClose}>
       <div className="card w-full max-w-md" onClick={(e) => e.stopPropagation()}>
         {msg ? (
           <><p>{msg}</p><button className="btn-primary mt-4 w-full" onClick={onClose}>Close</button></>

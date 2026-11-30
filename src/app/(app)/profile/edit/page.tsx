@@ -56,7 +56,7 @@ export default function EditProfile() {
         <div className="flex items-center"><div className="label mb-0">Work history</div><button className="ml-auto text-sm underline" onClick={() => setNewJob({ title: "", organisation: "", start_date: "", end_date: "" })}>+ Add job</button></div>
         {jobs.map((j) => (
           <div key={j.id} className="flex items-center gap-2 text-sm"><div className="flex-1"><b>{j.title}</b> · {j.organisation} <span className="text-ink/50">{j.start_date?.slice(0, 7)} to {j.end_date?.slice(0, 7) || "present"}</span></div>
-            <button className="text-xs text-red-700" onClick={async () => { await sb().from("work_history").delete().eq("id", j.id); setJobs(jobs.filter((x) => x.id !== j.id)); }}>Remove</button></div>
+            <button className="text-xs text-danger" onClick={async () => { await sb().from("work_history").delete().eq("id", j.id); setJobs(jobs.filter((x) => x.id !== j.id)); }}>Remove</button></div>
         ))}
         {newJob && (
           <div className="space-y-2 rounded-xl bg-cream p-3">
@@ -85,7 +85,7 @@ export default function EditProfile() {
         if (error) setMsg(error.message.includes("duplicate") ? "That username is taken." : error.message);
         else { await reload(); router.push(`/u/${username}`); }
       }}>Save profile</button>
-      {msg && <p className="text-sm text-red-700">{msg}</p>}
+      {msg && <p className="text-sm text-danger">{msg}</p>}
     </div>
   );
 }

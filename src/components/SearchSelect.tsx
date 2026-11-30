@@ -29,7 +29,7 @@ export function SearchSelect({ value, options, onChange, placeholder = "Select�
         <span className="text-ink/40" aria-hidden>▾</span>
       </button>
       {open && (
-        <div className={`absolute left-0 z-30 mt-1 ${menuClass} overflow-hidden rounded-2xl border border-mist bg-white shadow-lg`}>
+        <div className={`absolute left-0 z-30 mt-1 ${menuClass} overflow-hidden rounded-2xl border border-mist bg-surface shadow-lg`}>
           <div className="border-b border-mist p-2">
             <input ref={search} className="input" placeholder="🔍 Search" value={q} onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (list[0]) pick(list[0]); } if (e.key === "Escape") setOpen(false); }} />

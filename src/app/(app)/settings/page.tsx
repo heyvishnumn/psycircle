@@ -30,7 +30,7 @@ export default function Settings() {
           {alerts === "On"
             ? <button type="button" className="btn-ghost shrink-0 !py-1.5 text-xs" onClick={async () => { await disablePush(); setAlerts(""); }}>On · turn off</button>
             : <button type="button" className="btn-primary shrink-0 !py-1.5 text-xs" onClick={async () => setAlerts(await enablePush(me!.id))}>Turn on</button>}</div>
-        {alerts && alerts !== "On" && <p className="text-xs text-red-700">{alerts}</p>}
+        {alerts && alerts !== "On" && <p className="text-xs text-danger">{alerts}</p>}
         <label className="flex items-center justify-between text-sm">Occasional community event emails<input type="checkbox" checked={me!.consent_marketing} onChange={(e) => toggle("consent_marketing", e.target.checked)} /></label>
       </div>
       <div className="card space-y-3">
@@ -53,7 +53,7 @@ export default function Settings() {
           a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
           a.download = `psyhuddle-${me!.username}.json`; a.click();
         }}>Download my data</button>
-        <button className="btn-ghost text-red-700" onClick={async () => {
+        <button className="btn-ghost text-danger" onClick={async () => {
           if (prompt('This permanently deletes your account, posts, messages and connections. Type DELETE to confirm.') !== "DELETE") return;
           const { error } = await sb().rpc("delete_my_account");
           if (error) return alert(error.message);

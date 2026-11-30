@@ -11,7 +11,7 @@ export function PersonRow({ p, right, last }: { p: Profile; right?: React.ReactN
         <span className="relative shrink-0"><Avatar p={p} /><OnlineDot last={last} /></span>
         <div className="min-w-0">
           <div className="truncate font-semibold">{displayName(p)}</div>
-          {last && <div className={`text-xs ${isOnline(last) ? "text-green-700" : "text-ink/50"}`}>{lastSeenText(last)}</div>}
+          {last && <div className={`text-xs ${isOnline(last) ? "text-ok" : "text-ink/50"}`}>{lastSeenText(last)}</div>}
           <div className="flex flex-wrap items-center gap-2 text-xs text-ink/60">
             <Badge role={p.role} />
             <span className="truncate">{p.headline || [p.city, p.country].filter(Boolean).join(", ")}</span>

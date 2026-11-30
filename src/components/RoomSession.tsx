@@ -224,23 +224,23 @@ export function RoomMiniBar() {
   const path = usePathname();
   const router = useRouter();
   if (S.endedNote) return (
-    <div role="status" style={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }} className="fixed inset-x-3 z-30 mx-auto max-w-sm rounded-2xl bg-ink px-4 py-3 text-sm font-semibold text-white shadow-pop md:!bottom-6">The host ended the room.</div>
+    <div role="status" style={{ bottom: "calc(5.75rem + env(safe-area-inset-bottom))" }} className="slidein fixed inset-x-3 z-30 mx-auto max-w-sm rounded-2xl bg-ink px-4 py-3 text-sm font-semibold text-cream shadow-pop md:!bottom-6">The host ended the room.</div>
   );
   if (!S.id || !S.room?.live || path === `/rooms/${S.id}`) return null;
   return (
-    <div style={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }} className="fixed inset-x-3 z-30 mx-auto flex max-w-md items-center gap-2 rounded-2xl bg-gradient-to-r from-brand to-brand2 p-2 pl-3 text-white shadow-pop md:!bottom-6">
-      <button className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => router.push(`/rooms/${S.id}`)}>
-        <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-white" />
+    <div style={{ bottom: "calc(5.75rem + env(safe-area-inset-bottom))" }} className="slidein fixed inset-x-3 z-30 mx-auto flex max-w-md items-center gap-2 overflow-hidden rounded-2xl border border-mist bg-gradient-to-r from-c1 to-surface p-2 pl-3 shadow-pop md:!bottom-6">
+      <button className="flex min-w-0 flex-1 items-center gap-2.5 text-left" onClick={() => router.push(`/rooms/${S.id}`)}>
+        <span className="eq shrink-0 text-brand" aria-hidden><i /><i /><i /><i /></span>
         <span className="min-w-0">
-          <span className="block text-[10px] font-bold uppercase tracking-wide text-white/75">You&apos;re in a live room</span>
+          <span className="block text-[10px] font-bold uppercase tracking-wide text-brand">You&apos;re in a live room</span>
           <span className="block truncate text-sm font-semibold">{S.room.title}</span>
         </span>
       </button>
-      {S.canSpeak && <button className="rounded-full bg-white/20 px-3 py-1.5 text-xs font-bold" onClick={S.toggleMic}>{S.micOn ? "Mute" : "Unmute"}</button>}
-      <button className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-brand" onClick={() => router.push(`/rooms/${S.id}`)}>Open</button>
+      {S.canSpeak && <button className="rounded-full bg-soft px-3 py-1.5 text-xs font-bold" onClick={S.toggleMic}>{S.micOn ? "Mute" : "Unmute"}</button>}
+      <button className="rounded-full bg-brand px-3 py-1.5 text-xs font-bold text-onbrand" onClick={() => router.push(`/rooms/${S.id}`)}>Open</button>
       {S.mine?.role === "host"
-        ? <button className="rounded-full bg-white/20 px-3 py-1.5 text-xs font-bold" onClick={() => { if (confirm("End this room for everyone?")) S.endRoom(); }}>End</button>
-        : <button className="rounded-full bg-white/20 px-3 py-1.5 text-xs font-bold" onClick={S.leave}>Leave</button>}
+        ? <button className="rounded-full bg-[#3a1f2a] px-3 py-1.5 text-xs font-bold text-danger" onClick={() => { if (confirm("End this room for everyone?")) S.endRoom(); }}>End</button>
+        : <button className="rounded-full bg-soft px-3 py-1.5 text-xs font-bold" onClick={S.leave}>Leave</button>}
     </div>
   );
 }

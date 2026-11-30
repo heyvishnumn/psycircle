@@ -56,15 +56,27 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
 
   return (
     <div className="space-y-4">
-      <div className="card overflow-hidden p-0">
-        <div className="relative h-32 bg-gradient-to-br from-brand via-brand2 to-accent sm:h-40">
-          <svg className="absolute inset-0 h-full w-full opacity-20" aria-hidden><defs><pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" fill="white" /></pattern></defs><rect width="100%" height="100%" fill="url(#dots)" /></svg>
+      <div className="-mx-4 -mt-3 sm:-mx-5 md:mx-0 md:mt-0 md:overflow-hidden md:rounded-3xl">
+        <div className="relative h-[150px] overflow-hidden bg-gradient-to-b from-c1 to-cream">
+          <svg className="absolute inset-x-0 bottom-0 h-[90px] w-full" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden><path d="M0 50 C80 20 160 80 240 50 S360 30 400 45 V90 H0Z" fill="rgb(var(--surface))" opacity=".7" /><path d="M0 65 C90 45 170 90 260 65 S370 55 400 62 V90 H0Z" fill="rgb(var(--bg))" /></svg>
+          {!self && !blocked && (
+            <div className="absolute right-3 top-3">
+              <button className="grid h-10 w-10 place-items-center rounded-full bg-black/25 text-ink backdrop-blur hover:bg-black/40" aria-label="More options" onClick={() => setMore(!more)}><Icon name="more" size={20} /></button>
+              {more && (
+                <div className="menu w-48">
+                  {conn?.status === "accepted" && <button onClick={async () => { setMore(false); if (confirm("Remove this connection?")) { await sb().from("connections").delete().eq("id", conn.id); load(); } }}>Remove connection</button>}
+                  <button onClick={async () => { setMore(false); if (confirm(`Block ${p.full_name}? They won't be able to message or see your posts.`)) { await sb().from("blocks").insert({ blocker: me!.id, blocked: p.id }); load(); } }}>Block</button>
+                  <button className="text-danger" onClick={() => { setMore(false); setReport(true); }}>Report</button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
-        <div className="px-4 pb-4 sm:px-6">
-          <div className="-mt-14 flex items-end justify-between gap-3">
+        <div className="relative -mt-[58px] px-4 pb-2 text-center sm:px-6">
+          <div className="rise flex justify-center" style={{ "--i": 0 } as React.CSSProperties}>
             {self ? <label className="relative block cursor-pointer" title="Change photo">
-                <span className="block rounded-full bg-white p-1 shadow-card"><Avatar p={p} size={104} /></span>
-                <span className="absolute bottom-1 right-1 grid h-9 w-9 place-items-center rounded-full border-[3px] border-white bg-brand text-white" aria-hidden><Icon name="camera" size={16} /></span>
+                <span className="block rounded-full border-4 border-cream"><Avatar p={p} size={104} /></span>
+                <span className="absolute bottom-1 right-1 grid h-9 w-9 place-items-center rounded-full border-[3px] border-cream bg-brand text-onbrand" aria-hidden><Icon name="camera" size={16} /></span>
                 <input type="file" accept="image/*" className="hidden" aria-label="Change profile photo" onChange={async (e) => {
                   const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
                   setPhoto("Uploading photo…");
@@ -75,60 +87,43 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
                     setP({ ...p, avatar_url: url }); setPhoto("Photo updated.");
                   } catch (x) { setPhoto((x as Error).message); }
                 }} />
-              </label> : <span className="relative block rounded-full bg-white p-1 shadow-card"><Avatar p={p} size={104} />{isOnline(seen[p.id]) && <span className="absolute bottom-2 right-2 h-5 w-5 rounded-full border-[3px] border-white bg-green-500" />}</span>}
-            {!self && !blocked && (
-              <div className="relative mb-1">
-                <button className="grid h-10 w-10 place-items-center rounded-full border border-mist bg-white text-ink/60 hover:bg-cream" aria-label="More options" onClick={() => setMore(!more)}><Icon name="more" size={20} /></button>
-                {more && (
-                  <div className="absolute right-0 z-10 mt-1 w-48 overflow-hidden rounded-2xl border border-mist bg-white py-1 text-sm shadow-pop">
-                    {conn?.status === "accepted" && <button className="w-full px-4 py-2 text-left hover:bg-cream" onClick={async () => { setMore(false); if (confirm("Remove this connection?")) { await sb().from("connections").delete().eq("id", conn.id); load(); } }}>Remove connection</button>}
-                    <button className="w-full px-4 py-2 text-left hover:bg-cream" onClick={async () => { setMore(false); if (confirm(`Block ${p.full_name}? They won't be able to message or see your posts.`)) { await sb().from("blocks").insert({ blocker: me!.id, blocked: p.id }); load(); } }}>Block</button>
-                    <button className="w-full px-4 py-2 text-left text-red-600 hover:bg-cream" onClick={() => { setMore(false); setReport(true); }}>Report</button>
-                  </div>
-                )}
-              </div>
-            )}
+              </label> : <span className="relative block rounded-full border-4 border-cream"><Avatar p={p} size={104} />{isOnline(seen[p.id]) && <span className="absolute bottom-2 right-2 h-5 w-5 rounded-full border-[3px] border-cream bg-ok" />}</span>}
           </div>
-          <div className="mt-3">
-            <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-extrabold tracking-tight">{displayName(p)}</h1><Badge role={p.role} /></div>
-            <div className="text-sm text-ink/50">@{p.username}{seen[p.id] && <span className={isOnline(seen[p.id]) ? "font-semibold text-green-600" : ""}> · {lastSeenText(seen[p.id])}</span>}</div>
-            {p.headline && <p className="mt-2 text-[15px] font-medium">{p.headline}</p>}
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink/55">
+          <div className="rise" style={{ "--i": 1 } as React.CSSProperties}>
+            <h1 className="mt-2.5 text-2xl font-bold tracking-tight">{displayName(p)}</h1>
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-muted"><Badge role={p.role} /><span>@{p.username}{seen[p.id] && <span className={isOnline(seen[p.id]) ? "font-semibold text-ok" : ""}> · {lastSeenText(seen[p.id])}</span>}</span></div>
+            {p.headline && <p className="mt-2 text-[15px] text-ink2">{p.headline}</p>}
+            <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-muted">
               {p.organisation && !p.hide_organisation && <span className="flex items-center gap-1"><Icon name="briefcase" size={15} />{p.organisation}</span>}
               {(p.city || p.country) && <span className="flex items-center gap-1"><Icon name="pin" size={15} />{[p.city, p.country].filter(Boolean).join(", ")}</span>}
               {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="flex items-center gap-1 hover:text-brand"><Icon name="phone" size={15} />{phone}</a>}
             </div>
-            {(p.role === "registered" || (p.session_modes?.length ?? 0) > 0) && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {p.role === "registered" && (p.accepts_referrals
-                  ? <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200"><span className="h-2 w-2 rounded-full bg-emerald-500" />Accepting referrals</span>
-                  : <span className="rounded-full bg-cream px-3 py-1 text-xs font-semibold text-ink/55 ring-1 ring-mist">Not accepting referrals</span>)}
-                {(p.session_modes || []).map((m) => <span key={m} className="rounded-full bg-soft px-3 py-1 text-xs font-semibold text-brand">{m}</span>)}
-              </div>
-            )}
-            <div className="mt-3 flex gap-5 text-sm">
-              <span><b className="text-base">{count}</b> <span className="text-ink/55">connections</span></span>
-              {exp && <span><b className="text-base">{exp}</b> <span className="text-ink/55">experience</span></span>}
-            </div>
+            {p.role === "registered" && (p.accepts_referrals
+              ? <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-accent/15 px-3 py-1.5 text-[13px] font-semibold text-accent"><i className="blink h-2 w-2 rounded-full bg-accent" />Open to referrals</span>
+              : <span className="mt-3 inline-block rounded-full bg-soft px-3 py-1.5 text-[13px] font-semibold text-muted">Not accepting referrals</span>)}
           </div>
-          {self && photo && <p className="mt-2 text-sm text-ink/70">{photo}</p>}
-          {self && !p.avatar_url && !photo && <p className="mt-2 text-sm text-ink/60">Tap your picture to add a photo.</p>}
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className={`rise mt-4 grid rounded-[18px] bg-surface px-1 py-3.5 ${exp ? "grid-cols-2" : "grid-cols-1"}`} style={{ "--i": 2 } as React.CSSProperties}>
+            <div><b className="block text-[22px] font-bold">{count}</b><small className="text-[13px] text-muted">Connections</small></div>
+            {exp && <div><b className="block text-[22px] font-bold">{exp}</b><small className="text-[13px] text-muted">Experience</small></div>}
+          </div>
+          {self && photo && <p className="mt-2 text-sm text-ink2">{photo}</p>}
+          {self && !p.avatar_url && !photo && <p className="mt-2 text-sm text-muted">Tap your picture to add a photo.</p>}
+          <div className="rise mt-4 flex flex-wrap gap-2.5" style={{ "--i": 3 } as React.CSSProperties}>
             {self ? (
               <>
-                <Link href="/profile/edit" className="btn-primary flex-1 sm:flex-none">Edit profile</Link>
-                <Link href="/settings" className="btn-ghost flex-1 sm:flex-none">Settings</Link>
-                {me!.is_admin && <Link href="/admin" className="btn-ghost flex-1 sm:flex-none">Admin</Link>}
+                <Link href="/profile/edit" className="btn-primary min-h-12 flex-1">Edit profile</Link>
+                <Link href="/settings" className="btn-ghost min-h-12 flex-1">Settings</Link>
+                {me!.is_admin && <Link href="/admin" className="btn-ghost min-h-12 flex-1">Admin</Link>}
               </>
             ) : blocked ? (
               <button className="btn-ghost" onClick={async () => { await sb().from("blocks").delete().match({ blocker: me!.id, blocked: p.id }); load(); }}>Unblock</button>
             ) : (
               <>
                 {conn?.status === "accepted" ? (
-                  <button className="btn-primary flex-1 sm:flex-none" onClick={async () => router.push(`/messages/${await openChat(p.id)}`)}><Icon name="chat" size={17} /> Message</button>
+                  <button className="btn-primary min-h-12 flex-1" onClick={async () => router.push(`/messages/${await openChat(p.id)}`)}><Icon name="chat" size={17} /> Message</button>
                 ) : conn?.status === "pending" || (conn?.status === "declined" && conn.requester === me!.id) ? (
-                  conn.status === "declined" || conn.requester === me!.id ? <button className="btn-ghost flex-1 sm:flex-none" onClick={async () => { if (confirm("Withdraw your connection request?")) { await sb().from("connections").delete().eq("id", conn.id); load(); } }}>Request sent · Withdraw</button>
-                    : <button className="btn-primary flex-1 sm:flex-none" onClick={async () => { await sb().from("connections").update({ status: "accepted", responded_at: new Date().toISOString() }).eq("id", conn.id); load(); }}>Accept request</button>
+                  conn.status === "declined" || conn.requester === me!.id ? <button className="btn-ghost min-h-12 flex-1" onClick={async () => { if (confirm("Withdraw your connection request?")) { await sb().from("connections").delete().eq("id", conn.id); load(); } }}>Request sent · Withdraw</button>
+                    : <button className="btn-primary min-h-12 flex-1" onClick={async () => { await sb().from("connections").update({ status: "accepted", responded_at: new Date().toISOString() }).eq("id", conn.id); load(); }}>Accept request</button>
                 ) : asking ? (
                   <div className="flex w-full gap-2">
                     <input className="input" placeholder="Add a note (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
@@ -137,20 +132,21 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
                       await sb().from("connections").insert({ requester: me!.id, addressee: p.id, note: note || null }); setAsking(false); load();
                     }}>Send</button>
                   </div>
-                ) : <button className="btn-primary flex-1 sm:flex-none" onClick={() => setAsking(true)}><Icon name="plus" size={17} /> Connect</button>}
+                ) : <button className="btn-primary min-h-12 flex-1" onClick={() => setAsking(true)}><Icon name="plus" size={17} /> Connect</button>}
                 {p.role === "registered" && p.accepts_referrals && (me!.role === "registered" || me!.role === "unregistered") && (
-                  <Link href={`/referrals?to=${p.id}`} className="btn-ghost flex-1 sm:flex-none"><Icon name="send" size={16} /> Refer a client</Link>
+                  <Link href={`/referrals?to=${p.id}`} className="btn-ghost min-h-12 flex-1"><Icon name="send" size={16} /> Refer a client</Link>
                 )}
               </>
             )}
           </div>
         </div>
       </div>
-      {p.bio && <div className="card"><div className="label">About</div><p className="whitespace-pre-wrap">{p.bio}</p></div>}
-      {(p.specialisations?.length > 0 || p.languages?.length > 0) && (
+      {p.bio && <div className="card"><div className="label">About</div><p className="whitespace-pre-wrap leading-relaxed text-ink2">{p.bio}</p></div>}
+      {(p.specialisations?.length > 0 || p.languages?.length > 0 || (p.session_modes?.length ?? 0) > 0) && (
         <div className="card space-y-3">
-          {p.specialisations?.length > 0 && <div><div className="label">Specialisations</div><div className="flex flex-wrap gap-2">{p.specialisations.map((s) => <span key={s} className="rounded-full bg-soft px-3 py-1 text-sm font-medium text-brand">{s}</span>)}</div></div>}
-          {p.languages?.length > 0 && <div><div className="label">Languages</div><div className="flex flex-wrap gap-2">{p.languages.map((l) => <span key={l} className="rounded-full bg-cream px-3 py-1 text-sm font-medium">{l}</span>)}</div></div>}
+          {(p.session_modes?.length ?? 0) > 0 && <div><div className="label">Sessions</div><div className="flex flex-wrap gap-2">{(p.session_modes || []).map((m) => <span key={m} className="tag">{m}</span>)}</div></div>}
+          {p.specialisations?.length > 0 && <div><div className="label">Specialisations</div><div className="flex flex-wrap gap-2">{p.specialisations.map((s) => <span key={s} className="tag text-brand">{s}</span>)}</div></div>}
+          {p.languages?.length > 0 && <div><div className="label">Languages</div><div className="flex flex-wrap gap-2">{p.languages.map((l) => <span key={l} className="tag">{l}</span>)}</div></div>}
         </div>
       )}
       {(p.role === "registered" || p.role === "unregistered") && (

@@ -17,8 +17,8 @@ export function LikersSheet({ postId, onClose }: { postId: string; onClose: () =
     return () => document.removeEventListener("keydown", esc);
   }, [postId, onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose}>
-      <div role="dialog" aria-label="People who found this helpful" className="max-h-[75vh] w-full max-w-md overflow-hidden rounded-t-3xl bg-white shadow-lg sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center" onClick={onClose}>
+      <div role="dialog" aria-label="People who found this helpful" className="max-h-[75vh] w-full max-w-md overflow-hidden rounded-t-3xl bg-surface shadow-lg sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center border-b border-mist px-5 py-3">
           <h2 className="font-bold">Found this helpful</h2>
           <button className="ml-auto rounded-full px-2 text-xl text-ink/50 hover:bg-cream" aria-label="Close" onClick={onClose}>×</button>
