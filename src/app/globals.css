@@ -21,7 +21,14 @@
 }
 
 input[type=checkbox], input[type=radio] { accent-color: rgb(var(--brand)); width: 1.05rem; height: 1.05rem; }
-body { background: rgb(var(--bg)); color: rgb(var(--ink)); -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { background: rgb(var(--bg)); color: rgb(var(--ink)); -webkit-tap-highlight-color: transparent; overflow-x: hidden; }
+/* iPhones zoom the page when you tap a text box smaller than 16px, and it stays zoomed. Keep typing boxes at 16px on phones. */
+@media (max-width: 767px) {
+  input:not([type=checkbox]):not([type=radio]), textarea, select { font-size: 16px !important; }
+}
+/* Room for the notch / Dynamic Island and the home bar when installed on the home screen. */
+.pt-safe { padding-top: env(safe-area-inset-top); }
 @layer components {
   .card { @apply bg-white rounded-3xl border border-mist/70 p-4 shadow-card; }
   .btn { @apply whitespace-nowrap inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100; }

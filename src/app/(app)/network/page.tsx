@@ -76,7 +76,7 @@ function Network() {
     <div className="mx-auto max-w-2xl space-y-4">
       <h1 className="h1">Network</h1>
       <div className="flex gap-1 overflow-x-auto rounded-full bg-white p-1 shadow-card [scrollbar-width:none]">
-        {TABS.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`flex-1 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold transition ${tab === k ? "bg-gradient-to-r from-brand to-brand2 text-white shadow" : "text-ink/60 hover:text-ink"}`}>{l}</button>)}
+        {TABS.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`flex-auto whitespace-nowrap rounded-full px-1.5 py-2 text-[13px] font-semibold min-[400px]:px-2.5 min-[400px]:text-sm transition ${tab === k ? "bg-gradient-to-r from-brand to-brand2 text-white shadow" : "text-ink/60 hover:text-ink"}`}>{l}</button>)}
       </div>
 
       {tab === "connections" && (

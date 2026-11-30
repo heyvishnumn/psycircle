@@ -98,7 +98,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
       <div className="min-w-0">
         {/* Phone top bar */}
-        <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-mist/70 bg-cream/85 px-4 py-2.5 backdrop-blur-xl md:hidden">
+        <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-mist/70 bg-cream/85 px-4 py-2.5 backdrop-blur-xl md:hidden" style={{ paddingTop: "calc(0.625rem + env(safe-area-inset-top))" }}>
           <Link href="/feed"><Logo small /></Link>
           <div className="ml-auto flex items-center gap-1">
             <Link href="/notifications" className="relative rounded-full p-2 text-ink/80 hover:bg-white" aria-label="Notifications">
@@ -108,7 +108,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             <Link href={`/u/${me.username}`} aria-label="My profile" className="ml-1 rounded-full ring-2 ring-brand/30 ring-offset-2 ring-offset-cream"><Avatar p={me} size={30} /></Link>
           </div>
         </header>
-        <main className={`mx-auto w-full px-3 py-4 pb-24 sm:px-5 md:pb-8 ${full ? "max-w-3xl" : "max-w-2xl"}`}>{children}</main>
+        <main className={`mx-auto w-full px-3 py-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-5 md:pb-8 ${full ? "max-w-3xl" : "max-w-2xl"}`}>{children}</main>
       </div>
 
       <RightRail />
@@ -124,7 +124,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       )}
 
       {toast && (
-        <Link href={toast.link} onClick={() => setToast(null)} className="fixed inset-x-3 top-3 z-50 mx-auto flex max-w-sm items-center gap-3 rounded-3xl border border-mist bg-white/95 p-3 shadow-pop backdrop-blur md:left-auto md:right-6 md:top-6 md:mx-0">
+        <Link href={toast.link} onClick={() => setToast(null)} style={{ top: "calc(0.75rem + env(safe-area-inset-top))" }} className="fixed inset-x-3 z-50 mx-auto flex max-w-sm items-center gap-3 rounded-3xl border border-mist bg-white/95 p-3 shadow-pop backdrop-blur md:left-auto md:right-6 md:top-6 md:mx-0">
           <Avatar p={{ full_name: toast.who.replace(/^(Dr\.|Mr\.|Ms\.|Mx\.|Prof\.) /, ""), avatar_url: toast.avatar }} size={42} />
           <div className="min-w-0 flex-1">
             <div className="text-sm font-bold">{toast.who}</div>

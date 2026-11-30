@@ -224,11 +224,11 @@ export function RoomMiniBar() {
   const path = usePathname();
   const router = useRouter();
   if (S.endedNote) return (
-    <div role="status" className="fixed inset-x-3 bottom-20 z-30 mx-auto max-w-sm rounded-2xl bg-ink px-4 py-3 text-sm font-semibold text-white shadow-pop md:bottom-6">The host ended the room.</div>
+    <div role="status" style={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }} className="fixed inset-x-3 z-30 mx-auto max-w-sm rounded-2xl bg-ink px-4 py-3 text-sm font-semibold text-white shadow-pop md:!bottom-6">The host ended the room.</div>
   );
   if (!S.id || !S.room?.live || path === `/rooms/${S.id}`) return null;
   return (
-    <div className="fixed inset-x-3 bottom-20 z-30 mx-auto flex max-w-md items-center gap-2 rounded-2xl bg-gradient-to-r from-brand to-brand2 p-2 pl-3 text-white shadow-pop md:bottom-6">
+    <div style={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }} className="fixed inset-x-3 z-30 mx-auto flex max-w-md items-center gap-2 rounded-2xl bg-gradient-to-r from-brand to-brand2 p-2 pl-3 text-white shadow-pop md:!bottom-6">
       <button className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => router.push(`/rooms/${S.id}`)}>
         <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-white" />
         <span className="min-w-0">

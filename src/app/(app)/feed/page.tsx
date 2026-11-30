@@ -224,7 +224,7 @@ export default function Feed() {
         );
       })}
       {likersOf && <LikersSheet postId={likersOf} onClose={closeLikers} />}
-      {toast && <div className="fixed inset-x-0 bottom-24 z-50 mx-auto w-fit rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white shadow-pop md:bottom-8">{toast}</div>}
+      {toast && <div style={{ bottom: "calc(6rem + env(safe-area-inset-bottom))" }} className="fixed inset-x-0 z-50 mx-auto w-fit rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white shadow-pop md:!bottom-8">{toast}</div>}
       {report && <ReportDialog userId={report.user} postId={report.post} onClose={() => setReport(null)} />}
     </div>
   );

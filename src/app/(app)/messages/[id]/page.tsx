@@ -57,7 +57,7 @@ export default function Chat({ params }: { params: Promise<{ id: string }> }) {
   const title = conv?.is_group ? conv.title : others[0] ? displayName(others[0]) : "Chat";
 
   return (
-    <div className="card flex h-[calc(100dvh-170px)] flex-col overflow-hidden p-0 md:h-[calc(100dvh-56px)]">
+    <div className="card flex h-[calc(100dvh-170px-env(safe-area-inset-bottom)-env(safe-area-inset-top))] flex-col overflow-hidden p-0 md:h-[calc(100dvh-56px)]">
       <div className="flex items-center gap-3 border-b border-mist/70 px-3 py-2.5">
         <Link href="/messages" className="grid h-9 w-9 place-items-center rounded-full hover:bg-cream" aria-label="Back"><Icon name="back" /></Link>
         {conv?.is_group && <div className="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-accent to-brand2 font-bold text-white">{(conv.title || "G")[0]}</div>}
