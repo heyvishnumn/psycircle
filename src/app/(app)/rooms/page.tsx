@@ -9,7 +9,7 @@ import { Avatar } from "@/components/Avatar";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
 
 type Room = { id: string; title: string; is_private: boolean; created_at: string; host: Profile; room_participants: { user_id: string; last_seen: string }[] };
-const recent = (r: Room) => r.room_participants.filter((p) => Date.now() - new Date(p.last_seen).getTime() < 90000).length;
+const recent = (r: Room) => r.room_participants.filter((p) => Date.now() - new Date(p.last_seen).getTime() < 180000).length;
 
 export default function Rooms() {
   const { me } = useAuth();

@@ -86,11 +86,20 @@ function useRoomState() {
         if (why === "ROOM_DELETED") { closeRef.current(); return; }
         if (why === "DUPLICATE_IDENTITY") { setStatus("You joined this room on another device or tab, so this one was disconnected."); return; }
         setStatus(`Reconnecting… (${why})`);
-        setTimeout(() => { if (!leaving.current && document.visibilityState === "visible") connect(); }, 2000);
+        // Reconnect even when the app is minimised, so the room keeps playing in the background.
+        setTimeout(() => { if (!leaving.current) connect(); }, 2000);
       });
       await r.connect(j.url, j.token);
       lk.current = r; setCanSpeak(j.canSpeak); setMicOn(false); setStatus(""); syncOnline();
       r.startAudio().catch(() => setStatus("Tap anywhere to turn on sound"));
+      // Show the room in the phone's media controls (lock screen / notification shade). This tells the
+      // phone a live call is playing, so it is far less likely to pause it when the app is minimised.
+      if ("mediaSession" in navigator && roomRef.current) {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: roomRef.current.title, artist: "PsyHuddle live room", artwork: [{ src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" }] });
+        navigator.mediaSession.playbackState = "playing";
+        try { navigator.mediaSession.setActionHandler("pause", () => { r.localParticipant.setMicrophoneEnabled(false); setMicOn(false); }); } catch { /* not supported */ }
+        try { navigator.mediaSession.setActionHandler("play", () => { r.startAudio().catch(() => {}); }); } catch { /* not supported */ }
+      }
     } catch {
       setStatus("Couldn't connect to the voice server. Retrying…");
       setTimeout(() => { if (!leaving.current) connect(); }, 3000);
@@ -141,6 +150,7 @@ function useRoomState() {
       const r = lk.current; lk.current = null; r?.disconnect();
       sb().from("room_participants").delete().match({ room_id: id, user_id: me!.id });
       setRoom(null); roomRef.current = null; setParts([]); setMicOn(false); setCanSpeak(false);
+      if ("mediaSession" in navigator) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = "none"; }
     };
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 

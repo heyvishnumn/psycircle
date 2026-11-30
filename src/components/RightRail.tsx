@@ -45,7 +45,7 @@ export function RightRail() {
               <span className="rounded-full bg-gradient-to-br from-accent to-brand2 p-[2px]"><span className="block rounded-full bg-white p-[2px]"><Avatar p={r.host} size={36} /></span></span>
               <div className="min-w-0">
                 <div className="truncate text-sm font-semibold">{r.title}</div>
-                <div className="flex items-center gap-1.5 text-xs text-ink/50"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />{r.room_participants.filter((p) => Date.now() - new Date(p.last_seen).getTime() < 90000).length} listening</div>
+                <div className="flex items-center gap-1.5 text-xs text-ink/50"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />{r.room_participants.filter((p) => Date.now() - new Date(p.last_seen).getTime() < 180000).length} listening</div>
               </div>
             </Link>
           ))}
