@@ -75,18 +75,21 @@ function Shell({ children }: { children: React.ReactNode }) {
 
   if (!me) return null;
   const on = (h: string) => path.startsWith(h);
+  const count = (n: number) => (n > 99 ? "99+" : n);
+  const pip = (n: number, cls = "") => n > 0 && <span className={`absolute grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-onaccent ${cls}`}>{count(n)}</span>;
   const side = (href: string, label: string, icon: React.ReactNode, badge = 0) => (
-    <Link key={href} href={href} className={`group flex items-center gap-3 rounded-2xl px-3 py-2.5 text-[15px] transition ${on(href) ? "bg-soft font-bold text-brand" : "font-medium text-ink/75 hover:bg-white hover:text-ink"}`}>
-      <span className="relative">{icon}{badge > 0 && <span className="absolute -right-2 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-onaccent">{badge > 99 ? "99+" : badge}</span>}</span>
+    <Link key={href} href={href} aria-label={label} className={`group flex items-center gap-3 rounded-2xl px-3 py-2.5 text-[15px] transition ${on(href) ? "bg-soft font-semibold text-ink" : "font-medium text-muted hover:bg-surface hover:text-ink"}`}>
+      <span className="relative">{icon}{pip(badge, "-right-2 -top-1.5")}</span>
       <span className="hidden lg:inline">{label}</span>
     </Link>
   );
   const full = path.startsWith("/rooms/") || path.startsWith("/messages/");
+  const chat = path.startsWith("/messages/");
 
   return (
     <div className="mx-auto min-h-screen max-w-7xl md:grid md:grid-cols-[84px_1fr] lg:grid-cols-[250px_1fr] xl:grid-cols-[250px_1fr_320px]">
       {/* Desktop side menu */}
-      <aside className="sticky top-0 hidden h-screen flex-col gap-1 border-r border-mist/70 px-3 py-5 md:flex">
+      <aside className="sticky top-0 hidden h-screen flex-col gap-1 border-r border-mist px-3 py-5 md:flex">
         <Link href="/feed" className="mb-5 px-2"><span className="lg:hidden"><Logo small /></span><span className="hidden lg:inline"><Logo /></span></Link>
         {NAV.map((n) => side(n.href, n.label, <Icon name={n.icon} filled={false} />, n.href === "/messages" ? chats : 0))}
         {side("/notifications", "Notifications", <Icon name="bell" />, unread)}
@@ -98,50 +101,56 @@ function Shell({ children }: { children: React.ReactNode }) {
 
       <div className="min-w-0">
         {/* Phone top bar */}
-        <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-mist/70 bg-cream/85 px-4 py-2.5 backdrop-blur-xl md:hidden" style={{ paddingTop: "calc(0.625rem + env(safe-area-inset-top))" }}>
-          <Link href="/feed"><Logo small /></Link>
-          <div className="ml-auto flex items-center gap-1">
-            <Link href="/notifications" className="relative rounded-full p-2 text-ink/80 hover:bg-white" aria-label="Notifications">
+        <header className="sticky top-0 z-20 flex items-center gap-2 bg-cream/85 px-5 py-2 backdrop-blur-xl md:hidden" style={{ paddingTop: "calc(0.5rem + env(safe-area-inset-top))" }}>
+          <Link href="/feed" aria-label="Home"><Logo small /></Link>
+          <div className="ml-auto flex items-center gap-2">
+            <Link href="/notifications" className="relative rounded-full p-2 text-ink hover:bg-surface" aria-label="Notifications">
               <Icon name="bell" />
-              {unread > 0 && <span className="absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-onaccent">{unread > 99 ? "99+" : unread}</span>}
+              {pip(unread, "right-0.5 top-0.5")}
             </Link>
-            <Link href={`/u/${me.username}`} aria-label="My profile" className="ml-1 rounded-full ring-2 ring-brand/30 ring-offset-2 ring-offset-cream"><Avatar p={me} size={30} /></Link>
+            <Link href={`/u/${me.username}`} aria-label="My profile" className="rounded-full"><Avatar p={me} size={34} /></Link>
           </div>
         </header>
-        <main className={`mx-auto w-full px-3 py-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-5 md:pb-8 ${full ? "max-w-3xl" : "max-w-2xl"}`}>{children}</main>
+        <main className={`mx-auto w-full px-4 py-3 sm:px-5 md:py-5 md:pb-8 ${chat ? "pb-0" : "pb-[calc(7rem+env(safe-area-inset-bottom))]"} ${full ? "max-w-3xl" : "max-w-2xl"}`}>{children}</main>
       </div>
 
       <RightRail />
 
       {popup && (
-        <div className="fixed inset-x-4 top-20 z-50 mx-auto max-w-sm rounded-3xl bg-gradient-to-br from-brand to-brand2 p-4 text-white shadow-pop">
-          <div className="flex items-center gap-2 text-sm font-semibold"><Icon name="mic" size={18} /> {popup.body}</div>
-          <div className="mt-3 flex gap-2">
-            <Link href={popup.link} onClick={() => setPopup(null)} className="btn flex-1 bg-white text-brand">Join now</Link>
-            <button className="btn flex-1 border border-white/40 text-white" onClick={() => setPopup(null)}>Not now</button>
+        <div role="alertdialog" className="slidein fixed inset-x-4 top-20 z-50 mx-auto max-w-sm overflow-hidden rounded-3xl bg-gradient-to-br from-c1 to-surface p-4 shadow-pop">
+          <span className="aura" aria-hidden />
+          <div className="relative flex items-center gap-2 text-sm font-semibold"><span className="eq text-brand" aria-hidden><i /><i /><i /><i /></span> {popup.body}</div>
+          <div className="relative mt-3 flex gap-2">
+            <Link href={popup.link} onClick={() => setPopup(null)} className="btn-primary flex-1">Join now</Link>
+            <button className="btn-ghost flex-1" onClick={() => setPopup(null)}>Not now</button>
           </div>
         </div>
       )}
 
       {toast && (
-        <Link href={toast.link} onClick={() => setToast(null)} style={{ top: "calc(0.75rem + env(safe-area-inset-top))" }} className="fixed inset-x-3 z-50 mx-auto flex max-w-sm items-center gap-3 rounded-3xl border border-mist bg-white/95 p-3 shadow-pop backdrop-blur md:left-auto md:right-6 md:top-6 md:mx-0">
+        <Link href={toast.link} onClick={() => setToast(null)} style={{ top: "calc(0.75rem + env(safe-area-inset-top))" }} className="slidein fixed inset-x-3 z-50 mx-auto flex max-w-sm items-center gap-3 rounded-3xl border border-mist bg-soft/95 p-3 shadow-pop backdrop-blur md:left-auto md:right-6 md:top-6 md:mx-0">
           <Avatar p={{ full_name: toast.who.replace(/^(Dr\.|Mr\.|Ms\.|Mx\.|Prof\.) /, ""), avatar_url: toast.avatar }} size={42} />
           <div className="min-w-0 flex-1">
             <div className="text-sm font-bold">{toast.who}</div>
-            <div className="truncate text-sm text-ink/60">{toast.body}</div>
+            <div className="truncate text-sm text-muted">{toast.body}</div>
           </div>
-          <span className="rounded-full bg-soft px-3 py-1 text-xs font-bold text-brand">Reply</span>
+          <span className="rounded-full bg-brand px-3 py-1 text-xs font-bold text-onbrand">Reply</span>
         </Link>
       )}
 
       <RoomMiniBar />
 
-      {/* Phone tab bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-mist/70 bg-white/90 backdrop-blur-xl md:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-        {NAV.map((n) => (
-          <Link key={n.href} href={n.href} className={`flex flex-col items-center gap-0.5 pb-2 pt-1.5 text-[10.5px] ${on(n.href) ? "font-bold text-brand" : "font-medium text-ink/50"}`}>
-            <span className={`relative grid h-8 w-12 place-items-center rounded-full transition ${on(n.href) ? "bg-soft" : ""}`}><Icon name={n.icon} size={21} />{n.href === "/messages" && chats > 0 && <span className="absolute right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-onaccent">{chats > 99 ? "99+" : chats}</span>}</span>
-            {n.label}
+      {/* Phone tab bar, with Rooms raised in the centre */}
+      <nav className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-around border-t border-mist bg-nav px-2.5 pt-2 md:hidden" style={{ paddingBottom: "calc(0.5rem + env(safe-area-inset-bottom))" }}>
+        {NAV.map((n) => n.href === "/rooms" ? (
+          <Link key={n.href} href={n.href} aria-label={n.label} aria-current={on(n.href) ? "page" : undefined} className="-mt-[30px] grid h-[58px] w-[58px] place-items-center rounded-full bg-brand text-onbrand shadow-[0_0_0_6px_rgb(var(--nav))] transition active:scale-95">
+            <Icon name="mic" size={26} />
+          </Link>
+        ) : (
+          <Link key={n.href} href={n.href} aria-label={n.label} aria-current={on(n.href) ? "page" : undefined} className={`relative flex h-11 w-12 flex-col items-center justify-center gap-1 transition ${on(n.href) ? "text-ink" : "text-muted"}`}>
+            <Icon name={n.icon} size={22} />
+            <span className={`h-1 w-1 rounded-full transition ${on(n.href) ? "bg-brand" : "bg-transparent"}`} />
+            {n.href === "/messages" && pip(chats, "right-0.5 top-0")}
           </Link>
         ))}
       </nav>

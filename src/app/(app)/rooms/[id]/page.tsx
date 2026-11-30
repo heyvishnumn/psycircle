@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
+import { Icon } from "@/components/Icon";
 import { useRoomSession, type Part } from "@/components/RoomSession";
 import { myConnections, other } from "@/lib/connections";
 import { displayName, type Profile } from "@/lib/types";
@@ -22,82 +23,155 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
   const status = current ? S.status : "Connecting…";
   const { mine, isMod, hands, stage, audience, speaking, actErr, canSpeak, micOn, loadParts, setRole, inviteUp, answerInvite, toggleHand, toggleMic, leaveStage, leave, endRoom } = S;
 
-  const person = (p: Part) => (
-    <div key={p.user_id} className="flex flex-col items-center gap-1 text-center">
-      <div className={`rounded-full p-0.5 ${speaking.includes(p.user_id) ? "ring-4 ring-coral" : ""}`}><Avatar p={p.profiles} size={56} /></div>
-      <div className="max-w-20 truncate text-xs font-semibold">{p.hand_raised && "✋ "}{p.profiles.full_name.split(" ")[0]}</div>
-      <div className="text-[10px] text-ink/50">{p.role !== "listener" && p.role !== "speaker" ? p.role : ""}</div>
-      {isMod && p.user_id !== me!.id && !room?.is_private && (
-        <div className="flex gap-1 text-[10px]">
-          {p.role === "listener" ? (p.hand_raised ? <button className="underline" onClick={() => setRole(p.user_id, "speaker")}>Accept</button>
-              : p.invited_up ? <span className="text-ink/50">Invited…</span>
-              : <button className="underline" onClick={() => inviteUp(p.user_id)}>Invite up</button>)
-            : p.role !== "host" && <button className="underline" onClick={() => setRole(p.user_id, "listener")}>Move down</button>}
-          {mine?.role === "host" && p.role === "speaker" && <button className="underline" onClick={() => setRole(p.user_id, "moderator")}>Make mod</button>}
-        </div>
-      )}
-    </div>
+  const [sel, setSel] = useState<Part | null>(null);
+  const first = (p: Part) => p.profiles.full_name.replace(/^Dr\.? /, "").split(" ")[0];
+  const roleLabel = (p: Part) => (p.role === "host" ? "Host" : p.role === "moderator" ? "Moderator" : p.role === "speaker" ? "Speaker" : "");
+  const canManage = (p: Part) => isMod && p.user_id !== me!.id && !room?.is_private;
+  const face = (p: Part, size: number) => (
+    <span className={`spk relative inline-block ${speaking.includes(p.user_id) ? "on" : ""}`}>
+      <Avatar p={p.profiles} size={size} />
+      {p.hand_raised && <span className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-accent text-onaccent ring-2 ring-cream" aria-label="Hand raised"><Icon name="hand" size={13} /></span>}
+    </span>
   );
+  const tap = (p: Part) => canManage(p) ? { role: "button", tabIndex: 0, onClick: () => setSel(p), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter") setSel(p); } } : {};
+
+  const host = stage.find((p) => p.role === "host") || stage[0];
+  const ring = stage.filter((p) => p !== host);
+  const orbit = ring.slice(0, 8);
+  const extra = ring.slice(8);
+  const live = !!room?.live;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
-      <button className="text-sm font-semibold text-ink/60 hover:text-ink" onClick={() => router.push("/rooms")}>← All rooms</button>
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand via-brand2 to-accent p-5 text-white shadow-card">
-        <div className="flex w-fit items-center gap-2 rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-bold tracking-wide backdrop-blur">{room?.live && <span className="h-2 w-2 animate-pulse rounded-full bg-white" />}{room?.live ? "LIVE" : "ENDED"}{room?.is_private && " · Private"}</div>
-        <h1 className="mt-2 text-2xl font-extrabold tracking-tight">{room?.title}</h1>
-        {status && <p className="mt-2 text-sm text-white/85">{status}</p>}
+    <div className="-mx-4 -mt-3 flex min-h-[calc(100dvh-9rem)] flex-col bg-[radial-gradient(120%_70%_at_50%_30%,rgb(var(--c1)/0.75),rgb(var(--bg))_70%)] sm:-mx-5 md:mx-0 md:mt-0 md:min-h-[calc(100dvh-3rem)] md:rounded-3xl">
+      <div className="flex items-center justify-between px-4 pt-3">
+        <button className="grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-surface" aria-label="All rooms" onClick={() => router.push("/rooms")}><Icon name="back" /></button>
+        <span className="flex items-center gap-2 text-sm text-muted">{live && <span className="eq text-brand" aria-hidden><i /><i /><i /><i /></span>}{live ? `${audience.length} listening` : "Ended"}{room?.is_private && " · Private"}</span>
+        <span className="w-10" />
       </div>
+      <div className="px-6 pt-1 text-center">
+        <h1 className="text-[22px] font-bold leading-tight">{room?.title}</h1>
+        <p className="mt-1 text-sm text-muted">{room?.is_private ? "Private room" : "Public room"}. Not recorded.{status ? ` ${status}` : ""}</p>
+      </div>
+
       {isMod && hands.length > 0 && (
-        <div className="card space-y-2 border-accent">
-          <div className="label">✋ Hands raised</div>
+        <div className="slidein mx-4 mt-4 space-y-2 rounded-3xl bg-surface p-4">
+          <div className="label flex items-center gap-1.5 text-accent"><Icon name="hand" size={14} /> Hands raised</div>
           {hands.map((h) => (
-            <div key={h.user_id} className="flex items-center gap-3">
-              <Avatar p={h.profiles} size={30} /><span className="flex-1 text-sm font-semibold">{displayName(h.profiles)}</span>
-              <button className="btn-primary" onClick={() => setRole(h.user_id, "speaker")}>Let them speak</button>
-              <button className="btn-ghost" onClick={async () => { await sb().from("room_participants").update({ hand_raised: false }).match({ room_id: id, user_id: h.user_id }); loadParts(); }}>Dismiss</button>
+            <div key={h.user_id} className="flex flex-wrap items-center gap-2">
+              <Avatar p={h.profiles} size={30} /><span className="min-w-0 flex-1 truncate text-sm font-semibold">{displayName(h.profiles)}</span>
+              <button className="btn-primary !py-2" onClick={() => setRole(h.user_id, "speaker")}>Let them speak</button>
+              <button className="btn-ghost !py-2" onClick={async () => { await sb().from("room_participants").update({ hand_raised: false }).match({ room_id: id, user_id: h.user_id }); loadParts(); }}>Dismiss</button>
             </div>
           ))}
         </div>
       )}
-      {room?.live && !room.is_private && mine?.role === "listener" && mine.invited_up && (
-        <div role="alertdialog" className="card flex flex-wrap items-center gap-3 border-2 border-brand">
-          <span className="text-2xl" aria-hidden>🎙️</span>
-          <p className="flex-1 text-sm font-semibold">You&apos;ve been invited to speak. Join the speakers?</p>
+      {live && !room!.is_private && mine?.role === "listener" && mine.invited_up && (
+        <div role="alertdialog" className="slidein mx-4 mt-4 flex flex-wrap items-center gap-3 rounded-3xl border border-brand/50 bg-surface p-4">
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-brand/15 text-brand" aria-hidden><Icon name="mic" size={20} /></span>
+          <p className="min-w-0 flex-1 text-sm font-semibold">You&apos;ve been invited to speak. Join the speakers?</p>
           <button className="btn-primary" onClick={() => answerInvite(true)}>Join speakers</button>
           <button className="btn-ghost" onClick={() => answerInvite(false)}>Not now</button>
         </div>
       )}
-      {actErr && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{actErr}</p>}
-      <div className="card">
-        <div className="label">On stage</div>
-        <div className="grid grid-cols-4 gap-4 sm:grid-cols-6">{stage.map(person)}</div>
-        {audience.length > 0 && (<><div className="label mt-5">Listening ({audience.length})</div>
-          <div className="grid grid-cols-4 gap-4 sm:grid-cols-6">{audience.map(person)}</div></>)}
-      </div>
-      {room?.live && (
-        <div className="flex flex-wrap gap-2">
-          {canSpeak ? (
-            <button className={micOn ? "btn-coral" : "btn-primary"} onClick={toggleMic}>{micOn ? "Mute" : "Unmute mic"}</button>
-          ) : (
-            <button className="btn-primary" onClick={toggleHand}>{mine?.hand_raised ? "Lower hand" : "✋ Raise hand"}</button>
-          )}
-          {!room.is_private && (mine?.role === "speaker" || mine?.role === "moderator") && <button className="btn-ghost" onClick={leaveStage}>Leave stage</button>}
-          {mine?.role === "host" && room.is_private && <button className="btn-ghost" onClick={async () => { setInviting(!inviting); setFriends((await myConnections(me!.id)).filter((c) => c.status === "accepted").map((c) => other(c, me!.id))); }}>Invite</button>}
-          {room.is_private && <button className="btn-ghost" onClick={() => navigator.clipboard.writeText(`${location.origin}/rooms/join/${room.invite_code}`).then(() => alert("Room link copied. Paste it into a chat."))}>Copy room link</button>}
-          {mine?.role === "host" ? (
-            <button className="btn-ghost ml-auto text-red-700" onClick={async () => { await endRoom(); router.replace("/rooms"); }}>End room</button>
-          ) : <button className="btn-ghost ml-auto" onClick={() => { leave(); router.push("/rooms"); }}>Leave room</button>}
+      {actErr && <p className="mx-4 mt-3 rounded-2xl bg-danger/10 px-3 py-2 text-sm text-danger">{actErr}</p>}
+
+      {/* Speakers circle the host */}
+      {host && (
+        <div className="relative mx-auto mt-10 aspect-square w-[min(300px,78%)]">
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center" {...tap(host)}>
+            <span className="glow" aria-hidden />
+            <span className="relative">{face(host, 96)}</span>
+            <small className="relative mt-1.5 block whitespace-nowrap text-xs text-muted">{first(host)}{host.role === "host" ? ", host" : ""}</small>
+          </div>
+          {orbit.map((p, i) => {
+            const a = (i / orbit.length) * Math.PI * 2 - Math.PI / 2;
+            return (
+              <div key={p.user_id} className="absolute -translate-x-1/2 -translate-y-1/2 text-center" style={{ left: `${50 + Math.cos(a) * 44}%`, top: `${50 + Math.sin(a) * 44}%` }} {...tap(p)}>
+                <div className="rise" style={{ "--i": i } as React.CSSProperties}>
+                  {face(p, orbit.length > 6 ? 48 : 56)}
+                  <small className="mt-1 block max-w-[76px] truncate text-xs text-muted">{first(p)}{p.role === "moderator" ? " · mod" : ""}</small>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
+      {extra.length > 0 && (
+        <div className="mx-4 mt-6 grid grid-cols-4 gap-3 sm:grid-cols-6">
+          {extra.map((p) => <div key={p.user_id} className="text-center" {...tap(p)}>{face(p, 52)}<small className="mt-1 block truncate text-xs text-muted">{first(p)}</small></div>)}
+        </div>
+      )}
+
+      {audience.length > 0 && (
+        <div className="mx-4 mt-8">
+          <div className="mb-3 text-sm text-muted">Listening ({audience.length}){isMod && !room?.is_private && " · tap someone to invite them up"}</div>
+          <div className="grid grid-cols-5 gap-3 sm:grid-cols-8">
+            {audience.map((p, i) => (
+              <div key={p.user_id} className="rise text-center" style={{ "--i": i } as React.CSSProperties} {...tap(p)}>
+                {face(p, 44)}
+                <small className="mt-1 block truncate text-[11px] text-muted">{p.invited_up ? "Invited…" : first(p)}</small>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {inviting && (
-        <div className="card divide-y divide-mist">
-          {friends.length === 0 && <p className="muted">No connections to invite yet.</p>}
+        <div className="slidein mx-4 mt-6 divide-y divide-mist rounded-3xl bg-surface px-4 py-2">
+          {friends.length === 0 && <p className="muted py-2">No connections to invite yet.</p>}
           {friends.map((f) => (
-            <div key={f.id} className="flex items-center gap-3 py-2"><Avatar p={f} size={30} /><span className="flex-1">{displayName(f)}</span>
-              <button className="btn-ghost" onClick={async (e) => { (e.target as HTMLButtonElement).textContent = "Invited"; await sb().from("room_invites").insert({ room_id: id, user_id: f.id }); }}>Invite</button></div>
+            <div key={f.id} className="flex items-center gap-3 py-2"><Avatar p={f} size={30} /><span className="min-w-0 flex-1 truncate">{displayName(f)}</span>
+              <button className="btn-ghost !py-2" onClick={async (e) => { (e.target as HTMLButtonElement).textContent = "Invited"; await sb().from("room_invites").insert({ room_id: id, user_id: f.id }); }}>Invite</button></div>
           ))}
         </div>
       )}
+
+      {/* Controls */}
+      {live && (
+        <div className="mt-auto flex items-start justify-center gap-4 px-4 pb-4 pt-8 sm:gap-6">
+          {mine?.role === "host" ? (
+            <Dock label="End room" tone="danger" onClick={async () => { if (confirm("End this room for everyone?")) { await endRoom(); router.replace("/rooms"); } }}><Icon name="x" /></Dock>
+          ) : <Dock label="Leave" tone="danger" onClick={() => { leave(); router.push("/rooms"); }}><Icon name="x" /></Dock>}
+          {canSpeak ? (
+            <Dock big label={micOn ? "Mute" : "Unmute"} tone={micOn ? "brand" : "soft"} onClick={toggleMic}><Icon name={micOn ? "mic" : "micoff"} size={30} /></Dock>
+          ) : (
+            <Dock big label={mine?.hand_raised ? "Lower hand" : "Raise hand"} tone={mine?.hand_raised ? "peach" : "brand"} onClick={toggleHand}><span key={String(mine?.hand_raised)} className={mine?.hand_raised ? "wig" : ""}><Icon name="hand" size={30} /></span></Dock>
+          )}
+          {!room!.is_private && (mine?.role === "speaker" || mine?.role === "moderator") && <Dock label="Leave stage" onClick={leaveStage}><Icon name="back" className="-rotate-90" /></Dock>}
+          {mine?.role === "host" && room!.is_private && <Dock label="Invite" tone={inviting ? "brand" : "soft"} onClick={async () => { setInviting(!inviting); setFriends((await myConnections(me!.id)).filter((c) => c.status === "accepted").map((c) => other(c, me!.id))); }}><Icon name="plus" /></Dock>}
+          {room!.is_private && <Dock label="Copy link" onClick={() => navigator.clipboard.writeText(`${location.origin}/rooms/join/${room!.invite_code}`).then(() => alert("Room link copied. Paste it into a chat."))}><Icon name="link" /></Dock>}
+        </div>
+      )}
+
+      {/* Moderator actions for one person */}
+      {sel && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center" onClick={() => setSel(null)}>
+          <div role="dialog" aria-label={displayName(sel.profiles)} className="slidein w-full max-w-sm rounded-t-3xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-3"><Avatar p={sel.profiles} size={48} /><div className="min-w-0"><div className="truncate font-bold">{displayName(sel.profiles)}</div><div className="text-sm text-muted">{roleLabel(sel) || "Listening"}{sel.hand_raised && " · hand raised"}</div></div></div>
+            <div className="mt-4 grid gap-2">
+              {sel.role === "listener"
+                ? sel.hand_raised ? <button className="btn-primary" onClick={() => { setRole(sel.user_id, "speaker"); setSel(null); }}>Accept, let them speak</button>
+                  : sel.invited_up ? <p className="muted text-center">Invited to speak. Waiting for them…</p>
+                  : <button className="btn-primary" onClick={() => { inviteUp(sel.user_id); setSel(null); }}>Invite up to speak</button>
+                : sel.role !== "host" && <button className="btn-ghost" onClick={() => { setRole(sel.user_id, "listener"); setSel(null); }}>Move down to listeners</button>}
+              {mine?.role === "host" && sel.role === "speaker" && <button className="btn-ghost" onClick={() => { setRole(sel.user_id, "moderator"); setSel(null); }}>Make moderator</button>}
+              <button className="btn-ghost" onClick={() => router.push(`/u/${sel.profiles.username}`)}>View profile</button>
+              <button className="py-2 text-sm font-semibold text-muted" onClick={() => setSel(null)}>Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const TONE = { danger: "bg-[#3a1f2a] text-danger", brand: "bg-brand text-onbrand", peach: "bg-accent text-onaccent", soft: "bg-soft text-ink" };
+function Dock({ children, label, onClick, big, tone = "soft" }: { children: React.ReactNode; label: string; onClick: () => void; big?: boolean; tone?: keyof typeof TONE }) {
+  const look = TONE[tone];
+  return (
+    <div className="flex w-[74px] flex-col items-center gap-1.5">
+      <button aria-label={label} onClick={onClick} className={`grid place-items-center rounded-full transition active:scale-95 ${big ? "h-[74px] w-[74px] -mt-2.5" : "h-[54px] w-[54px]"} ${look}`}>{children}</button>
+      <span className="text-center text-[11px] font-medium leading-tight text-muted">{label}</span>
     </div>
   );
 }

@@ -24,7 +24,7 @@ export function ProfileFields({ v, set }: { v: ProfileDraft; set: (p: ProfileDra
         <div className="grid grid-cols-2 gap-2">
           {(Object.keys(ROLE_LABEL) as Role[]).map((r) => (
             <button type="button" key={r} onClick={() => set({ ...v, role: r })}
-              className={`rounded-xl border px-3 py-2 text-left text-sm ${v.role === r ? "border-ink bg-brand text-white" : "border-mist bg-white"}`}>
+              className={`rounded-xl border px-3 py-2 text-left text-sm ${v.role === r ? "border-brand bg-brand text-onbrand" : "border-mist bg-surface"}`}>
               {ROLE_LABEL[r]}
             </button>
           ))}
@@ -102,7 +102,7 @@ function ChipPicker({ groups, value, onChange, addLabel }: { groups: [string, st
     const on = has(x);
     return (
       <button type="button" key={x} onClick={() => toggle(x)} aria-pressed={on}
-        className={`px-3 py-1.5 rounded-full text-sm border transition ${on ? "bg-brand text-white border-ink" : "bg-white text-ink border-mist hover:border-ink/40"}`}>
+        className={`px-3 py-1.5 rounded-full text-sm border transition ${on ? "bg-brand text-onbrand border-brand" : "bg-surface text-ink border-mist hover:border-brand/40"}`}>
         {on ? "✓ " : ""}{x}
       </button>
     );
@@ -111,7 +111,7 @@ function ChipPicker({ groups, value, onChange, addLabel }: { groups: [string, st
     <div className="space-y-2">
       {groups.map(([title, opts]) => (
         <div key={title || "all"}>
-          {title && <div className="text-xs text-black/50 mb-1">{title}</div>}
+          {title && <div className="text-xs text-ink/50 mb-1">{title}</div>}
           <div className="flex flex-wrap gap-2">{opts.map(chip)}</div>
         </div>
       ))}

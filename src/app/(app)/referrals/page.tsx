@@ -4,11 +4,15 @@ import { useSearchParams } from "next/navigation";
 import { sb } from "@/lib/supabase";
 import { useLive } from "@/lib/useLive";
 import { useAuth } from "@/components/Auth";
+import { Seg } from "@/components/Seg";
 import { PersonRow } from "@/components/PersonRow";
+import { Avatar } from "@/components/Avatar";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
 
 type Ref = { id: string; sender: string; recipient: string; client_age_group: string | null; concern: string; urgency: string; mode: string; language: string | null; city: string | null; notes: string | null; status: string; response_note: string | null; created_at: string; s: Profile; r: Profile };
-const URG: Record<string, string> = { routine: "bg-cream", soon: "bg-[#F6E7B8]", urgent: "bg-accent text-onaccent" };
+const URG: Record<string, string> = { routine: "bg-soft text-ink2", soon: "bg-accent/15 text-accent", urgent: "bg-danger/15 text-danger" };
+const STATUS: Record<string, string> = { sent: "bg-accent/15 text-accent", accepted: "bg-ok/15 text-ok", completed: "bg-soft text-ink2", declined: "bg-danger/15 text-danger" };
+const STEPS = ["sent", "accepted", "completed"];
 
 function Referrals() {
   const { me } = useAuth();
@@ -52,11 +56,10 @@ function Referrals() {
     <div className="mx-auto max-w-2xl space-y-4">
       <h1 className="h1">Referrals</h1>
       <p className="muted">Refer a client to a registered psychologist. Never include the client&apos;s name, contact details or anything that identifies them. Share those directly once the referral is accepted.</p>
-      <div className="flex gap-1">
-        {canReceive && <button onClick={() => setTab("received")} className={`rounded-full px-3 py-1.5 text-sm ${tab === "received" ? "bg-brand text-white" : "bg-white"}`}>Received</button>}
-        {canSend && <button onClick={() => setTab("sent")} className={`rounded-full px-3 py-1.5 text-sm ${tab === "sent" ? "bg-brand text-white" : "bg-white"}`}>Sent</button>}
-        {canSend && <button onClick={() => { setTab("new"); setMsg(""); }} className={`rounded-full px-3 py-1.5 text-sm ${tab === "new" ? "bg-brand text-white" : "bg-white"}`}>+ New referral</button>}
-      </div>
+      {(canSend || canReceive) && <Seg value={tab} onChange={(k) => { setTab(k); if (k === "new") setMsg(""); }} items={[
+        ...(canReceive ? [["received", "Received"] as [string, string]] : []),
+        ...(canSend ? [["sent", "Sent"] as [string, string], ["new", "+ New referral"] as [string, string]] : []),
+      ]} />}
 
       {!canSend && <div className="card muted">Referrals are for practising professionals. As a {me!.role}, you can&apos;t send or receive them.</div>}
 
@@ -91,22 +94,30 @@ function Referrals() {
       {(tab === "received" || tab === "sent") && (
         <div className="space-y-3">
           {list.length === 0 && <div className="card muted">No referrals here yet.</div>}
-          {list.map((r) => {
+          {list.map((r, i) => {
             const who = tab === "received" ? r.s : r.r;
+            const step = STEPS.indexOf(r.status);
             return (
-              <div key={r.id} className="card space-y-2">
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="font-semibold">{tab === "received" ? "From" : "To"} {displayName(who)}</span>
-                  <span className="text-xs text-ink/40">{timeAgo(r.created_at)}</span>
-                  <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-semibold ${URG[r.urgency]}`}>{r.urgency}</span>
-                  <span className="rounded-full bg-soft px-2 py-0.5 text-xs font-semibold capitalize text-brand">{r.status}</span>
+              <div key={r.id} className="card rise space-y-2" style={{ "--i": i } as React.CSSProperties}>
+                <div className="flex items-center gap-2.5">
+                  <Avatar p={who} size={42} />
+                  <div className="min-w-0 flex-1"><div className="truncate font-semibold">{tab === "received" ? "From" : "To"} {displayName(who)}</div><div className="text-[13px] text-muted">{timeAgo(r.created_at)}</div></div>
+                  <span key={r.status} className={`pop whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold capitalize ${STATUS[r.status] || "bg-soft text-ink2"}`}>{r.status === "sent" && tab === "received" ? "New" : r.status}</span>
                 </div>
-                <p className="font-medium">{r.concern}</p>
-                <p className="text-sm text-ink/60">{[r.client_age_group, r.mode.replace("_", " "), r.language, r.city].filter(Boolean).join(" · ")}</p>
-                {r.notes && <p className="rounded-lg bg-cream p-2 text-sm">{r.notes}</p>}
+                <div><span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${URG[r.urgency]}`}>{r.urgency === "soon" ? "Within 2 weeks" : r.urgency}</span></div>
+                <p className="font-medium text-ink">{r.concern}</p>
+                <p className="text-sm text-muted">{[r.client_age_group, r.mode.replace("_", " "), r.language, r.city].filter(Boolean).join(" · ")}</p>
+                {r.notes && <p className="rounded-xl bg-cream p-2.5 text-sm text-ink2">{r.notes}</p>}
+                {step >= 0 && (
+                  <div className="grid grid-cols-3 gap-1.5 pt-1 text-xs">
+                    {["Sent", "Accepted", "Completed"].map((l, k) => (
+                      <div key={l} className={k <= step ? "text-ink" : "text-muted"}><i className="relative mb-1.5 block h-1 overflow-hidden rounded bg-soft"><i className={`absolute inset-0 origin-left bg-brand transition-transform duration-500 ${k <= step ? "scale-x-100" : "scale-x-0"}`} /></i>{l}</div>
+                    ))}
+                  </div>
+                )}
                 {r.response_note && <p className="text-sm italic">Reply: {r.response_note}</p>}
                 {tab === "received" && r.status === "sent" && (
-                  <div className="flex gap-2"><button className="btn-primary" onClick={() => respond(r.id, "accepted")}>Accept</button><button className="btn-ghost" onClick={() => respond(r.id, "declined")}>Decline</button></div>
+                  <div className="flex gap-2 pt-1"><button className="btn-ghost flex-1" onClick={() => respond(r.id, "declined")}>Decline</button><button className="btn-primary flex-1" onClick={() => respond(r.id, "accepted")}>Accept</button></div>
                 )}
                 {tab === "received" && r.status === "accepted" && <button className="btn-ghost" onClick={() => respond(r.id, "completed")}>Mark completed</button>}
               </div>

@@ -64,25 +64,23 @@ export default function Messages() {
             const { data, error } = await sb().rpc("create_group_chat", { group_title: title, members: picked });
             if (error) setErr(error.message); else router.push(`/messages/${data}`);
           }}>Create group</button>
-          {err && <p className="text-sm text-red-700">{err}</p>}
+          {err && <p className="text-sm text-danger">{err}</p>}
         </div>
       )}
-      <div className="card divide-y divide-mist/70 overflow-hidden p-0">
+      <div className="-mx-4 sm:-mx-5 md:mx-0">
         {convs.length === 0 && <p className="muted p-4">No conversations yet.</p>}
-        {convs.map((c) => {
+        {convs.map((c, i) => {
           const last = c.messages[0];
           const mine = c.conversation_members.find((m) => m.user_id === me!.id);
           const unread = last && mine && last.sender !== me!.id && last.created_at > mine.last_read_at;
           const p = pic(c);
           return (
-            <Link key={c.id} href={`/messages/${c.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-cream">
-              {c.is_group ? <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-brand2 font-bold text-white">{(c.title || "G")[0]}</div> : p ? <span className="relative shrink-0"><Avatar p={p} /><OnlineDot last={seen[p.id]} /></span> : null}
+            <Link key={c.id} href={`/messages/${c.id}`} style={{ "--i": i } as React.CSSProperties} className="rise flex items-center gap-3 px-4 py-3 transition hover:bg-surface sm:px-5 md:rounded-2xl">
+              {c.is_group ? <div className="grid h-[50px] w-[50px] shrink-0 place-items-center rounded-2xl bg-[#3f5f8a] text-lg font-semibold text-white">{(c.title || "G")[0]}</div> : p ? <span className="relative shrink-0"><Avatar p={p} size={50} /><OnlineDot last={seen[p.id]} size={13} /></span> : null}
               <div className="min-w-0 flex-1">
-                <div className={`truncate ${unread ? "font-bold" : "font-semibold"}`}>{name(c)}{c.is_group && <span className="ml-2 text-xs font-normal text-ink/50">{c.conversation_members.length} people</span>}</div>
-                <div className={`truncate text-sm ${unread ? "text-ink" : "text-ink/50"}`}>{last ? last.body : "No messages yet"}</div>
+                <div className="flex items-baseline gap-2"><div className={`min-w-0 flex-1 truncate text-[15px] ${unread ? "font-bold" : "font-semibold"}`}>{name(c)}{c.is_group && <span className="ml-2 text-xs font-normal text-ink/50">{c.conversation_members.length} people</span>}</div>{last && <span className="shrink-0 text-xs text-muted">{timeAgo(last.created_at)}</span>}</div>
+                <div className="flex items-center gap-2"><div className={`min-w-0 flex-1 truncate text-sm ${unread ? "text-ink" : "text-muted"}`}>{last ? last.body : "No messages yet"}</div>{unread && <span className="pop h-2.5 w-2.5 shrink-0 rounded-full bg-brand" aria-label="Unread" />}</div>
               </div>
-              {last && <span className="text-xs text-ink/40">{timeAgo(last.created_at)}</span>}
-              {unread && <span className="h-2.5 w-2.5 rounded-full bg-brand" />}
             </Link>
           );
         })}

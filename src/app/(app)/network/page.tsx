@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { sb } from "@/lib/supabase";
 import { useLive } from "@/lib/useLive";
 import { useAuth } from "@/components/Auth";
+import { Seg } from "@/components/Seg";
 import { PersonRow } from "@/components/PersonRow";
 import { usePresence } from "@/lib/presence";
 import { myConnections, openChat, other, type Conn } from "@/lib/connections";
@@ -71,16 +72,14 @@ function Network() {
   // Suggestions leave out people you're already connected with (a search still finds everyone).
   const connectedIds = new Set(accepted.map((c) => other(c, me!.id).id));
   const shown = q ? people : people.filter((p) => !connectedIds.has(p.id));
-  const TABS = [["connections", `Connections (${accepted.length})`], ["requests", `Requests${incoming.length ? ` (${incoming.length})` : ""}`], ["find", "Find people"], ["invite", "Invite"]];
+  const TABS = [["connections", `Connections (${accepted.length})`], ["requests", `Requests${incoming.length ? ` (${incoming.length})` : ""}`], ["find", <><span className="min-[400px]:hidden">Find</span><span className="hidden min-[400px]:inline">Find people</span></>], ["invite", "Invite"]];
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <h1 className="h1">Network</h1>
-      <div className="flex gap-1 overflow-x-auto rounded-full bg-white p-1 shadow-card [scrollbar-width:none]">
-        {TABS.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`flex-auto whitespace-nowrap rounded-full px-1.5 py-2 text-[13px] font-semibold min-[400px]:px-2.5 min-[400px]:text-sm transition ${tab === k ? "bg-gradient-to-r from-brand to-brand2 text-white shadow" : "text-ink/60 hover:text-ink"}`}>{l}</button>)}
-      </div>
+      <Seg items={TABS as [string, React.ReactNode][]} value={tab} onChange={setTab} />
 
       {tab === "connections" && (
-        <div className="card divide-y divide-mist/70">
+        <div className="card divide-y divide-mist py-2">
           {accepted.length === 0 && <p className="muted">No connections yet. Try <button className="underline" onClick={() => setTab("find")}>Find people</button>.</p>}
           {accepted.map((c) => { const p = other(c, me!.id); return <PersonRow key={c.id} p={p} last={seen[p.id]} right={connectBtn(p)} />; })}
         </div>
@@ -88,7 +87,7 @@ function Network() {
 
       {tab === "requests" && (
         <div className="space-y-4">
-          <div className="card divide-y divide-mist/70">
+          <div className="card divide-y divide-mist py-2">
             <div className="label">Received</div>
             {incoming.length === 0 && <p className="muted">No pending requests.</p>}
             {incoming.map((c) => (
@@ -98,12 +97,12 @@ function Network() {
                     <button className="btn-primary" onClick={async () => { await sb().from("connections").update({ status: "accepted", responded_at: new Date().toISOString() }).eq("id", c.id); load(); }}>Accept</button>
                     <button className="btn-ghost" onClick={async () => { await sb().from("connections").update({ status: "declined", responded_at: new Date().toISOString() }).eq("id", c.id); load(); }}>Ignore</button>
                   </div>} />
-                {c.note && <p className="pb-2 pl-14 text-sm italic text-ink/60">“{c.note}”</p>}
+                {c.note && <p className="pb-2 pl-14 text-sm italic text-muted">“{c.note}”</p>}
               </div>
             ))}
           </div>
           {outgoing.length > 0 && (
-            <div className="card divide-y divide-mist/70">
+            <div className="card divide-y divide-mist py-2">
               <div className="label">Sent</div>
               {outgoing.map((c) => <PersonRow key={c.id} p={c.addr} right={<button className="btn-ghost" onClick={async () => { await sb().from("connections").delete().eq("id", c.id); load(); }}>Withdraw</button>} />)}
             </div>
@@ -118,7 +117,7 @@ function Network() {
             <select className="input w-44" value={role} onChange={(e) => setRole(e.target.value as Role | "")}><option value="">Everyone</option>{(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
           </div>
           {!q && <div className="label">People you may know</div>}
-          <div className="card divide-y divide-mist/70">
+          <div className="card divide-y divide-mist py-2">
             {shown.length === 0 && <p className="muted">{q ? "Nobody matches that search." : "No new suggestions right now. Invite colleagues to grow the circle."}</p>}
             {shown.map((p) => <PersonRow key={p.id} p={p} right={connectBtn(p)} />)}
           </div>

@@ -2,7 +2,7 @@ import { Logo } from "./Icon";
 import Link from "next/link";
 export function AuthCard({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
-    <div className="grid min-h-screen place-items-center bg-[radial-gradient(ellipse_at_top,rgb(var(--soft)),rgb(var(--bg))_60%)] px-4 py-10">
+    <div className="grid min-h-screen place-items-center bg-[radial-gradient(ellipse_at_top,rgb(var(--c1)),rgb(var(--bg))_60%)] px-4 py-10">
       <div className="w-full max-w-sm">
         <Link href="/" className="mb-6 flex justify-center"><Logo /></Link>
         <div className="card p-6 shadow-pop">
@@ -36,5 +36,5 @@ export function Divider() {
   return <div className="my-4 flex items-center gap-3 text-xs text-ink/40"><div className="h-px flex-1 bg-mist" />or<div className="h-px flex-1 bg-mist" /></div>;
 }
 export function ErrorText({ msg }: { msg: string }) {
-  return msg ? <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{msg}</p> : null;
+  return msg ? <p className="mt-3 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{msg}</p> : null;
 }
