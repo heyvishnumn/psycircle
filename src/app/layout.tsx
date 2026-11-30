@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const body = DM_Sans({ subsets: ["latin"], variable: "--font-body", weight: ["400", "500", "600", "700", "800"] });
-const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display", weight: ["600", "700", "800"] });
+// Fonts are stored in the repo (Latin, variable weight; both SIL Open Font License) so builds never depend on fetching from Google.
+const body = localFont({ src: "../fonts/dm-sans.woff2", variable: "--font-body", weight: "400 800", display: "swap" });
+const display = localFont({ src: "../fonts/bricolage.woff2", variable: "--font-display", weight: "600 800", display: "swap" });
 
 // Citrus Grove colour theme (see globals.css).
 const THEME = "citrus";
