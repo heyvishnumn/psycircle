@@ -24,7 +24,7 @@ PsyHuddle then opens full screen from its own icon.
 - **Feed:** post a question or insight under a topic, comment, and mark posts as helpful.
 - **Referrals:** registered and practising professionals can refer a client to a registered psychologist. Never include anything that identifies the client.
 - **Voice rooms:** start or join a live audio room. Public rooms: raise your hand to speak. Private rooms: invite people, and everyone can speak. Rooms are not recorded.
-- **Invite:** Network → Invite gives you a personal link to share with colleagues.
+- **Invite:** the "Invite your Psy friends" card (or Network → Invite) gives you a personal link to share with anyone who studies, practises or researches psychology.
 - **Settings:** download your data or delete your account at any time.
 
 ## Ground rules

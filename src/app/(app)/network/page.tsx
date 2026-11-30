@@ -119,7 +119,7 @@ function Network() {
           </div>
           {!q && <div className="label">People you may know</div>}
           <div className="card divide-y divide-mist/70">
-            {shown.length === 0 && <p className="muted">{q ? "Nobody matches that search." : "No new suggestions right now. Invite colleagues to grow the circle."}</p>}
+            {shown.length === 0 && <p className="muted">{q ? "Nobody matches that search." : "No new suggestions right now. Invite your Psy friends to grow the circle."}</p>}
             {shown.map((p) => <PersonRow key={p.id} p={p} right={connectBtn(p)} />)}
           </div>
         </div>
@@ -127,12 +127,12 @@ function Network() {
 
       {tab === "invite" && (
         <div className="card space-y-3">
-          <p>Share this link with colleagues. When they join, you&apos;ll get a connection request from them automatically.</p>
+          <p>Know someone who studies, practises or researches psychology? Share your personal link and bring them in. When they join, you&apos;ll get a connection request from them automatically.</p>
           <div className="flex gap-2">
             <input className="input" readOnly value={invite} />
             <button className="btn-primary" onClick={() => { navigator.clipboard.writeText(invite); setCopied(true); }}>{copied ? "Copied" : "Copy"}</button>
           </div>
-          <a className="btn-coral" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent("Join me on PsyHuddle, a community for psychologists: " + invite)}`}>Share on WhatsApp</a>
+          <a className="btn-coral" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent("Join me on PsyHuddle, a community for people who study, practise or research psychology: " + invite)}`}>Share on WhatsApp</a>
         </div>
       )}
     </div>
