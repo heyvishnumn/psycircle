@@ -44,16 +44,15 @@ export function Logo({ small = false }: { small?: boolean }) {
   );
 }
 
-/** Three people gathered together: the PsyHuddle mark. */
+/** The PsyHuddle mark: a bold P whose bowl is a speech bubble, with a coral dot at its centre.
+ *  Forest ink on the lime brand tile; the dot uses the coral accent. */
 export function HuddleMark({ size = 24 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-      <circle cx="12" cy="8" r="3.3" />
-      <circle cx="6" cy="10.5" r="2.6" opacity="0.8" />
-      <circle cx="18" cy="10.5" r="2.6" opacity="0.8" />
-      <path d="M6.5 20a5.5 5.5 0 0 1 11 0z" />
-      <path d="M1.8 18.5a4.2 4.2 0 0 1 6-3.6 7 7 0 0 0-2 4.6H1.8z" opacity="0.8" />
-      <path d="M22.2 18.5a4.2 4.2 0 0 0-6-3.6 7 7 0 0 1 2 4.6h4z" opacity="0.8" />
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden>
+      <rect x="16" y="12" width="18" height="78" rx="9" fill="currentColor" />
+      <path d="M68 60l15 17-3-21z" fill="currentColor" />
+      <circle cx="56" cy="40" r="23" fill="none" stroke="currentColor" strokeWidth="15" />
+      <circle cx="56" cy="40" r="7.5" fill="rgb(var(--accent))" />
     </svg>
   );
 }
