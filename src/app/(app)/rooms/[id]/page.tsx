@@ -86,7 +86,7 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
           {room.is_private && <button className="btn-ghost" onClick={() => navigator.clipboard.writeText(`${location.origin}/rooms/join/${room.invite_code}`).then(() => alert("Room link copied. Paste it into a chat."))}>Copy room link</button>}
           {mine?.role === "host" ? (
             <button className="btn-ghost ml-auto text-red-700" onClick={async () => { await endRoom(); router.replace("/rooms"); }}>End room</button>
-          ) : <button className="btn-ghost ml-auto" onClick={() => { leave(); router.push("/rooms"); }}>Leave quietly</button>}
+          ) : <button className="btn-ghost ml-auto" onClick={() => { leave(); router.push("/rooms"); }}>Leave room</button>}
         </div>
       )}
       {inviting && (
