@@ -120,6 +120,10 @@ select option { background: rgb(var(--surface)); color: rgb(var(--ink)); }
 .spk > img, .spk > div { position: relative; }
 /* Like: small coral sparks. */
 .spark { position: absolute; left: 8px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: rgb(var(--accent)); animation: burst .6s ease-out forwards; pointer-events: none; }
+.spark-lime { background: rgb(var(--brand)); box-shadow: 0 0 0 1.5px rgb(var(--ink) / .25); }
+/* Save: the bookmark drops in from above. */
+.drop { display: inline-block; animation: drop .45s cubic-bezier(.3,1.5,.5,1); }
+@keyframes drop { 0% { transform: translateY(-9px) scale(.7); opacity: .3; } 60% { transform: translateY(2px) scale(1.12); opacity: 1; } 100% { transform: none; } }
 /* Live room bubble: a slowly turning lime-to-coral ring. */
 .ring-live { background: conic-gradient(rgb(var(--brand)), rgb(var(--accent)), rgb(var(--brand))); }
 
