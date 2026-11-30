@@ -1,4 +1,4 @@
--- Behaviour tests for scheduled rooms (fix 016). Run against a scratch database after schema.sql.
+-- Behaviour tests for scheduled rooms (fix 019). Run against a scratch database after schema.sql.
 \set ON_ERROR_STOP 0
 insert into auth.users (id, email, raw_user_meta_data) values
  ('00000000-0000-0000-0000-00000000000a','a@x.in','{"full_name":"Asha"}'),

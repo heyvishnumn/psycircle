@@ -4,7 +4,7 @@ import webpush from "web-push";
 
 export const runtime = "nodejs";
 
-/** Called by the database's minute timer (fix 016) with its secret key. Sends the room reminders it
+/** Called by the database's minute timer (fix 019) with its secret key. Sends the room reminders it
  *  just created as phone alerts, each once. A wrong key simply gets nothing back. */
 export async function POST(req: Request) {
   const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY, priv = process.env.VAPID_PRIVATE_KEY;

@@ -1087,7 +1087,7 @@ create policy "write own" on post_likes for all to authenticated using (user_id 
   user_id = auth.uid()
   and exists (select 1 from posts p where p.id = post_id and not blocked_between(auth.uid(), p.author)));
 
--- Fix pack 016: scheduled voice rooms with RSVPs and reminders. Safe to run more than once. Also appended to schema.sql.
+-- Fix pack 019: scheduled voice rooms with RSVPs and reminders. Safe to run more than once. Also appended to schema.sql.
 -- A host plans a public or private room for later. Members tap "Going" or "Remind me".
 -- 15 minutes before, everyone who RSVPed (and the host) gets an in-app + phone alert, and when the host
 -- starts it they get "live now". Private plans are seen only by the host and the people invited.
