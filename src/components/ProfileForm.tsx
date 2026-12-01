@@ -4,13 +4,10 @@ import { sb } from "@/lib/supabase";
 import { SearchSelect } from "./SearchSelect";
 import { COUNTRIES, DIAL_OPTIONS, splitPhone } from "@/lib/countries";
 import { ROLE_LABEL, type Profile, type Role } from "@/lib/types";
+import { APPROACHES, LANGUAGES, SESSION_MODES, SPECIALISATIONS } from "@/lib/profileOptions";
 import { bodyLabel, bodySections, isListedBody, OTHER_BODY } from "@/lib/registrationBodies";
 
 const SALUTATIONS = ["", "Dr.", "Mr.", "Ms.", "Mx.", "Prof."];
-const SPECIALISATIONS = ["Anxiety", "Depression", "Trauma / PTSD", "Child and adolescent", "Couples and family", "Addiction", "OCD", "Grief", "Eating disorders", "Neurodevelopmental (ADHD, autism)", "Psychological assessment", "Neuropsychology", "Geriatric", "Workplace / organisational", "Health psychology", "Forensic", "Sports psychology", "School / educational", "Crisis intervention", "Sexuality and gender", "Research"];
-const APPROACHES = ["CBT", "DBT", "ACT", "Psychodynamic", "EMDR", "Mindfulness-based", "Person-centred", "Family systems", "Solution-focused", "Narrative", "Schema therapy", "Play therapy"];
-const SESSION_MODES = ["Online (video)", "In-person", "Phone", "Home visits", "Group sessions"];
-const LANGUAGES = ["English", "Hindi", "Bengali", "Marathi", "Telugu", "Tamil", "Gujarati", "Urdu", "Kannada", "Odia", "Malayalam", "Punjabi", "Assamese", "Konkani", "Sindhi", "Kashmiri", "Nepali", "Arabic", "French", "German", "Spanish"];
 
 export type ProfileDraft = Partial<Profile> & { phone?: string; hide_phone?: boolean; phone_code?: string };
 
@@ -78,9 +75,10 @@ export function ProfileFields({ v, set }: { v: ProfileDraft; set: (p: ProfileDra
         <div><label className="label">How you offer sessions (tap all that apply)</label>
           <ChipPicker groups={[["", SESSION_MODES]]} value={v.session_modes || []} onChange={(list) => set({ ...v, session_modes: list })} addLabel="Add another way" /></div>
       )}
-      {v.role === "registered" && (
+      {v.role === "registered" && (<div className="space-y-1">
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={v.accepts_referrals ?? true} onChange={(e) => set({ ...v, accepts_referrals: e.target.checked })} /> I&apos;m accepting client referrals</label>
-      )}
+        {(v.accepts_referrals ?? true) && <p className="text-xs text-muted">Members find you for referrals by city, language, specialisation and how you offer sessions, so fill those in.</p>}
+      </div>)}
       <div><label className="label">Specialisations (tap all that apply)</label>
         <ChipPicker groups={[["Areas", SPECIALISATIONS], ["Approaches", APPROACHES]]} value={v.specialisations || []} onChange={(list) => set({ ...v, specialisations: list })} addLabel="Add another specialisation" /></div>
       <div><label className="label">Languages (tap all you work in)</label>
