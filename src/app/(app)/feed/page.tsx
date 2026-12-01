@@ -16,7 +16,7 @@ import { Seg } from "@/components/Seg";
 import { TopicsSheet, useTopics } from "@/components/TopicsSheet";
 import { enablePush, pushStatus } from "@/lib/push";
 import { type Profile } from "@/lib/types";
-import { toast } from "@/lib/toast";
+import { friendlyError, toast } from "@/lib/toast";
 
 type Mode = "all" | "following";
 const MODE_KEY = "psy_feed_mode";
@@ -160,6 +160,7 @@ export default function Feed() {
         e.preventDefault(); if (!body.trim()) return;
         const { error } = await sb().from("posts").insert({ author: me!.id, body: body.trim(), topic });
         if (!error) { setBody(""); setFocus(false); load(); }
+        else toast.error(friendlyError(error, "post that"));
       }}>
         <div className="flex gap-3">
           <Avatar p={me!} size={40} />

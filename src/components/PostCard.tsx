@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { friendlyError, toast } from "@/lib/toast";
 import { sb } from "@/lib/supabase";
 import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
@@ -153,7 +154,8 @@ export function PostCard({ p, me, index = 0, topicName, onChanged, onTopic, onRe
           ))}
           <form className="flex items-center gap-2" onSubmit={async (e) => {
             e.preventDefault(); const b = reply.trim(); if (!b) return;
-            await sb().from("comments").insert({ post_id: p.id, author: me.id, body: b });
+            const { error } = await sb().from("comments").insert({ post_id: p.id, author: me.id, body: b });
+            if (error) { toast.error(friendlyError(error, "post your comment")); return; }
             setReply(""); onChanged();
           }}>
             <Avatar p={me} size={30} />

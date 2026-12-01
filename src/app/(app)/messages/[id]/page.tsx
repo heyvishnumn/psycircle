@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { guidelinesError } from "@/lib/guidelines";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
@@ -94,7 +95,7 @@ export default function Chat({ params }: { params: Promise<{ id: string }> }) {
         e.preventDefault(); const b = text.trim(); if (!b) return;
         setText(""); setErr("");
         const { data, error } = await sb().from("messages").insert({ conversation_id: id, sender: me!.id, body: b }).select().single();
-        if (error) { setErr("Couldn't send. You can only message current connections."); setText(b); }
+        if (error) { setErr(guidelinesError(error) || "Couldn't send. You can only message current connections."); setText(b); }
         else setMsgs((m) => (m.some((x) => x.id === data.id) ? m : [...m, data]));
       }}>
         <input className="min-w-0 flex-1 rounded-full bg-transparent px-3 py-2 text-base text-ink outline-none placeholder:text-muted" placeholder="Write a message…" value={text} onChange={(e) => setText(e.target.value)} />
