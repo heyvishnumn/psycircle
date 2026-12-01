@@ -105,6 +105,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         <Link href="/feed" className="mb-5 px-2"><span className="lg:hidden"><Logo small /></span><span className="hidden lg:inline"><Logo /></span></Link>
         {NAV.map((n) => side(n.href, n.label, <Icon name={n.icon} filled={false} />, n.href === "/messages" ? chats : 0))}
         {side(path.startsWith("/research") ? "/research" : "/mentorship", "Mentors & research", <Icon name="cap" />)}
+        {side("/jobs", "Jobs", <Icon name="briefcase" />)}
         {side("/library", "Library", <LibIcon name="book" size={22} />)}
         {side("/events", "Events", <Icon name="calendar" />)}
         {side("/notifications", "Notifications", <Icon name="bell" />, unread)}
@@ -121,7 +122,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-20 flex items-center gap-2 bg-cream/90 px-4 py-2 backdrop-blur-xl md:hidden" style={{ paddingTop: "calc(0.5rem + env(safe-area-inset-top))" }}>
           <Link href="/feed" aria-label="Home"><span className="hidden min-[420px]:inline"><Logo small /></span><span className="grid h-8 w-8 place-items-center rounded-xl bg-brand text-onbrand min-[420px]:hidden"><HuddleMark size={20} /></span></Link>
           <div className="ml-auto flex items-center gap-1.5 min-[400px]:gap-2">
-            <Link href="/mentorship" data-haptic="tick" className={`tap grid h-11 w-11 place-items-center rounded-2xl ${on("/mentorship") || on("/research") ? "bg-brand text-onbrand" : "bg-surface text-ink"}`} aria-label="Mentors and research"><Icon name="cap" /></Link>
+            <Link href="/mentorship" data-haptic="tick" className={`tap grid h-11 w-11 place-items-center rounded-2xl ${on("/mentorship") || on("/research") || on("/jobs") ? "bg-brand text-onbrand" : "bg-surface text-ink"}`} aria-label="Mentors, research and jobs"><Icon name="cap" /></Link>
             <Link href="/library" data-haptic="tick" className={`tap grid h-11 w-11 place-items-center rounded-2xl ${on("/library") ? "bg-brand text-onbrand" : "bg-surface text-ink"}`} aria-label="Library"><LibIcon name="book" size={22} /></Link>
             <Link href="/events" data-haptic="tick" className={`tap grid h-11 w-11 place-items-center rounded-2xl ${on("/events") ? "bg-brand text-onbrand" : "bg-surface text-ink"}`} aria-label="Events">
               <Icon name="calendar" />

@@ -7,6 +7,7 @@ import { LibIcon, kindLabel } from "./Library";
 import { DateBlock } from "./Events";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
 import { whenText, type PsyEvent } from "@/lib/events";
+import { TYPE_LABEL, placeText, type Job } from "@/lib/jobs";
 import { marks, snippet, type ResourceHit, type Topic } from "@/lib/search";
 import type { Post } from "./PostCard";
 
@@ -85,6 +86,18 @@ export function EventHit({ e, q, onGo }: { e: PsyEvent; q: string; onGo?: () => 
       <div className="min-w-0 flex-1">
         <div className="truncate font-semibold"><Hl text={e.title} q={q} /></div>
         <div className="truncate text-xs text-muted">{whenText(e)}</div>
+      </div>
+    </Link>
+  );
+}
+
+export function JobHit({ j, q, onGo }: { j: Job; q: string; onGo?: () => void }) {
+  return (
+    <Link href={`/jobs/${j.id}`} onClick={onGo} className={row}>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand text-onbrand"><Icon name="briefcase" size={19} /></span>
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-semibold"><Hl text={j.title} q={q} /> · <Hl text={j.organisation} q={q} /></div>
+        <div className="truncate text-xs text-muted">{TYPE_LABEL[j.job_type]} · {placeText(j)}</div>
       </div>
     </Link>
   );

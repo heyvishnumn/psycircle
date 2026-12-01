@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
-import { EventHit, PersonHit, PostHit, ResourceHitRow, TopicHit } from "./SearchResults";
+import { EventHit, JobHit, PersonHit, PostHit, ResourceHitRow, TopicHit } from "./SearchResults";
 import { recentSearches, rememberSearch, totalOf, useSearch } from "@/lib/search";
 
 /** The search box in the right column: type to see the top matches right under it, Enter for every result. */
@@ -45,7 +45,7 @@ export function SearchBox({ meId }: { meId: string }) {
                 {head("Recent")}
                 {recent.map((r) => <button key={r} onClick={() => setQ(r)} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left text-sm hover:bg-cream"><Icon name="search" size={14} className="text-muted" />{r}</button>)}
               </>
-            ) : <p className="px-3 py-3 text-sm text-muted">Find members by name, city or speciality, and topics, posts, library links and events.</p>
+            ) : <p className="px-3 py-3 text-sm text-muted">Find members by name, city or speciality, and topics, posts, library links, events and jobs.</p>
           )}
           {typed && loading && res.q !== typed && <p className="px-3 py-3 text-sm text-muted">Searching…</p>}
           {typed && res.q === typed && totalOf(res) === 0 && <p className="px-3 py-3 text-sm text-muted">Nothing for “{typed}”. Try a shorter word.</p>}
@@ -56,6 +56,7 @@ export function SearchBox({ meId }: { meId: string }) {
               {res.posts.length > 0 && <>{head("Posts")}{res.posts.slice(0, 2).map((p) => <PostHit key={p.id} p={p} q={typed} onGo={done} />)}</>}
               {res.resources.length > 0 && <>{head("Library")}{res.resources.slice(0, 2).map((r) => <ResourceHitRow key={r.id} r={r} q={typed} onGo={done} />)}</>}
               {res.events.length > 0 && <>{head("Events")}{res.events.slice(0, 2).map((e) => <EventHit key={e.id} e={e} q={typed} onGo={done} />)}</>}
+              {res.jobs.length > 0 && <>{head("Jobs")}{res.jobs.slice(0, 2).map((j) => <JobHit key={j.id} j={j} q={typed} onGo={done} />)}</>}
             </>
           )}
           {typed && (
