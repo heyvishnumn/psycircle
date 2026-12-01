@@ -25,11 +25,13 @@ type Props = {
   onShare: (p: Post) => void; onPeople: (postId: string, kind: "likes" | "helpful") => void; onToast: (msg: string) => void;
   /** Called after unsaving, so the Saved list can drop the post at once. */
   onUnsaved?: (postId: string) => void;
+  /** Show the comments straight away (the single-post page). */
+  startOpen?: boolean;
 };
 
-export function PostCard({ p, me, index = 0, topicName, onChanged, onTopic, onReport, onShare, onPeople, onToast, onUnsaved }: Props) {
+export function PostCard({ p, me, index = 0, topicName, onChanged, onTopic, onReport, onShare, onPeople, onToast, onUnsaved, startOpen = false }: Props) {
   const [menu, setMenu] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [reply, setReply] = useState("");
   // Optimistic state: the button and count change the moment you tap. Writes go out one after another
   // (so a quick like-unlike can't arrive out of order), and the card only takes the server's numbers

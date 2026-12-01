@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "./Auth";
 import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
-import { Icon } from "./Icon";
+import { SearchBox } from "./SearchBox";
 import { myConnections, other } from "@/lib/connections";
 import { displayName, type Profile } from "@/lib/types";
 
@@ -14,6 +15,7 @@ type Room = { id: string; title: string; host: Profile; room_participants: { use
 /** Desktop-only right column: live rooms, people you may know, invite. */
 export function RightRail() {
   const { me } = useAuth();
+  const path = usePathname();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [people, setPeople] = useState<Profile[]>([]);
 
@@ -33,9 +35,8 @@ export function RightRail() {
   if (!me) return null;
   return (
     <aside className="sticky top-0 hidden h-screen space-y-4 overflow-y-auto px-4 py-5 xl:block">
-      <Link href="/network?tab=find" className="flex items-center gap-2.5 rounded-2xl bg-surface px-4 py-3 text-[15px] text-muted transition hover:text-ink">
-        <Icon name="search" size={18} /> Search people, topics
-      </Link>
+      {/* The search page has its own box, so this one steps aside there. */}
+      {!path.startsWith("/search") && <SearchBox meId={me.id} />}
       <div className="card">
         <h3 className="sec mb-3">Live now <Link href="/rooms">See all</Link></h3>
         {rooms.length === 0 && <p className="muted">No live rooms right now. <Link href="/rooms" className="font-semibold text-brandink">Start one</Link></p>}
