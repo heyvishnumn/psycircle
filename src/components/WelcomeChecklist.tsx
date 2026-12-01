@@ -7,24 +7,13 @@ import { useAuth } from "./Auth";
 import { Icon } from "./Icon";
 import { toast } from "@/lib/toast";
 import type { Profile } from "@/lib/types";
+import { profileCompleteness } from "@/lib/completeness";
 
 /** Profile columns added by fix 025. Undefined (not null) means 025 hasn't been run yet. */
 type WelcomeCols = { first_room_at?: string | null; welcome_hidden_at?: string | null };
 const HIDE_KEY = "psy_welcome_hidden";
 const TOPICS_GOAL = 3;
 const PEOPLE_GOAL = 3;
-
-/** What's still missing from a profile, in the order the edit page asks for it. */
-export function profileGaps(p: Profile) {
-  const gaps: string[] = [];
-  if (!p.avatar_url) gaps.push("a photo");
-  if (!p.headline?.trim()) gaps.push("a headline");
-  if (!p.city?.trim()) gaps.push("your city");
-  if (!p.bio?.trim() && !(p.specialisations || []).length) gaps.push("what you work on");
-  return gaps;
-}
-
-const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 /**
  * "Get started" card at the top of Home: finish your profile, follow 3 topics, connect with 3 people,
@@ -37,16 +26,19 @@ export function WelcomeChecklist({ follows, onPickTopics }: { follows: string[] 
   const has025 = p.welcome_hidden_at !== undefined;
   const [localHidden, setLocalHidden] = useState(true); // start hidden so it never flashes for people who closed it
   const [people, setPeople] = useState<{ connected: number; waiting: number } | null>(null);
+  const [workCount, setWorkCount] = useState<number | undefined>(undefined);
   const [roomDone, setRoomDone] = useState<boolean | null>(null);
 
   useEffect(() => { try { setLocalHidden(localStorage.getItem(`${HIDE_KEY}:${p.id}`) === "1"); } catch { setLocalHidden(false); } }, [p.id]);
 
   const load = useCallback(async () => {
     const mine = `requester.eq.${p.id},addressee.eq.${p.id}`;
-    const [acc, sent] = await Promise.all([
+    const [acc, sent, work] = await Promise.all([
       sb().from("connections").select("id", { count: "exact", head: true }).eq("status", "accepted").or(mine),
       sb().from("connections").select("id", { count: "exact", head: true }).eq("status", "pending").eq("requester", p.id),
+      sb().from("work_history").select("id", { count: "exact", head: true }).eq("user_id", p.id),
     ]);
+    setWorkCount(work.error ? undefined : work.count || 0);
     setPeople({ connected: acc.count || 0, waiting: sent.count || 0 });
     if (p.first_room_at) { setRoomDone(true); return; }
     if (has025) { setRoomDone(false); return; }
@@ -63,13 +55,14 @@ export function WelcomeChecklist({ follows, onPickTopics }: { follows: string[] 
   const hidden = !!p.welcome_hidden_at || localHidden;
   if (hidden || people === null || roomDone === null || follows === null) return null;
 
-  const gaps = profileGaps(p);
+  // Same rule as the profile meter, so the two always agree.
+  const prof = profileCompleteness(p, { workCount });
   const topics = Math.min(follows.length, TOPICS_GOAL);
   const conns = Math.min(people.connected, PEOPLE_GOAL);
   const steps = [
     {
-      key: "profile", done: gaps.length === 0, icon: "user" as const, title: "Finish your profile",
-      sub: gaps.length ? `Add ${list(gaps)} so people know who you are.` : "People can see who you are.",
+      key: "profile", done: prof.done, icon: "user" as const, title: "Finish your profile",
+      sub: prof.done ? "People can see who you are." : `${prof.percent}% done. Next: ${prof.missing[0].label.toLowerCase()}.`,
       href: "/profile/edit", cta: "Edit",
     },
     {
