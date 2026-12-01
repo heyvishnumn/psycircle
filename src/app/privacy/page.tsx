@@ -10,7 +10,9 @@ export default function Privacy() {
       <h2>Feedback and usage counts</h2>
       <p>If you send feedback or report a problem, we keep your note, any screenshot you add, the page you were on and a short device summary (for example &quot;Android · Chrome · in browser&quot;), so the team can fix it. Only the PsyHuddle team sees it. To understand how the pilot is going, admins see totals only, such as how many members signed up or opened the app each day. We record that you opened the app on a given day (no times or pages) and delete those records after 90 days. Admins never see message text through these totals.</p>
       <h2>Where it is stored</h2>
-      <p>On Supabase servers in Mumbai, India. Voice audio passes through LiveKit servers in real time and is not stored. Emails are sent through Resend.</p>
+      <p>On Supabase servers in Mumbai, India. Voice audio passes through LiveKit servers in real time and is not stored. Emails are sent through Google (Gmail).</p>
+      <h2>Weekly digest email</h2>
+      <p>Each Monday we email members a short round-up of new posts in the topics they follow, upcoming rooms, events and job openings, built only from what members can already see in the app. You can turn it off in Settings or with the unsubscribe link in every email.</p>
       <h2>Client confidentiality</h2>
       <p>Never post or send information that could identify a client. Referrals are designed to carry only non-identifying details.</p>
       <h2>Your rights</h2>
