@@ -15,6 +15,8 @@ export default function Privacy() {
       <p>On Supabase servers in Mumbai, India. Voice audio passes through LiveKit servers in real time and is not stored. Emails are sent through Google (Gmail).</p>
       <h2>Weekly digest email</h2>
       <p>Each Monday we email members a short round-up of new posts in the topics they follow, upcoming rooms, events and job openings, built only from what members can already see in the app. You can turn it off in Settings or with the unsubscribe link in every email.</p>
+      <h2>Help finishing sign-up</h2>
+      <p>If you start signing up but don&apos;t finish, we may email the address you gave us to help you complete it: one email about 3 hours later and at most one reminder 3 days after that. The email asks where you got stuck, and anything you tell us is used only to help you and to improve sign-up. Every email has a link to stop these emails and a link to delete your unfinished sign-up, which removes your email address and anything else you entered.</p>
       <h2>Client confidentiality</h2>
       <p>Never post or send information that could identify a client. Referrals are designed to carry only non-identifying details.</p>
       <h2>Your rights</h2>

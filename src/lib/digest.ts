@@ -14,7 +14,7 @@ export function smtpReady() {
 }
 
 let transport: Transporter | null = null;
-function mailer() {
+export function mailer() {
   if (!transport) {
     transport = nodemailer.createTransport({
       host: process.env.SMTP_HOST || "smtp.gmail.com",
@@ -27,8 +27,8 @@ function mailer() {
   return transport;
 }
 
-const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
-const firstName = (n: string) => {
+export const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+export const firstName = (n: string) => {
   const parts = n.trim().split(/\s+/);
   return /^(dr|mr|ms|mrs|prof)\.?$/i.test(parts[0] || "") && parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1]}` : parts[0] || "there";
 };
@@ -41,8 +41,8 @@ const EVENT_KIND: Record<string, string> = { webinar: "Webinar", workshop: "Work
 const ROLE: Record<string, string> = { registered: "Registered psychologist", unregistered: "Psychology professional", researcher: "Researcher", student: "Student" };
 
 // Citrus Grove colours, written out because email apps ignore CSS variables.
-const C = { bg: "#F3F5EE", card: "#FFFFFF", line: "#D7E0CF", ink: "#0F3D2E", muted: "#4A5D53", lime: "#C8F45A", green: "#1F6E43", coral: "#FF6B57", soft: "#E9EEDF" };
-const FONT = "'DM Sans', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+export const C = { bg: "#F3F5EE", card: "#FFFFFF", line: "#D7E0CF", ink: "#0F3D2E", muted: "#4A5D53", lime: "#C8F45A", green: "#1F6E43", coral: "#FF6B57", soft: "#E9EEDF" };
+export const FONT = "'DM Sans', -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
 function section(title: string, inner: string, more?: { href: string; label: string }) {
   return `
