@@ -30,7 +30,7 @@ export default function PostPage({ params }: { params: Promise<{ id: string }> }
   }, [id]);
   useEffect(() => { load(); }, [load]);
   useLive(load);
-  useTablesLive(["post_likes", "post_helpful", "comments"], load);
+  useTablesLive(["post_likes", "post_helpful", "comments", "poll_options"], load);
 
   const share = async (p: Post) => {
     const url = `${location.origin}/posts/${p.id}`;
