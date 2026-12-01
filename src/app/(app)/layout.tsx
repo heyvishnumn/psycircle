@@ -107,6 +107,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         {side(path.startsWith("/research") ? "/research" : "/mentorship", "Mentors & research", <Icon name="cap" />)}
         {side("/jobs", "Jobs", <Icon name="briefcase" />)}
         {side("/library", "Library", <LibIcon name="book" size={22} />)}
+        {side("/circles", "Circles", <Icon name="circle" />)}
         {side("/events", "Events", <Icon name="calendar" />)}
         {side("/notifications", "Notifications", <Icon name="bell" />, unread)}
         {side(`/u/${me.username}`, "Profile", <Avatar p={me} size={24} />)}

@@ -7,6 +7,7 @@ import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icon";
 import { useRoomSession, type Part } from "@/components/RoomSession";
 import { RoomChatLine, RoomChatSheet } from "@/components/RoomChat";
+import { CircleRoomNote } from "@/components/Circles";
 import { myConnections, other } from "@/lib/connections";
 import { displayName, type Profile } from "@/lib/types";
 import type { Haptic } from "@/lib/haptics";
@@ -62,6 +63,8 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
         <h1 className="font-display text-[28px] font-extrabold leading-[1.05] tracking-tight">{room?.title}</h1>
         <p className="mt-1.5 text-sm text-muted">{live ? `${audience.length} listening · ` : ""}Not recorded.{status ? ` ${status}` : ""}</p>
       </div>
+
+      {live && room?.circle_id && <CircleRoomNote circleId={room.circle_id} />}
 
       {isMod && hands.length > 0 && (
         <div className="slidein mx-4 mt-4 space-y-2 rounded-3xl border-[1.5px] border-mist bg-surface p-4">

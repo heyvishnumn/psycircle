@@ -9,7 +9,7 @@ import type { Profile } from "@/lib/types";
 
 export type Part = { user_id: string; role: string; hand_raised: boolean; invited_up?: boolean; last_seen?: string; joined_at?: string; profiles: Profile };
 export type RoomMsg = { id: string; room_id: string; sender: string; body: string; created_at: string; profiles?: Profile };
-export type RoomRow = { id: string; title: string; is_private: boolean; live: boolean; host: string; invite_code: string };
+export type RoomRow = { id: string; title: string; is_private: boolean; live: boolean; host: string; invite_code: string; circle_id?: string | null };
 
 /** Keeps the voice room connected while the member moves around the app.
  *  They leave only by tapping Leave or End room, or when the host ends the room. */
