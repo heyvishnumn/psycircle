@@ -1,3 +1,5 @@
+import { guidelinesError } from "./guidelines";
+
 /**
  * One shared toast for the whole app: a short message near the bottom of the screen that confirms
  * a save ("Your mentor offer is live") or says what went wrong. Call it from anywhere:
@@ -34,6 +36,7 @@ export function onToast(fn: (m: ToastMsg) => void) {
 
 /** Turn a database error into words a member can act on. */
 export function friendlyError(e: { message?: string; code?: string } | null | undefined, what = "save that") {
+  const g = guidelinesError(e); if (g) return g;
   const m = (e?.message || "").toLowerCase();
   if (m.includes("failed to fetch") || m.includes("network")) return `Couldn't ${what}. Check your internet connection and try again.`;
   if (e?.code === "42501" || m.includes("row-level security") || m.includes("permission")) return `Couldn't ${what}. Your account may be on hold, or you don't have access to this.`;

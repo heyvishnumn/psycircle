@@ -45,7 +45,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
           </div>
         ))}
       </div>
-      <p className="mx-auto max-w-5xl px-6 py-10 text-xs text-muted">Pilot version for testing. <Link className="underline" href="/privacy">Privacy &amp; data</Link> · <Link className="underline" href="/terms">Terms</Link></p>
+      <p className="mx-auto max-w-5xl px-6 py-10 text-xs text-muted">Pilot version for testing. <Link className="underline" href="/privacy">Privacy &amp; data</Link> · <Link className="underline" href="/terms">Terms</Link> · <Link className="underline" href="/guidelines">Community guidelines</Link></p>
     </div>
   );
 }

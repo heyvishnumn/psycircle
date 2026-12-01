@@ -9,6 +9,7 @@ import { PushSetup } from "@/components/PushSetup";
 import { FeedbackInbox } from "@/components/admin/FeedbackInbox";
 import { UsageDashboard } from "@/components/admin/UsageDashboard";
 import { WaitlistPanel, type Pilot } from "@/components/admin/Waitlist";
+import { ModerationPanel } from "@/components/admin/Moderation";
 import { displayName, ROLE_LABEL, timeAgo, type Profile, type Role } from "@/lib/types";
 
 type Report = { id: string; reason: string; description: string; status: string; created_at: string; reporter: Profile; reported: Profile };
@@ -23,6 +24,7 @@ export default function Admin() {
   const [q, setQ] = useState("");
   const [stats, setStats] = useState<Record<string, number>>({});
   const [newFeedback, setNewFeedback] = useState(0);
+  const [openFlags, setOpenFlags] = useState(0);
   const [pilot, setPilot] = useState<Pilot | null>(null);
   // Notifications can open a tab directly, e.g. /admin?tab=waitlist
   useEffect(() => { const t = new URLSearchParams(window.location.search).get("tab"); if (t) setTab(t); }, []);
@@ -43,6 +45,8 @@ export default function Admin() {
     setStats({ ...counts, posts: posts || 0, referrals: refs || 0 });
     const { count: fb, error: fbErr } = await sb().from("feedback").select("id", { count: "exact", head: true }).eq("status", "new");
     if (!fbErr) setNewFeedback(fb || 0);
+    const { count: fl, error: flErr } = await sb().from("moderation_flags").select("id", { count: "exact", head: true }).eq("status", "open");
+    if (!flErr) setOpenFlags(fl || 0);
     const { data: pl, error: plErr } = await sb().rpc("pilot_overview");
     if (!plErr) setPilot(pl as Pilot);
   }, []);
@@ -64,10 +68,11 @@ export default function Admin() {
           <div key={l as string} className="rounded-[18px] bg-surface p-3"><div className={`text-[26px] font-bold leading-tight ${(l === "Open reports" || l === "Waiting list") && Number(n) > 0 ? "text-accentink" : ""}`}>{n ?? 0}</div><div className="text-xs leading-snug text-muted">{l}</div></div>
         ))}
       </div>
-      <Seg items={[["reports", "Reports"], ["appeals", "Appeals"], ["members", "Members"], ["waitlist", pilot?.waiting ? `Waiting list · ${pilot.waiting}` : "Waiting list"], ["feedback", newFeedback ? `Feedback · ${newFeedback}` : "Feedback"], ["usage", "Usage"]]} value={tab} onChange={setTab} />
+      <Seg items={[["reports", "Reports"], ["flagged", openFlags ? `Flagged · ${openFlags}` : "Flagged"], ["appeals", "Appeals"], ["members", "Members"], ["waitlist", pilot?.waiting ? `Waiting list · ${pilot.waiting}` : "Waiting list"], ["feedback", newFeedback ? `Feedback · ${newFeedback}` : "Feedback"], ["usage", "Usage"]]} value={tab} onChange={setTab} />
 
       {tab === "feedback" && <FeedbackInbox onCount={setNewFeedback} />}
       {tab === "usage" && <UsageDashboard />}
+      {tab === "flagged" && <ModerationPanel onCount={setOpenFlags} />}
       {tab === "waitlist" && <WaitlistPanel onChange={setPilot} />}
 
       {tab === "reports" && (

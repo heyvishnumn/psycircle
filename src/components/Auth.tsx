@@ -4,12 +4,13 @@ import { usePathname, useRouter } from "next/navigation";
 import type { Session } from "@supabase/supabase-js";
 import { sb } from "@/lib/supabase";
 import type { Profile } from "@/lib/types";
+import { needsGuidelines } from "@/lib/guidelines";
 
 type Ctx = { session: Session | null; me: Profile | null; reload: () => Promise<void> };
 const AuthCtx = createContext<Ctx>({ session: null, me: null, reload: async () => {} });
 export const useAuth = () => useContext(AuthCtx);
 
-/** Wraps signed-in pages: sends visitors to login, new members to onboarding, held accounts to /hold, and people waiting for a pilot place to /waitlist. */
+/** Wraps signed-in pages: sends visitors to login, new members to onboarding, members who haven't agreed to the Community guidelines to /agree, held accounts to /hold, and people waiting for a pilot place to /waitlist. */
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const path = usePathname();
@@ -27,6 +28,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     const { data: p } = await sb().from("profiles").select("*").eq("id", data.session.user.id).single();
     setMe(p as Profile);
     if (p && !p.consent_at && path !== "/onboarding") router.replace("/onboarding");
+    else if (needsGuidelines(p)) { if (path !== "/agree") router.replace("/agree"); }
     else if (p && p.status === "waitlisted" && !["/waitlist", "/settings"].includes(path)) router.replace("/waitlist");
     else if (p && p.status !== "active" && p.status !== "waitlisted" && !["/hold", "/settings"].includes(path)) router.replace("/hold");
     setReady(true);

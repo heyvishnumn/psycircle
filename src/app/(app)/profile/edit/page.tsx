@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { guidelinesError } from "@/lib/guidelines";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
@@ -82,7 +83,7 @@ export default function EditProfile() {
         const patch: Record<string, unknown> = cleanProfile(v);
         if (username !== me!.username) patch.username = username;
         const { error } = await sb().from("profiles").update(patch).eq("id", me!.id);
-        if (error) setMsg(error.message.includes("duplicate") ? "That username is taken." : error.message);
+        if (error) setMsg(guidelinesError(error) || (error.message.includes("duplicate") ? "That username is taken." : error.message));
         else { await reload(); router.push(`/u/${username}`); }
       }}>Save profile</button>
       {msg && <p className="text-sm text-danger">{msg}</p>}
