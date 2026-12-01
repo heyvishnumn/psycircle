@@ -72,7 +72,7 @@ export default function Settings() {
       </div>
       <Link href="/wellbeing" className="card flex items-center gap-3 hover:brightness-[0.98]">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-c2 text-[#7A2A14]"><Icon name="heart" size={20} /></span>
-        <span className="min-w-0 flex-1"><span className="block font-bold">Your wellbeing</span><span className="block text-[13px] text-muted">Private weekly check-in, peer support and helplines. Turn the check-in on or off here.</span></span>
+        <span className="min-w-0 flex-1"><span className="block font-bold">Your wellbeing</span><span className="block text-[13px] text-muted">Private daily check-in, peer support and helplines. Turn the check-in on or off here.</span></span>
         <Icon name="back" size={18} className="rotate-180 text-muted" />
       </Link>
       <div className="card space-y-3">

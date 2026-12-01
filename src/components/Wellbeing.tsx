@@ -5,7 +5,7 @@ import { useAuth } from "./Auth";
 import { Icon } from "./Icon";
 import { toast } from "@/lib/toast";
 import {
-  FEELINGS, FIND_A_HELPLINE, HELPLINES, REPLY, checkIn, helpFor, isDue, loadWellbeing, savePrefs, smsHref, snoozeWeek, telHref,
+  FEELINGS, FIND_A_HELPLINE, HELPLINES, REPLY, checkIn, helpFor, isDue, loadWellbeing, savePrefs, smsHref, snoozeToday, telHref,
   type Checkin, type Feeling, type Helpline, type Prefs,
 } from "@/lib/wellbeing";
 
@@ -86,7 +86,7 @@ export function PeerSupport() {
   );
 }
 
-/** What we show right after an answer. Harder weeks put the helplines first. */
+/** What we show right after an answer. Harder days put the helplines first. */
 export function CheckinReply({ feeling, country }: { feeling: Feeling; country: string | null }) {
   const r = REPLY[feeling];
   const hard = feeling === "low" || feeling === "struggling";
@@ -113,7 +113,7 @@ export function useWellbeing() {
   return { w, setW, reload: load };
 }
 
-/** Weekly card on Home. Private: answers are never shown to anyone else, admins included. */
+/** Daily card on Home. Private: answers are never shown to anyone else, admins included. */
 export function WellbeingCard() {
   const { me } = useAuth();
   const { w, setW } = useWellbeing();
@@ -133,7 +133,7 @@ export function WellbeingCard() {
     setAnswer(f);
     setW({ ...w, last: [data as Checkin, ...w.last] });
   };
-  const skip = async () => { setGone(true); await snoozeWeek(me!.id); toast("We'll ask again next week"); };
+  const skip = async () => { setGone(true); await snoozeToday(me!.id); toast("We'll ask again tomorrow"); };
   const off = async () => {
     setGone(true);
     const { error } = await savePrefs(me!.id, { prompts_on: false });
@@ -145,7 +145,7 @@ export function WellbeingCard() {
       <div className="flex items-start gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-c2 text-[#7A2A14]"><Icon name="heart" size={20} /></span>
         <div className="min-w-0 flex-1">
-          <h2 id="wb-h" className="font-display text-xl font-extrabold tracking-tight">{answer ? "Thanks for checking in" : "How are you doing this week?"}</h2>
+          <h2 id="wb-h" className="font-display text-xl font-extrabold tracking-tight">{answer ? "Thanks for checking in" : "How are you doing today?"}</h2>
           <p className="text-[13px] text-muted">Private. Only you see your answers, not admins or other members.</p>
         </div>
         {!answer && (
@@ -153,7 +153,7 @@ export function WellbeingCard() {
             <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted hover:bg-cream hover:text-ink" aria-label="Check-in options" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="more" size={18} /></button>
             {menu && (
               <div role="menu" className="absolute right-0 top-11 z-10 w-52 rounded-2xl border-[1.5px] border-mist bg-surface p-1.5 shadow-pop">
-                <button role="menuitem" className="block w-full rounded-xl px-3 py-2.5 text-left text-[15px] font-semibold hover:bg-cream" onClick={skip}>Not this week</button>
+                <button role="menuitem" className="block w-full rounded-xl px-3 py-2.5 text-left text-[15px] font-semibold hover:bg-cream" onClick={skip}>Not today</button>
                 <button role="menuitem" className="block w-full rounded-xl px-3 py-2.5 text-left text-[15px] font-semibold hover:bg-cream" onClick={off}>Turn off check-ins</button>
               </div>
             )}

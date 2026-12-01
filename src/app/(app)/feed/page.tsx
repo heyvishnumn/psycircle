@@ -129,7 +129,7 @@ export default function Feed() {
       {/* New members: four first steps, ticked off as they go. Closable. */}
       <WelcomeChecklist follows={follows} onPickTopics={() => setPicker(true)} />
 
-      {/* Once a week, after a member's first week: a private "How are you doing?" with support links. */}
+      {/* Once a day, from a member's second day: a private "How are you doing?" with support links. */}
       <WellbeingCard />
 
       {/* Live rooms: floating bubbles with a turning lime-to-coral ring */}
