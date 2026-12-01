@@ -52,3 +52,9 @@ It then opens full screen with the PsyHuddle icon, like a normal app.
 ## Notes
 - Licence numbers are self-reported. Admins can change a member's badge in the Admin tab.
 - A domain (around ₹800/year) lets email codes reach every tester through Resend and gives a cleaner link.
+
+## Weekly email digest (fix 027)
+1. In Supabase, run `supabase/fixes/027-weekly-email-digest.sql` (SQL Editor -> New query -> paste -> Run).
+2. In Vercel -> Project -> Settings -> Environment Variables add `SMTP_USER` (the Gmail address that sends sign-up codes) and `SMTP_PASS` (its Google app password, the same one used in Supabase SMTP settings). Redeploy.
+3. Test: Settings -> Weekly email digest -> "Email me a sample now".
+The digest goes out on Mondays from 9:30 AM India time, 20 emails every 10 minutes (Gmail allows about 500 a day).

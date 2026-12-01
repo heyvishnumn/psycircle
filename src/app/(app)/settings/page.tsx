@@ -19,6 +19,14 @@ export default function Settings() {
   useEffect(() => { loadBlocks(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [alerts, setAlerts] = useState("");
+  const [sample, setSample] = useState("");
+  const sendSample = async () => {
+    setSample("Sending…");
+    const { data: { session } } = await sb().auth.getSession();
+    const res = await fetch("/api/email-digest/sample", { method: "POST", headers: { authorization: `Bearer ${session?.access_token || ""}` } }).catch(() => null);
+    const j = res ? await res.json().catch(() => ({})) : {};
+    setSample(res?.ok ? `Sent to ${j.email}. It can take a minute, and may land in spam the first time.` : j.error || "Couldn't send it. Please try again.");
+  };
   useEffect(() => { pushStatus().then((st) => setAlerts(st === "on" ? "On" : "")); }, []);
   // Feel and motion are saved on this device only.
   const [vibe, setVibe] = useState(true);
@@ -32,7 +40,7 @@ export default function Settings() {
     try { setMotionState(localStorage.getItem("psy_motion") !== "off"); } catch { /* ignore */ }
     setReduced(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
   }, []);
-  const toggle = async (k: "email_notifications" | "consent_marketing" | "show_last_seen", val: boolean) => { await sb().from("profiles").update({ [k]: val }).eq("id", me!.id); reload(); };
+  const toggle = async (k: "email_notifications" | "consent_marketing" | "show_last_seen" | "email_digest", val: boolean) => { await sb().from("profiles").update({ [k]: val }).eq("id", me!.id); reload(); };
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
@@ -58,6 +66,8 @@ export default function Settings() {
             ? <button type="button" className="btn-ghost shrink-0 !py-1.5 text-xs" onClick={async () => { await disablePush(); setAlerts(""); }}>On · turn off</button>
             : <button type="button" className="btn-primary shrink-0 !py-1.5 text-xs" onClick={async () => setAlerts(await enablePush(me!.id))}>Turn on</button>}</div>
         {alerts && alerts !== "On" && <p className="text-xs text-danger">{alerts}</p>}
+        <label className="flex items-center justify-between gap-3 text-[15px]"><span>Weekly email digest <span className="block text-[13px] text-muted">Every Monday morning: new posts in topics you follow, upcoming rooms, events and new openings. Skipped when there&apos;s nothing new.</span></span><input type="checkbox" role="switch" checked={me!.email_digest ?? true} onChange={(e) => toggle("email_digest", e.target.checked)} /></label>
+        {(me!.email_digest ?? true) && <div className="-mt-1 text-[13px]"><button type="button" className="font-semibold text-brandink underline" onClick={sendSample}>Email me a sample now</button>{sample && <span className="block text-muted">{sample}</span>}</div>}
         <label className="flex items-center justify-between gap-3 text-[15px]">Occasional community event emails<input type="checkbox" role="switch" checked={me!.consent_marketing} onChange={(e) => toggle("consent_marketing", e.target.checked)} /></label>
       </div>
       <div className="card space-y-3">
