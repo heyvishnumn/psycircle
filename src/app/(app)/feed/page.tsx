@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { sb } from "@/lib/supabase";
 import { useLive, useTablesLive } from "@/lib/useLive";
 import { useAuth } from "@/components/Auth";
@@ -22,6 +23,7 @@ type Room = { id: string; title: string; host: Profile; room_participants: { use
 
 export default function Feed() {
   const { me } = useAuth();
+  const router = useRouter();
   const [posts, setPosts] = useState<Post[]>([]);
   const { topics, follows, toggleFollow, topicName } = useTopics(me!.id);
   const [mode, setModeState] = useState<Mode>("all");
@@ -40,10 +42,17 @@ export default function Feed() {
       setFocus(true);
       setTimeout(() => { composer.current?.scrollIntoView({ behavior: "smooth", block: "center" }); composer.current?.focus(); }, 50);
     };
-    if (new URLSearchParams(window.location.search).get("compose")) { open(); window.history.replaceState(null, "", "/feed"); }
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("compose")) { open(); window.history.replaceState(null, "", "/feed"); }
+    // A topic opened from search: show that topic with its Follow button.
+    const t = params.get("topic");
+    if (t) { setFilter(t); window.history.replaceState(null, "", "/feed"); }
+    // Older post links (/feed#<post id>, e.g. from like alerts) open the post on its own page.
+    const h = window.location.hash.slice(1);
+    if (/^[0-9a-f-]{36}$/i.test(h)) router.replace(`/posts/${h}`);
     window.addEventListener("psy:compose", open);
     return () => window.removeEventListener("psy:compose", open);
-  }, []);
+  }, [router]);
   const [likersOf, setLikersOf] = useState<{ id: string; kind: "likes" | "helpful" } | null>(null);
   const closeLikers = useCallback(() => setLikersOf(null), []);
   const [askPush, setAskPush] = useState(false);
@@ -91,7 +100,7 @@ export default function Feed() {
   const chipTopics = mode === "following" ? topics.filter((t) => following(t.slug)) : topics;
 
   const share = async (p: Post) => {
-    const url = `${location.origin}/feed#${p.id}`;
+    const url = `${location.origin}/posts/${p.id}`;
     try { if (navigator.share) await navigator.share({ title: "PsyHuddle", text: p.body.slice(0, 100), url }); else { await navigator.clipboard.writeText(url); showToast("Link copied"); } } catch { /* cancelled */ }
   };
 
@@ -99,6 +108,11 @@ export default function Feed() {
 
   return (
     <div className="space-y-4">
+      {/* Search: on wide screens it sits in the right column instead */}
+      <Link href="/search" data-haptic="tick" className="tap flex min-h-12 items-center gap-2.5 rounded-full bg-surface px-4 text-[15px] text-muted transition hover:text-ink xl:hidden">
+        <Icon name="search" size={18} /> Search people, topics, posts
+      </Link>
+
       {/* Live rooms: floating bubbles with a turning lime-to-coral ring */}
       <section className="rise" style={{ "--i": 0 } as React.CSSProperties}>
         <h2 className="sec mb-1 mt-1">Live huddles {rooms.length > 0 && <Link href="/rooms">See all {rooms.length}</Link>}</h2>

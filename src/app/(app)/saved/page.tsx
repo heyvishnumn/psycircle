@@ -32,7 +32,7 @@ export default function Saved() {
 
   const showToast = (t: string) => toast(t);
   const share = async (p: Post) => {
-    const url = `${location.origin}/feed#${p.id}`;
+    const url = `${location.origin}/posts/${p.id}`;
     try { if (navigator.share) await navigator.share({ title: "PsyHuddle", text: p.body.slice(0, 100), url }); else { await navigator.clipboard.writeText(url); showToast("Link copied"); } } catch { /* cancelled */ }
   };
 
