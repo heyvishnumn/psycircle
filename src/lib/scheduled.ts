@@ -5,7 +5,7 @@ import type { Profile } from "./types";
 export type Rsvp = { user_id: string; going: boolean; user?: Profile };
 export type Planned = {
   id: string; host: string; title: string; about: string | null; is_private: boolean;
-  starts_at: string; duration_min: number; room_id: string | null; cancelled_at: string | null; created_at: string;
+  starts_at: string; duration_min: number; room_id: string | null; cancelled_at: string | null; created_at: string; circle_id?: string | null;
   hostp: Profile; scheduled_room_rsvps: Rsvp[]; room?: { live: boolean } | null;
 };
 

@@ -51,6 +51,9 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
 
   const st = planState(plan);
   const host = me?.id === plan.host;
+  // Circle meetings: only members can see them, and any member can start one.
+  const circle = !!plan.circle_id;
+  const starter = host || circle;
   const going = people.filter((p) => p.going);
   const reminded = people.length - going.length;
   const end = new Date(new Date(plan.starts_at).getTime() + plan.duration_min * 60000);
@@ -87,7 +90,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <Link href="/rooms/upcoming" className="inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-ink"><Icon name="back" size={18} />Upcoming rooms</Link>
+      <Link href={circle ? `/circles/${plan.circle_id}` : "/rooms/upcoming"} className="inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-ink"><Icon name="back" size={18} />{circle ? "Circle page" : "Upcoming rooms"}</Link>
       <div className="card relative overflow-hidden">
         <span className="aura" aria-hidden />
         <div className="relative flex flex-wrap items-center gap-2 text-[13px] font-bold">
@@ -95,7 +98,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
           {st === "cancelled" && <span className="rounded-full bg-danger/10 px-3 py-1 text-danger">Cancelled</span>}
           {st === "ended" && <span className="tag">Ended</span>}
           {(st === "soon" || st === "later" || st === "due") && <span className="rounded-full bg-brand px-3 py-1 text-onbrand">{untilLabel(plan.starts_at)}</span>}
-          <span className="tag">{plan.is_private ? "Private" : "Public"}</span>
+          <span className="tag">{circle ? "Supervision circle" : plan.is_private ? "Private" : "Public"}</span>
         </div>
         <h1 className="relative mt-3 font-display text-[28px] font-extrabold leading-tight tracking-tight">{plan.title}</h1>
         <div className="relative mt-2 text-[17px] font-semibold text-brandink">{whenLabel(plan.starts_at)} to {end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</div>
@@ -106,16 +109,17 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
         <div className="relative mt-4 flex flex-wrap gap-2">
           {st === "live" && <Link href={`/rooms/${plan.room_id}`} data-haptic="join" className="btn-coral"><Icon name="mic" size={18} />Join now</Link>}
           {!host && (st === "soon" || st === "later" || st === "due") && <RsvpButtons plan={plan} onChange={load} />}
-          {host && (st === "soon" || st === "later" || st === "due") && <>
-            <button className="btn-primary" data-haptic="join" disabled={!!busy} onClick={start}><Icon name="mic" size={18} />{busy === "start" ? "Starting…" : "Start now"}</button>
+          {starter && (st === "soon" || st === "later" || st === "due") && <button className="btn-primary" data-haptic="join" disabled={!!busy} onClick={start}><Icon name="mic" size={18} />{busy === "start" ? "Starting…" : "Start now"}</button>}
+          {host && !circle && (st === "soon" || st === "later" || st === "due") && <>
             <button className="btn-ghost" disabled={!!busy} onClick={() => setEditing(true)}>Edit</button>
             <button className="btn-ghost text-danger" disabled={!!busy} onClick={cancel}>{busy === "cancel" ? "Cancelling…" : "Cancel room"}</button>
           </>}
+          {circle && <Link href={`/circles/${plan.circle_id}`} className="btn-ghost"><Icon name="circle" size={18} />Circle page</Link>}
           {(st === "soon" || st === "later" || st === "due") && !plan.is_private && <button className="btn-ghost" onClick={share}><Icon name="share" size={18} />{copied ? "Link copied" : "Share"}</button>}
           {(st === "soon" || st === "later" || st === "due" || st === "live") && !plan.is_private && <button className="btn-ghost" onClick={() => setPicture(true)}><Icon name="camera" size={18} />Share as picture</button>}
         </div>
         {host && st === "due" && <p className="relative mt-3 rounded-2xl bg-c2 px-3 py-2 text-sm font-semibold">It&apos;s start time. People who RSVPed are waiting for you.</p>}
-        {!host && st === "due" && <p className="relative mt-3 text-sm text-muted">Waiting for the host to start. You&apos;ll get an alert the moment it&apos;s live.</p>}
+        {!host && !circle && st === "due" && <p className="relative mt-3 text-sm text-muted">Waiting for the host to start. You&apos;ll get an alert the moment it&apos;s live.</p>}
         {host && (st === "soon" || st === "later") && <p className="relative mt-3 text-sm text-muted">You can start any time. Everyone who RSVPed gets an alert 15 minutes before and when you go live.</p>}
         {err && <p className="relative mt-3 rounded-2xl bg-danger/10 px-3 py-2 text-sm text-danger">{err}</p>}
       </div>

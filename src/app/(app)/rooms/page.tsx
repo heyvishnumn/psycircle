@@ -11,6 +11,7 @@ import { Icon } from "@/components/Icon";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
 import { PlanCard, useUpcoming } from "@/components/ScheduledRooms";
 import { planState } from "@/lib/scheduled";
+import { CirclesEntry } from "@/components/Circles";
 
 type Room = { id: string; title: string; is_private: boolean; created_at: string; host: Profile; room_participants: { user_id: string; last_seen: string }[] };
 const recent = (r: Room) => r.room_participants.filter((p) => Date.now() - new Date(p.last_seen).getTime() < 180000).length;
@@ -47,6 +48,7 @@ export default function Rooms() {
       <div className="flex items-center gap-2"><h1 className="h1">Voice rooms</h1>{!show && <Link href="/rooms/upcoming/new" aria-label="Schedule a room" className="btn-ghost ml-auto !px-3.5 min-[420px]:!px-5"><Icon name="bell" size={18} /><span className="hidden min-[420px]:inline">Schedule</span></Link>}<button className={`${show ? "btn-ghost ml-auto" : "btn-primary"}`} onClick={() => setShow(!show)}>{show ? "Cancel" : <><Icon name="plus" size={18} />Start a room</>}</button></div>
       {ended && <div role="status" className="card slidein bg-c2 text-[15px] font-semibold">The host ended that room.</div>}
       <p className="muted">Live audio conversations. Rooms aren&apos;t recorded. Public rooms: anyone can listen and raise a hand to speak. Private rooms: only people you invite can join, and everyone can speak.</p>
+      {!show && <CirclesEntry />}
       {show && (
         <form className="card slidein space-y-3" onSubmit={async (e) => {
           e.preventDefault(); setErr(""); setBusy(true);
@@ -65,7 +67,7 @@ export default function Rooms() {
           {err && <p className="rounded-2xl bg-danger/10 px-3 py-2 text-sm text-danger">{err}</p>}
         </form>
       )}
-      {rooms.length === 0 && <div className="card py-10 text-center"><div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-brand text-onbrand"><Icon name="mic" size={26} /></div><div className="font-bold">No live rooms right now</div><p className="muted">Start one and your colleagues can drop in.</p></div>}
+      {rooms.length === 0 && <div className="card py-10 text-center"><div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-brand text-onbrand"><Icon name="mic" size={26} /></div><div className="font-bold">No live rooms right now</div><p className="muted">Start one and your connections can drop in.</p></div>}
       <div className="grid gap-3 sm:grid-cols-2">
         {rooms.map((r, i) => (
           <Link key={r.id} href={`/rooms/${r.id}`} style={{ "--i": i } as React.CSSProperties} data-haptic="join" className="tap rise relative flex min-h-[190px] flex-col overflow-hidden rounded-[28px] bg-surface p-[18px] shadow-card">
@@ -84,7 +86,7 @@ export default function Rooms() {
       </div>
       <section className="space-y-3 pt-2">
         <h2 className="sec">Coming up <Link href="/rooms/upcoming" className="text-sm font-bold text-brandink">{soon.length ? "See all" : "Schedule one"}</Link></h2>
-        {plans && soon.length === 0 && <p className="muted">No rooms planned yet. Schedule a journal club, supervision circle or Q&amp;A so colleagues can RSVP.</p>}
+        {plans && soon.length === 0 && <p className="muted">No rooms planned yet. Schedule a journal club or Q&amp;A so people can RSVP.</p>}
         {soon.map((p, i) => <PlanCard key={p.id} plan={p} i={i} onChange={reloadPlans} />)}
       </section>
     </div>

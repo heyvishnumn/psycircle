@@ -78,7 +78,7 @@ export function PlanCard({ plan, i = 0, onChange }: { plan: Planned; i?: number;
         <span className="flex flex-wrap items-center gap-1.5 text-[13px] font-bold">
           {st === "live" ? <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-0.5 text-onaccent"><span className="eq !h-2.5" aria-hidden><i /><i /><i /></span>Live now</span>
             : <span className="text-brandink">{whenLabel(plan.starts_at)} · {untilLabel(plan.starts_at)}</span>}
-          {plan.is_private && <span className="tag !py-0 !text-[12px]">Private</span>}
+          {plan.is_private && <span className="tag !py-0 !text-[12px]">{plan.circle_id ? "Circle" : "Private"}</span>}
         </span>
         <Link href={st === "live" ? `/rooms/${plan.room_id}` : `/rooms/upcoming/${plan.id}`} data-haptic={st === "live" ? "join" : "tick"}
           className="mt-1 line-clamp-2 block font-display text-[18px] font-extrabold leading-snug tracking-tight after:absolute after:inset-0 after:content-['']">{plan.title}</Link>

@@ -31,6 +31,7 @@ export const ICON_PATHS: Record<string, string> = {
   ticket: "M3 9a3 3 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a3 3 0 0 1 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1zM14 5v2M14 11v2M14 17v2",
   flag: "M4 22V4M4 4h13l-2 4 2 4H4",
   chart: "M4 20V10M10 20V4M16 20v-7M2 20h20",
+  circle: "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zM12 7.2a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 1 0 0-4.2zM7.8 16.6c.9-1.8 2.4-2.8 4.2-2.8s3.3 1 4.2 2.8",
   camera: "M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
 };
 export type IconName = keyof typeof ICON_PATHS;
