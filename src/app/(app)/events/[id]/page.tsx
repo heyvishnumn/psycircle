@@ -8,6 +8,7 @@ import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
 import { Badge } from "@/components/Badge";
 import { Icon } from "@/components/Icon";
+import { eventCard, ShareCardSheet } from "@/components/ShareCardSheet";
 import { DateBlock, EventForm, EventReportDialog, GoingButton, HostRow, useEventTopics } from "@/components/Events";
 import { FORMAT_LABEL, KIND_LABEL, costText, downloadIcs, endOf, googleCalUrl, hostTimeText, isLiveNow, placeText, whenText, type PsyEvent, type Remind } from "@/lib/events";
 import { displayName, type Profile } from "@/lib/types";
@@ -29,6 +30,7 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
   const [report, setReport] = useState(false);
   const [reports, setReports] = useState<Report[]>([]);
   const [cal, setCal] = useState(false);
+  const [picture, setPicture] = useState(false);
 
   const load = useCallback(async () => {
     const { data } = await sb().from("events").select("*, host_profile:profiles!events_host_fkey(*)").eq("id", id).maybeSingle();
@@ -90,6 +92,7 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
               {canManage && <button className="text-danger" onClick={remove}>Delete event</button>}
               {!host && <button className="text-danger" onClick={() => { setMenu(false); setReport(true); }}>Report event</button>}
               <button onClick={() => { setMenu(false); share(); }}>Share link</button>
+              {!e.hidden && !over && <button onClick={() => { setMenu(false); setPicture(true); }}>Share as picture</button>}
             </div>
           )}
         </div>
@@ -139,6 +142,7 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
             </span>
           )}
           <button className="btn-ghost !min-h-10 !px-4 text-sm" onClick={share}><Icon name="share" size={18} />Share</button>
+          {!e.hidden && !over && <button className="btn-ghost !min-h-10 !px-4 text-sm" onClick={() => setPicture(true)}><Icon name="camera" size={18} />Share as picture</button>}
           {e.link && !over && <a href={e.link} target="_blank" rel="noopener noreferrer nofollow" className="btn-ghost !min-h-10 !px-4 text-sm"><Icon name="link" size={18} />{e.format === "in_person" ? "Register" : "Open link"}</a>}
         </div>
       </article>
@@ -182,6 +186,7 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
       )}
 
       {report && <EventReportDialog e={e} onClose={() => { setReport(false); load(); }} />}
+      {picture && <ShareCardSheet target={eventCard(e)} onClose={() => setPicture(false)} />}
     </div>
   );
 }

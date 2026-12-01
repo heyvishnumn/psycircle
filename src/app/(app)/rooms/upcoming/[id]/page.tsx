@@ -8,6 +8,7 @@ import { pushSoon } from "@/lib/push";
 import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icon";
+import { roomCard, ShareCardSheet } from "@/components/ShareCardSheet";
 import { PlanForm, RsvpButtons } from "@/components/ScheduledRooms";
 import { PLAN_SELECT, planState, tzName, untilLabel, whenLabel, type Planned } from "@/lib/scheduled";
 import { displayName, type Profile } from "@/lib/types";
@@ -24,6 +25,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const [copied, setCopied] = useState(false);
+  const [picture, setPicture] = useState(false);
 
   const load = useCallback(async () => {
     const { data } = await sb().from("scheduled_rooms").select(PLAN_SELECT).eq("id", id).maybeSingle();
@@ -110,6 +112,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
             <button className="btn-ghost text-danger" disabled={!!busy} onClick={cancel}>{busy === "cancel" ? "Cancelling…" : "Cancel room"}</button>
           </>}
           {(st === "soon" || st === "later" || st === "due") && !plan.is_private && <button className="btn-ghost" onClick={share}><Icon name="share" size={18} />{copied ? "Link copied" : "Share"}</button>}
+          {(st === "soon" || st === "later" || st === "due" || st === "live") && !plan.is_private && <button className="btn-ghost" onClick={() => setPicture(true)}><Icon name="camera" size={18} />Share as picture</button>}
         </div>
         {host && st === "due" && <p className="relative mt-3 rounded-2xl bg-c2 px-3 py-2 text-sm font-semibold">It&apos;s start time. People who RSVPed are waiting for you.</p>}
         {!host && st === "due" && <p className="relative mt-3 text-sm text-muted">Waiting for the host to start. You&apos;ll get an alert the moment it&apos;s live.</p>}
@@ -128,6 +131,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
           ))}
         </div>
       </div>
+      {picture && me && <ShareCardSheet target={roomCard(plan, me, st === "live")} onClose={() => setPicture(false)} />}
     </div>
   );
 }

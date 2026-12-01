@@ -6,6 +6,7 @@ import { sb } from "@/lib/supabase";
 import { useLive } from "@/lib/useLive";
 import { useAuth } from "@/components/Auth";
 import { Icon } from "@/components/Icon";
+import { jobCard, ShareCardSheet } from "@/components/ShareCardSheet";
 import { ApplyBox, JobForm, JobReportDialog, JobTags, OrgTile, PosterRow } from "@/components/Jobs";
 import { JOB_SELECT, OPEN_TO_LABEL, closingText, isClosed, placeText, type Job } from "@/lib/jobs";
 import { friendlyError, toast } from "@/lib/toast";
@@ -23,6 +24,7 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
   const [menu, setMenu] = useState(false);
   const [report, setReport] = useState(false);
   const [reports, setReports] = useState<Report[]>([]);
+  const [picture, setPicture] = useState(false);
 
   const load = useCallback(async () => {
     const { data } = await sb().from("job_posts").select(JOB_SELECT).eq("id", id).maybeSingle();
@@ -96,6 +98,7 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
               {canManage && <button className="text-danger" onClick={remove}>{own ? "Delete opening" : "Remove (admin)"}</button>}
               {!own && <button className="text-danger" onClick={() => { setMenu(false); setReport(true); }}>Report opening</button>}
               <button onClick={() => { setMenu(false); share(); }}>Share link</button>
+              {!j.hidden && !closed && <button onClick={() => { setMenu(false); setPicture(true); }}>Share as picture</button>}
             </div>
           )}
         </div>
@@ -133,6 +136,12 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
         </div>
 
         <div className="relative mt-5"><ApplyBox j={j} conn={conn} onChange={load} /></div>
+        {!j.hidden && !closed && (
+          <div className="relative mt-3 flex flex-wrap gap-2">
+            <button className="btn-ghost !min-h-10 !px-4 text-sm" onClick={share}><Icon name="share" size={18} />Share link</button>
+            <button className="btn-ghost !min-h-10 !px-4 text-sm" onClick={() => setPicture(true)}><Icon name="camera" size={18} />Share as picture</button>
+          </div>
+        )}
         {own && !closed && <p className="relative mt-3 text-center text-[13px] text-muted">Found someone? Use the ⋯ menu to mark it as filled.</p>}
       </article>
 
@@ -148,6 +157,7 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
       )}
 
       {report && <JobReportDialog j={j} onClose={() => { setReport(false); load(); }} />}
+      {picture && <ShareCardSheet target={jobCard(j)} onClose={() => setPicture(false)} />}
     </div>
   );
 }
