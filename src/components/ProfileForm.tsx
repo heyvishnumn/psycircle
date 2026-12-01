@@ -4,13 +4,13 @@ import { sb } from "@/lib/supabase";
 import { SearchSelect } from "./SearchSelect";
 import { COUNTRIES, DIAL_OPTIONS, splitPhone } from "@/lib/countries";
 import { ROLE_LABEL, type Profile, type Role } from "@/lib/types";
+import { bodyLabel, bodySections, isListedBody, OTHER_BODY } from "@/lib/registrationBodies";
 
 const SALUTATIONS = ["", "Dr.", "Mr.", "Ms.", "Mx.", "Prof."];
 const SPECIALISATIONS = ["Anxiety", "Depression", "Trauma / PTSD", "Child and adolescent", "Couples and family", "Addiction", "OCD", "Grief", "Eating disorders", "Neurodevelopmental (ADHD, autism)", "Psychological assessment", "Neuropsychology", "Geriatric", "Workplace / organisational", "Health psychology", "Forensic", "Sports psychology", "School / educational", "Crisis intervention", "Sexuality and gender", "Research"];
 const APPROACHES = ["CBT", "DBT", "ACT", "Psychodynamic", "EMDR", "Mindfulness-based", "Person-centred", "Family systems", "Solution-focused", "Narrative", "Schema therapy", "Play therapy"];
 const SESSION_MODES = ["Online (video)", "In-person", "Phone", "Home visits", "Group sessions"];
 const LANGUAGES = ["English", "Hindi", "Bengali", "Marathi", "Telugu", "Tamil", "Gujarati", "Urdu", "Kannada", "Odia", "Malayalam", "Punjabi", "Assamese", "Konkani", "Sindhi", "Kashmiri", "Nepali", "Arabic", "French", "German", "Spanish"];
-const BODIES = ["RCI (Rehabilitation Council of India)", "BPS", "APA", "HCPC", "APS", "Other"];
 
 export type ProfileDraft = Partial<Profile> & { phone?: string; hide_phone?: boolean; phone_code?: string };
 
@@ -67,9 +67,9 @@ export function ProfileFields({ v, set }: { v: ProfileDraft; set: (p: ProfileDra
           {v.role === "registered" && <p className="mb-2 text-xs text-ink/55">Required for registered psychologists.</p>}
           {v.role !== "registered" && <label className="mb-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={!!v.not_registered} onChange={(e) => set({ ...v, not_registered: e.target.checked, ...(e.target.checked ? { licence_number: "", licence_body: "" } : {}) })} /> Not registered with any body</label>}
           {(v.role === "registered" || !v.not_registered) && (
-            <div className="grid grid-cols-2 gap-2">
-              <input className="input" placeholder="Licence number" required={v.role === "registered"} value={v.licence_number || ""} onChange={f("licence_number")} />
-              <select className="input" required={v.role === "registered"} value={v.licence_body || ""} onChange={f("licence_body")}><option value="">Registering body</option>{BODIES.map((b) => <option key={b}>{b}</option>)}</select>
+            <div className="space-y-2">
+              <BodyPicker value={v.licence_body || ""} country={v.country} onChange={(b) => set({ ...v, licence_body: b })} />
+              <input className="input" placeholder="Licence / registration number" required={v.role === "registered"} value={v.licence_number || ""} onChange={f("licence_number")} />
             </div>
           )}
         </div>
@@ -86,6 +86,22 @@ export function ProfileFields({ v, set }: { v: ProfileDraft; set: (p: ProfileDra
       <div><label className="label">Languages (tap all you work in)</label>
         <ChipPicker groups={[["", LANGUAGES]]} value={v.languages || []} onChange={(list) => set({ ...v, languages: list })} addLabel="Add another language" /></div>
       <div><label className="label">About</label><textarea className="input min-h-24" value={v.bio || ""} onChange={f("bio")} /></div>
+    </div>
+  );
+}
+
+/** Registering body: the member's country first, then international bodies, then "Other (type it)". */
+function BodyPicker({ value, country, onChange }: { value: string; country?: string | null; onChange: (v: string) => void }) {
+  const [picked, setTyping] = useState(false);
+  // A saved body that isn't in the list (typed before, or loaded after the form opened) shows in the typing box.
+  const typing = picked || (!!value && !isListedBody(value));
+  const shown = typing ? OTHER_BODY : value ? bodyLabel(value) : "";
+  return (
+    <div className="space-y-2">
+      <SearchSelect ariaLabel="Registering body" value={shown} sections={bodySections(country)} placeholder="Choose registering body" menuClass="w-full min-w-72 max-w-[85vw]"
+        onChange={(b) => { if (b === OTHER_BODY) { setTyping(true); if (isListedBody(value)) onChange(""); } else { setTyping(false); onChange(b); } }} />
+      {typing && <input className="input" autoFocus placeholder="Type the name of your registering body" maxLength={120} value={value === "Other" ? "" : value} onChange={(e) => onChange(e.target.value)} />}
+      {!country && <p className="text-xs text-ink/50">Choose your country above to see the bodies there first.</p>}
     </div>
   );
 }
@@ -165,7 +181,7 @@ function phoneParts(v: ProfileDraft) {
 export function cleanProfile(v: ProfileDraft) {
   const keys: (keyof Profile)[] = ["salutation", "full_name", "headline", "bio", "role", "organisation", "hide_organisation", "country", "city", "avatar_url",
     "experience_years", "experience_months", "licence_number", "licence_body", "not_registered", "specialisations", "languages", "accepts_referrals", "session_modes"];
-  const out = Object.fromEntries(keys.filter((k) => k in v).map((k) => [k, k === "full_name" ? String(v[k] || "").trim() : k === "licence_number" ? String(v[k] || "").trim() || null : v[k] === "" ? null : v[k]]));
+  const out = Object.fromEntries(keys.filter((k) => k in v).map((k) => [k, k === "full_name" ? String(v[k] || "").trim() : k === "licence_number" || k === "licence_body" ? String(v[k] || "").trim() || null : v[k] === "" ? null : v[k]]));
   if (v.role === "registered") out.not_registered = false;
   return out;
 }
@@ -174,7 +190,7 @@ export function cleanProfile(v: ProfileDraft) {
 export function checkProfile(v: ProfileDraft) {
   if ((v.full_name || "").trim().length < 2) return "Please enter your full name.";
   if (v.role === "registered" && (v.licence_number || "").trim().length < 2) return "Registered psychologists need to add their licence number.";
-  if (v.role === "registered" && !v.licence_body) return "Registered psychologists need to choose their registering body.";
+  if (v.role === "registered" && !(v.licence_body || "").trim()) return "Registered psychologists need to choose their registering body (or type it under Other).";
   const digits = (v.phone || "").replace(/\D/g, "");
   if (digits && (digits.length < 7 || digits.length > 15)) return "Please check your phone number (7 to 15 digits, with country code).";
   return "";
