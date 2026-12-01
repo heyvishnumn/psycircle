@@ -11,6 +11,7 @@ import { Icon } from "@/components/Icon";
 import { LikersSheet } from "@/components/LikersSheet";
 import { UpcomingStrip } from "@/components/ScheduledRooms";
 import { WelcomeChecklist } from "@/components/WelcomeChecklist";
+import { WellbeingCard } from "@/components/Wellbeing";
 import { PostCard, POST_SELECT, type Post } from "@/components/PostCard";
 import { Seg } from "@/components/Seg";
 import { POLL_DAYS, POLL_LABEL_MAX, POLL_MAX } from "@/components/Poll";
@@ -127,6 +128,9 @@ export default function Feed() {
 
       {/* New members: four first steps, ticked off as they go. Closable. */}
       <WelcomeChecklist follows={follows} onPickTopics={() => setPicker(true)} />
+
+      {/* Once a week, after a member's first week: a private "How are you doing?" with support links. */}
+      <WellbeingCard />
 
       {/* Live rooms: floating bubbles with a turning lime-to-coral ring */}
       <section className="rise" style={{ "--i": 0 } as React.CSSProperties}>

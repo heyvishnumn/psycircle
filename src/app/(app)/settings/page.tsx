@@ -70,6 +70,11 @@ export default function Settings() {
         {(me!.email_digest ?? true) && <div className="-mt-1 text-[13px]"><button type="button" className="font-semibold text-brandink underline" onClick={sendSample}>Email me a sample now</button>{sample && <span className="block text-muted">{sample}</span>}</div>}
         <label className="flex items-center justify-between gap-3 text-[15px]">Occasional community event emails<input type="checkbox" role="switch" checked={me!.consent_marketing} onChange={(e) => toggle("consent_marketing", e.target.checked)} /></label>
       </div>
+      <Link href="/wellbeing" className="card flex items-center gap-3 hover:brightness-[0.98]">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-c2 text-[#7A2A14]"><Icon name="heart" size={20} /></span>
+        <span className="min-w-0 flex-1"><span className="block font-bold">Your wellbeing</span><span className="block text-[13px] text-muted">Private weekly check-in, peer support and helplines. Turn the check-in on or off here.</span></span>
+        <Icon name="back" size={18} className="rotate-180 text-muted" />
+      </Link>
       <div className="card space-y-3">
         <div className="label">Feel and motion</div>
         <label className="flex items-center justify-between gap-3 text-[15px]"><span>Vibrate on taps <span className="block text-[13px] text-muted">{vibeOk ? "A short buzz when you like, send, join a room or raise your hand." : iphone ? "A light tap on iPhones with iOS 18 or newer, plus a small glow on the button." : "This phone or browser can't vibrate, so buttons give a small glow instead."}</span></span>
@@ -93,8 +98,14 @@ export default function Settings() {
         <p className="text-sm">You agreed to our terms on {me!.consent_at ? new Date(me!.consent_at).toLocaleDateString("en-IN") : "—"}. Read the <Link href="/privacy" className="underline">privacy notice</Link> and <Link href="/guidelines" className="underline">Community guidelines</Link>.</p>
         <button className="btn-ghost" onClick={async () => {
           const { data } = await sb().rpc("export_my_data");
+          // Private wellbeing check-ins (fix 033) live in their own tables only you can read: add them here.
+          const [wbPrefs, wbCheckins] = await Promise.all([
+            sb().from("wellbeing_prefs").select("prompts_on, snoozed_until, updated_at").eq("user_id", me!.id).maybeSingle(),
+            sb().from("wellbeing_checkins").select("feeling, created_at").eq("user_id", me!.id).order("created_at", { ascending: false }),
+          ]);
+          const out = { ...(data || {}), ...(wbCheckins.error ? {} : { wellbeing: { settings: wbPrefs.data, checkins: wbCheckins.data } }) };
           const a = document.createElement("a");
-          a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+          a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
           a.download = `psyhuddle-${me!.username}.json`; a.click();
         }}>Download my data</button>
         <button className="btn-ghost text-danger" onClick={async () => {
