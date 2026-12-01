@@ -7,6 +7,7 @@ import { useAuth } from "@/components/Auth";
 import { Seg } from "@/components/Seg";
 import { PersonRow } from "@/components/PersonRow";
 import { Avatar } from "@/components/Avatar";
+import { ReferralDirectory, NO_FILTERS, type DirFilters } from "@/components/ReferralDirectory";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
 
 type Ref = { id: string; sender: string; recipient: string; client_age_group: string | null; concern: string; urgency: string; mode: string; language: string | null; city: string | null; notes: string | null; status: string; response_note: string | null; created_at: string; s: Profile; r: Profile };
@@ -21,8 +22,7 @@ function Referrals() {
   const canReceive = me!.role === "registered";
   const [tab, setTab] = useState(preset ? "new" : canReceive ? "received" : "sent");
   const [refs, setRefs] = useState<Ref[]>([]);
-  const [q, setQ] = useState("");
-  const [found, setFound] = useState<Profile[]>([]);
+  const [dir, setDir] = useState<DirFilters>(NO_FILTERS);
   const [to, setTo] = useState<Profile | null>(null);
   const [form, setForm] = useState({ client_age_group: "Adult (18-64)", concern: "", urgency: "routine", mode: "either", language: "", city: "", notes: "" });
   const [msg, setMsg] = useState("");
@@ -34,17 +34,14 @@ function Referrals() {
   useEffect(() => { load(); }, [load]);
   useLive(load);
   useEffect(() => { if (preset) sb().from("profiles").select("*").eq("id", preset).single().then(({ data }: { data: Profile | null }) => setTo(data)); }, [preset]);
-  useEffect(() => {
-    if (tab !== "new" || to) return;
-    const t = setTimeout(async () => {
-      let qq = sb().from("profiles").select("*").eq("role", "registered").eq("accepts_referrals", true).eq("status", "active").neq("id", me!.id).limit(20);
-      const s = q.replace(/[%,()]/g, "");
-      if (s) qq = qq.or(`full_name.ilike.%${s}%,city.ilike.%${s}%,headline.ilike.%${s}%`);
-      const { data } = await qq; setFound((data || []) as Profile[]);
-    }, 250);
-    return () => clearTimeout(t);
-  }, [q, tab, to, me]);
-
+  // Filters fill in the matching referral fields (still editable), so the referral says what was searched for.
+  const filter = (d: DirFilters) => {
+    setForm((fm) => ({ ...fm,
+      mode: d.mode !== dir.mode ? (d.mode || "either") : fm.mode,
+      language: d.language !== dir.language ? d.language : fm.language,
+      city: d.city !== dir.city ? d.city : fm.city }));
+    setDir(d);
+  };
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
   const respond = async (id: string, status: string) => {
     const note = status === "declined" ? prompt("Optional: a short note for the referrer") : null;
@@ -70,12 +67,9 @@ function Referrals() {
           if (error) setMsg(error.message); else { setMsg(`Referral sent to ${displayName(to)}.`); setTo(null); load(); }
         }}>
           <div>
-            <label className="label">Refer to</label>
+            <label className="label">{to ? "Refer to" : "Find a registered psychologist"}</label>
             {to ? <PersonRow p={to} right={<button type="button" className="text-sm underline" onClick={() => setTo(null)}>Change</button>} /> : (
-              <>
-                <input className="input" placeholder="Search registered psychologists by name, city or speciality" value={q} onChange={(e) => setQ(e.target.value)} />
-                <div className="mt-1 max-h-60 divide-y divide-mist overflow-y-auto">{found.map((p) => <PersonRow key={p.id} p={p} right={<button type="button" className="btn-ghost" onClick={() => setTo(p)}>Choose</button>} />)}</div>
-              </>
+              <ReferralDirectory me={me!} f={dir} setF={filter} onChoose={setTo} />
             )}
           </div>
           <div className="grid grid-cols-2 gap-2">
