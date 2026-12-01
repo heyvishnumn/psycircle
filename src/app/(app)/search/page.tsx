@@ -9,13 +9,13 @@ import { LikersSheet } from "@/components/LikersSheet";
 import { PostCard, type Post } from "@/components/PostCard";
 import { ReportDialog } from "@/components/ReportDialog";
 import { useTopics } from "@/components/TopicsSheet";
-import { EventHit, PersonHit, PostHit, ResourceHitRow, TopicHit } from "@/components/SearchResults";
+import { EventHit, JobHit, PersonHit, PostHit, ResourceHitRow, TopicHit } from "@/components/SearchResults";
 import { clearSearches, recentSearches, rememberSearch, totalOf, useSearch } from "@/lib/search";
 import { toast } from "@/lib/toast";
 
-type Tab = "all" | "people" | "topics" | "posts" | "library" | "events";
+type Tab = "all" | "people" | "topics" | "posts" | "library" | "events" | "jobs";
 
-/** One search for everything: people, topics, posts, library links and events. */
+/** One search for everything: people, topics, posts, library links, events and jobs. */
 export default function Search() {
   const { me } = useAuth();
   const router = useRouter();
@@ -54,9 +54,9 @@ export default function Search() {
   };
 
   const typed = q.trim();
-  const counts: Record<Tab, number> = { all: totalOf(res), people: res.people.length, topics: res.topics.length, posts: res.posts.length, library: res.resources.length, events: res.events.length };
+  const counts: Record<Tab, number> = { all: totalOf(res), people: res.people.length, topics: res.topics.length, posts: res.posts.length, library: res.resources.length, events: res.events.length, jobs: res.jobs.length };
   const label = (t: Tab, name: string) => typed && res.q && counts[t] ? `${name} ${counts[t] >= 20 && t !== "topics" ? "20+" : counts[t]}` : name;
-  const tabs: [Tab, React.ReactNode][] = [["all", "All"], ["people", label("people", "People")], ["topics", label("topics", "Topics")], ["posts", label("posts", "Posts")], ["library", label("library", "Library")], ["events", label("events", "Events")]];
+  const tabs: [Tab, React.ReactNode][] = [["all", "All"], ["people", label("people", "People")], ["topics", label("topics", "Topics")], ["posts", label("posts", "Posts")], ["library", label("library", "Library")], ["events", label("events", "Events")], ["jobs", label("jobs", "Jobs")]];
 
   const group = (t: Tab, title: string, n: number, body: React.ReactNode) => counts[t] > 0 && (
     <section className="card !p-3">
@@ -93,7 +93,7 @@ export default function Search() {
             <h2 className="sec mb-1 px-2">Browse topics</h2>
             {topics.map((t) => <TopicHit key={t.slug} t={t} q="" following={following(t.slug)} onToggle={() => follow(t.slug)} />)}
           </section>
-          <p className="px-1 text-[13px] text-muted">Search finds members by name, city, speciality or what they mentor on, plus posts, library links and upcoming events. To browse members by role, use <Link href="/network?tab=find" className="font-semibold text-brandink">Find people</Link>.</p>
+          <p className="px-1 text-[13px] text-muted">Search finds members by name, city, speciality or what they mentor on, plus posts, library links, upcoming events and open jobs. To browse members by role, use <Link href="/network?tab=find" className="font-semibold text-brandink">Find people</Link>.</p>
         </>
       )}
 
@@ -126,6 +126,7 @@ export default function Search() {
           )}
           {show("library") && group("library", "Library", n("library"), res.resources.slice(0, n("library")).map((r) => <ResourceHitRow key={r.id} r={r} q={typed} onGo={go} />))}
           {show("events") && group("events", "Upcoming events", n("events"), res.events.slice(0, n("events")).map((e) => <EventHit key={e.id} e={e} q={typed} onGo={go} />))}
+          {show("jobs") && group("jobs", "Open jobs", n("jobs"), res.jobs.slice(0, n("jobs")).map((j) => <JobHit key={j.id} j={j} q={typed} onGo={go} />))}
         </>
       )}
       {likersOf && <LikersSheet postId={likersOf.id} kind={likersOf.kind} onClose={closeLikers} />}

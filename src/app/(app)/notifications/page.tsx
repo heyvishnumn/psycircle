@@ -8,7 +8,7 @@ import { timeAgo } from "@/lib/types";
 import { Icon } from "@/components/Icon";
 
 type N = { id: string; kind: string; body: string; link: string | null; read: boolean; created_at: string };
-const ICON: Record<string, [string, string]> = { connection: ["users", "bg-ok text-onbrand"], referral: ["send", "bg-accent text-onaccent"], comment: ["comment", "bg-brand text-onbrand"], room: ["mic", "bg-brand text-onbrand"], room_plan: ["bell", "bg-c2 text-ink"], hold: ["shield", "bg-danger text-onbrand"], admin: ["shield", "bg-soft text-ink"], mentorship: ["cap", "bg-accent text-onaccent"], event: ["calendar", "bg-accent text-onaccent"], like: ["heart", "bg-accent text-onaccent"], helpful: ["bulb", "bg-brand text-onbrand"] };
+const ICON: Record<string, [string, string]> = { connection: ["users", "bg-ok text-onbrand"], referral: ["send", "bg-accent text-onaccent"], comment: ["comment", "bg-brand text-onbrand"], room: ["mic", "bg-brand text-onbrand"], room_plan: ["bell", "bg-c2 text-ink"], hold: ["shield", "bg-danger text-onbrand"], admin: ["shield", "bg-soft text-ink"], mentorship: ["cap", "bg-accent text-onaccent"], event: ["calendar", "bg-accent text-onaccent"], job: ["briefcase", "bg-brand text-onbrand"], like: ["heart", "bg-accent text-onaccent"], helpful: ["bulb", "bg-brand text-onbrand"] };
 
 export default function Notifications() {
   const { me } = useAuth();

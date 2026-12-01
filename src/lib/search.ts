@@ -4,15 +4,16 @@ import { sb } from "./supabase";
 import { POST_SELECT, type Post } from "@/components/PostCard";
 import type { ResourceKind } from "@/components/Library";
 import type { PsyEvent } from "./events";
+import { today, type Job } from "./jobs";
 import type { Profile } from "./types";
 
 export type Topic = { slug: string; name: string };
 export type ResourceHit = { id: string; title: string; url: string; description: string | null; kind: ResourceKind };
 export type Results = {
   q: string; people: Profile[]; mentors: Set<string>; topics: Topic[]; posts: Post[];
-  resources: ResourceHit[]; events: PsyEvent[];
+  resources: ResourceHit[]; events: PsyEvent[]; jobs: Job[];
 };
-export const EMPTY: Results = { q: "", people: [], mentors: new Set(), topics: [], posts: [], resources: [], events: [] };
+export const EMPTY: Results = { q: "", people: [], mentors: new Set(), topics: [], posts: [], resources: [], events: [], jobs: [] };
 
 /** Text safe to drop into an ilike pattern: no wildcards, and none of the characters PostgREST filters treat specially. */
 const clean = (s: string) => s.replace(/[%_\\,()*:"]/g, " ").replace(/\s+/g, " ").trim();
@@ -40,7 +41,7 @@ async function findPeople(meId: string, q: string, n: number): Promise<Profile[]
   return ((data || []) as Profile[]).filter((x) => !hide.has(x.id));
 }
 
-/** Searches people, topics, posts, library links and upcoming events at once. `n` caps each group. */
+/** Searches people, topics, posts, library links, upcoming events and open jobs at once. `n` caps each group. */
 export async function searchAll(meId: string, raw: string, n: number): Promise<Results> {
   const q = raw.trim();
   const s = clean(q);
@@ -48,12 +49,15 @@ export async function searchAll(meId: string, raw: string, n: number): Promise<R
   const p = `%${s}%`;
   const since = new Date(Date.now() - 6 * 3600e3).toISOString(); // events that started in the last few hours still count
   const none = { data: [] };
-  const [people, topics, posts, resources, events] = await Promise.all([
+  const [people, topics, posts, resources, events, jobs] = await Promise.all([
     findPeople(meId, q, n),
     allTopics(),
     s ? sb().from("posts").select(POST_SELECT).ilike("body", p).order("created_at", { ascending: false }).limit(n) : none,
     s ? sb().from("resources").select("id,title,url,description,kind").eq("hidden", false).or(`title.ilike.${p},description.ilike.${p}`).order("created_at", { ascending: false }).limit(n) : none,
     s ? sb().from("events").select("*").eq("hidden", false).gte("starts_at", since).or(`title.ilike.${p},description.ilike.${p},organiser.ilike.${p},city.ilike.${p}`).order("starts_at").limit(n) : none,
+    // Open jobs only (fix 024). Until that SQL is run this just comes back empty.
+    s ? sb().from("job_posts").select("*").eq("hidden", false).eq("open", true)
+      .or(`title.ilike.${p},organisation.ilike.${p},city.ilike.${p},description.ilike.${p}`).order("created_at", { ascending: false }).limit(n) : none,
   ]);
   const ids = people.map((x) => x.id);
   const { data: offers } = ids.length ? await sb().from("mentor_offers").select("user_id").eq("open", true).in("user_id", ids) : none;
@@ -64,6 +68,7 @@ export async function searchAll(meId: string, raw: string, n: number): Promise<R
     q, people, mentors: new Set(((offers || []) as { user_id: string }[]).map((o) => o.user_id)),
     topics: topicHits, posts: (posts.data || []) as Post[],
     resources: (resources.data || []) as ResourceHit[], events: (events.data || []) as PsyEvent[],
+    jobs: ((jobs.data || []) as Job[]).filter((j) => !j.closes_on || j.closes_on >= today()),
   };
 }
 
@@ -84,7 +89,7 @@ export function useSearch(meId: string, q: string, n: number, wait = 250) {
   return { res, loading, refresh: async () => setRes(await searchAll(meId, q, n)) };
 }
 
-export const totalOf = (r: Results) => r.people.length + r.topics.length + r.posts.length + r.resources.length + r.events.length;
+export const totalOf = (r: Results) => r.people.length + r.topics.length + r.posts.length + r.resources.length + r.events.length + r.jobs.length;
 
 /** Splits text around the matching words so they can be highlighted. */
 export function marks(text: string, q: string): { t: string; hit: boolean }[] {
