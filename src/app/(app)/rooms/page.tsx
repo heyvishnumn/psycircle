@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useLive } from "@/lib/useLive";
 import { useRouter } from "next/navigation";
+import { guidelinesError } from "@/lib/guidelines";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
@@ -50,7 +51,7 @@ export default function Rooms() {
         <form className="card slidein space-y-3" onSubmit={async (e) => {
           e.preventDefault(); setErr(""); setBusy(true);
           const { data, error } = await sb().from("rooms").insert({ host: me!.id, title, is_private: priv }).select("id").single();
-          if (error) { setBusy(false); setErr("Couldn't start the room: " + error.message); return; }
+          if (error) { setBusy(false); setErr(guidelinesError(error) || "Couldn't start the room: " + error.message); return; }
           const p = await sb().from("room_participants").insert({ room_id: data.id, user_id: me!.id, role: "host" });
           if (p.error) { setBusy(false); setErr("Room created but couldn't join it: " + p.error.message); return; }
           router.push(`/rooms/${data.id}`);

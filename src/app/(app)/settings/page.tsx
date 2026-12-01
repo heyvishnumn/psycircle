@@ -90,7 +90,7 @@ export default function Settings() {
       </div>
       <div className="card space-y-3">
         <div className="label">Your data</div>
-        <p className="text-sm">You agreed to our terms on {me!.consent_at ? new Date(me!.consent_at).toLocaleDateString("en-IN") : "—"}. Read the <Link href="/privacy" className="underline">privacy notice</Link>.</p>
+        <p className="text-sm">You agreed to our terms on {me!.consent_at ? new Date(me!.consent_at).toLocaleDateString("en-IN") : "—"}. Read the <Link href="/privacy" className="underline">privacy notice</Link> and <Link href="/guidelines" className="underline">Community guidelines</Link>.</p>
         <button className="btn-ghost" onClick={async () => {
           const { data } = await sb().rpc("export_my_data");
           const a = document.createElement("a");
