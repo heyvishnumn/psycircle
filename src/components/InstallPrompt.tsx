@@ -34,7 +34,7 @@ export function InstallPrompt() {
     };
     t = setTimeout(tryShow, e.kind === "inapp" ? 900 : DELAY_MS);
     // Chrome can fire its install event late; give it another chance.
-    const onBip = () => { clearTimeout(t); t = setTimeout(tryShow, 600); };
+    const onBip = () => { setEnv(detect()); clearTimeout(t); t = setTimeout(tryShow, 600); };
     const onManual = () => { setEnv(detect()); setManual(true); setOpen(true); };
     const onInstalled = () => setOpen(false);
     window.addEventListener("psy:bip", onBip);
@@ -122,8 +122,20 @@ export function InstallPrompt() {
         {env.kind === "android-menu" && (
           <>
             <ol className="mt-4 space-y-2.5">
-              <Step n={1}>Tap the <Key>⋮</Key> menu in your browser.</Step>
-              <Step n={2}>Tap <Key>Install</Key> or <Key>Add to Home screen</Key>.</Step>
+              <Step n={1}>Tap the <Key>⋮</Key> menu at the top right. In Samsung Internet it&apos;s <Key>≡</Key> at the bottom.</Step>
+              <Step n={2}>Tap <Key><AddIcon /> Add to Home screen</Key> or <Key><Icon name="download" size={16} /> Install app</Key>.</Step>
+              <Step n={3}>Tap <Key>Install</Key>. PsyHuddle appears on your home screen.</Step>
+            </ol>
+            <p className="mt-3 text-[13px] text-muted">Already installed? Open PsyHuddle from your home screen or app drawer.</p>
+            <button type="button" className="btn-ghost mt-4 w-full" onClick={close} data-haptic="soft">Got it</button>
+          </>
+        )}
+
+        {env.kind === "desktop-menu" && (
+          <>
+            <ol className="mt-4 space-y-2.5">
+              <Step n={1}>Click the <Key><Icon name="download" size={16} /></Key> install icon at the right end of the address bar.</Step>
+              <Step n={2}>No icon? Open the <Key>⋮</Key> menu, then <Key>Cast, save and share</Key>, then <Key>Install page</Key>.</Step>
             </ol>
             <button type="button" className="btn-ghost mt-4 w-full" onClick={close} data-haptic="soft">Got it</button>
           </>
