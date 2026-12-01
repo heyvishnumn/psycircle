@@ -8,6 +8,7 @@ import { ErrorText } from "@/components/AuthCard";
 import { checkProfile, cleanProfile, ProfileFields, savePhone, uploadAvatar, useDraft } from "@/components/ProfileForm";
 import { Avatar } from "@/components/Avatar";
 import { sb } from "@/lib/supabase";
+import { redeemInvite } from "@/lib/invite";
 
 export default function Onboarding() {
   const { me, reload } = useAuth();
@@ -36,12 +37,10 @@ export default function Onboarding() {
         const perr = await savePhone(me!.id, v); if (perr) { setBusy(false); return setErr("Couldn't save phone: " + perr.message); }
         const { error } = await sb().from("profiles").update({ ...cleanProfile(v), consent_at: new Date().toISOString(), consent_marketing: marketing }).eq("id", me!.id);
         if (error) { setBusy(false); return setErr(error.message); }
-        const invite = localStorage.getItem("psy_invite");
-        if (invite) {
-          const { data: inv } = await sb().from("invites").select("inviter").eq("code", invite).single();
-          if (inv) await sb().from("connections").insert({ requester: me!.id, addressee: inv.inviter, note: "Joined from your invite" });
-          localStorage.removeItem("psy_invite");
-        }
+        // If the pilot is full, the database has just put this person on the waiting list.
+        const { data: st } = await sb().from("profiles").select("status").eq("id", me!.id).single();
+        if (st?.status === "waitlisted") { await reload(); router.replace("/waitlist"); return; }
+        await redeemInvite(me!.id);
         await reload();
         router.replace("/feed");
       }}
