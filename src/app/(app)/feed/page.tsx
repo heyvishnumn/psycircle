@@ -10,6 +10,7 @@ import { ReportDialog } from "@/components/ReportDialog";
 import { Icon } from "@/components/Icon";
 import { LikersSheet } from "@/components/LikersSheet";
 import { UpcomingStrip } from "@/components/ScheduledRooms";
+import { WelcomeChecklist } from "@/components/WelcomeChecklist";
 import { PostCard, POST_SELECT, type Post } from "@/components/PostCard";
 import { Seg } from "@/components/Seg";
 import { TopicsSheet, useTopics } from "@/components/TopicsSheet";
@@ -115,6 +116,9 @@ export default function Feed() {
       <Link href="/search" data-haptic="tick" className="tap flex min-h-12 items-center gap-2.5 rounded-full bg-surface px-4 text-[15px] text-muted transition hover:text-ink xl:hidden">
         <Icon name="search" size={18} /> Search people, topics, posts
       </Link>
+
+      {/* New members: four first steps, ticked off as they go. Closable. */}
+      <WelcomeChecklist follows={follows} onPickTopics={() => setPicker(true)} />
 
       {/* Live rooms: floating bubbles with a turning lime-to-coral ring */}
       <section className="rise" style={{ "--i": 0 } as React.CSSProperties}>
