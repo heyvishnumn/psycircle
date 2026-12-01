@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
+import { Verified } from "./Verified";
 import { Icon } from "./Icon";
 import { LibIcon, kindLabel } from "./Library";
 import { DateBlock } from "./Events";
@@ -24,7 +25,7 @@ export function PersonHit({ p, q, mentor, onGo }: { p: Profile; q: string; mento
     <Link href={`/u/${p.username}`} onClick={onGo} className={row}>
       <Avatar p={p} size={44} />
       <div className="min-w-0 flex-1">
-        <div className="truncate font-semibold"><Hl text={displayName(p)} q={q} /> <span className="text-sm font-normal text-muted">@{p.username}</span></div>
+        <div className="truncate font-semibold"><Hl text={displayName(p)} q={q} /> <Verified p={p} /> <span className="text-sm font-normal text-muted">@{p.username}</span></div>
         <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
           <Badge role={p.role} />
           {mentor && <span className="shrink-0 rounded-full bg-c2 px-2 py-px font-bold text-[#7A2A14]">Mentor</span>}
