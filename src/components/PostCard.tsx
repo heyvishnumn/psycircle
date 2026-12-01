@@ -7,6 +7,7 @@ import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
 import { Verified } from "./Verified";
 import { Icon } from "./Icon";
+import { postCard, ShareCardSheet } from "./ShareCardSheet";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
 
 export type Comment = { id: string; body: string; created_at: string; author: Profile };
@@ -34,6 +35,7 @@ type Props = {
 export function PostCard({ p, me, index = 0, topicName, onChanged, onTopic, onReport, onShare, onPeople, onToast, onUnsaved, startOpen = false }: Props) {
   const [menu, setMenu] = useState(false);
   const [open, setOpen] = useState(startOpen);
+  const [picture, setPicture] = useState(false);
   const [reply, setReply] = useState("");
   // Optimistic state: the button and count change the moment you tap. Writes go out one after another
   // (so a quick like-unlike can't arrive out of order), and the card only takes the server's numbers
@@ -117,6 +119,8 @@ export function PostCard({ p, me, index = 0, topicName, onChanged, onTopic, onRe
             <div className="menu w-44">
               <button onClick={() => { setMenu(false); save(); }}>{s.saved ? "Remove from Saved" : "Save post"}</button>
               <button onClick={() => { setMenu(false); onShare(p); }}>Share link</button>
+              {/* Only your own posts can leave the app as a picture. */}
+              {p.author.id === me.id && <button onClick={() => { setMenu(false); setPicture(true); }}>Share as picture</button>}
               {mine
                 ? <button className="text-danger" onClick={async () => { setMenu(false); if (confirm("Delete this post?")) { await sb().from("posts").delete().eq("id", p.id); onUnsaved?.(p.id); onChanged(); } }}>Delete post</button>
                 : <button className="text-danger" onClick={() => { setMenu(false); onReport(p.author.id, p.id); }}>Report</button>}
@@ -138,6 +142,7 @@ export function PostCard({ p, me, index = 0, topicName, onChanged, onTopic, onRe
         <button className="tap hidden h-10 w-10 place-items-center rounded-full bg-cream min-[420px]:grid" aria-label="Share" onClick={() => onShare(p)}><Icon name="share" size={19} /></button>
         <SaveButton saved={s.saved} onToggle={save} />
       </div>
+      {picture && <ShareCardSheet target={postCard(p, me, topicName(p.topic))} onClose={() => setPicture(false)} />}
       {open && (
         <div className="slidein mt-3 space-y-3">
           {[...p.comments].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((c) => (
