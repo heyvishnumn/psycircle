@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { DisconnectReason, Room as LkRoom, RoomEvent, Track } from "livekit-client";
+import { guidelinesError } from "@/lib/guidelines";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import type { Profile } from "@/lib/types";
@@ -54,7 +55,8 @@ function useRoomState() {
     const text = body.trim().slice(0, 500);
     if (!id || !text) return true;
     const { data, error } = await sb().from("room_messages").insert({ room_id: id, sender: me!.id, body: text }).select("*,profiles(*)").single();
-    if (error) return false;
+    // A word-filter refusal comes back as text to show; any other failure as false.
+    if (error) return guidelinesError(error) || false;
     setChat((m) => (m.some((x) => x.id === data.id) ? m : [...m, data as RoomMsg]));
     return true;
   };

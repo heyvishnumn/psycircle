@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { guidelinesError } from "@/lib/guidelines";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
@@ -62,7 +63,7 @@ export default function Messages() {
           <p className="text-xs text-ink/50">Groups have 3 to 50 people, including you. Selected: {picked.length + 1}</p>
           <button className="btn-primary w-full" disabled={!title || picked.length < 2} onClick={async () => {
             const { data, error } = await sb().rpc("create_group_chat", { group_title: title, members: picked });
-            if (error) setErr(error.message); else router.push(`/messages/${data}`);
+            if (error) setErr(guidelinesError(error) || error.message); else router.push(`/messages/${data}`);
           }}>Create group</button>
           {err && <p className="text-sm text-danger">{err}</p>}
         </div>

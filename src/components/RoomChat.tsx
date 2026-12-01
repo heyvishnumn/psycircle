@@ -109,7 +109,8 @@ export function RoomChatSheet() {
               <form className="flex items-center gap-2 border-t border-mist bg-nav px-3 pb-[calc(0.625rem+env(safe-area-inset-bottom))] pt-2.5 md:pb-2.5" onSubmit={async (e) => {
                 e.preventDefault(); const b = text.trim(); if (!b) return;
                 setText(""); setErr("");
-                if (!(await S.sendChat(b))) { setErr("Couldn't send. Check your connection and try again."); setText(b); }
+                const sent = await S.sendChat(b);
+                if (sent !== true) { setErr(typeof sent === "string" ? sent : "Couldn't send. Check your connection and try again."); setText(b); }
                 input.current?.focus();
               }}>
                 <input ref={input} maxLength={500} className="min-w-0 flex-1 rounded-full border-[1.5px] border-mist bg-surface px-4 py-2.5 text-base text-ink outline-none placeholder:text-muted focus:border-brandink" placeholder="Message the room…" value={text} onChange={(e) => setText(e.target.value)} aria-label="Message the room" />
