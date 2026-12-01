@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Icon, Logo } from "@/components/Icon";
+import { InstallButton } from "@/components/InstallPrompt";
 
 const FEATURES = [
   { icon: "users", title: "Your professional circle", text: "Connect with psychologists, researchers and students. Every member shows their role." },
@@ -31,6 +32,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
               <Link href="/signup" className="btn-primary px-7 py-3.5 text-base">Join PsyHuddle</Link>
               <Link href="/login" className="btn-ghost px-7 py-3.5 text-base">I have an account</Link>
             </div>
+            <InstallButton className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-brandink underline-offset-4 hover:underline" />
           </div>
         </div>
       </div>
