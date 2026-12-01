@@ -93,7 +93,7 @@ function DirRow({ p, f, onChoose }: { p: Profile; f: DirFilters; onChoose: () =>
       <div className="min-w-0 flex-1 space-y-1">
         <Link href={`/u/${p.username}`} className="block truncate font-semibold">{displayName(p)}</Link>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink/60">
-          <Badge role={p.role} />{place && <span>📍 {place}</span>}
+          <Badge role={p.role} team={p.team_title} />{place && <span>📍 {place}</span>}
         </div>
         {(modes.length > 0 || (p.languages || []).length > 0) && (
           <div className="text-xs text-ink2">{[modes.join(", "), (p.languages || []).join(", ")].filter(Boolean).join(" · ")}</div>

@@ -110,7 +110,7 @@ function Mentorship() {
           <Link href={`/u/${who.username}`}><Avatar p={who} size={42} /></Link>
           <div className="min-w-0 flex-1">
             <Link href={`/u/${who.username}`} className="block truncate font-semibold">{asMentor ? "From" : "To"} {displayName(who)}</Link>
-            <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted"><Badge role={who.role} /> {timeAgo(r.created_at)}</div>
+            <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted"><Badge role={who.role} team={who.team_title} /> {timeAgo(r.created_at)}</div>
           </div>
           <span className={`pop whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}>{asMentor && r.status === "pending" ? "New" : label}</span>
         </div>
@@ -171,7 +171,7 @@ function Mentorship() {
                   <Avatar p={o.p} size={48} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-semibold">{displayName(o.p)}</div>
-                    <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted"><Badge role={o.p.role} /><span className="truncate">{[o.p.headline, expText(o.p), o.p.city].filter(Boolean).join(" · ")}</span></div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted"><Badge role={o.p.role} team={o.p.team_title} /><span className="truncate">{[o.p.headline, expText(o.p), o.p.city].filter(Boolean).join(" · ")}</span></div>
                   </div>
                 </Link>
                 <div className="flex flex-wrap gap-1.5">{o.topics.map((t) => <span key={t} className={`tag ${t === topic ? "!border-ink !text-ink" : ""}`}>{t}</span>)}</div>

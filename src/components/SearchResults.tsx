@@ -27,7 +27,7 @@ export function PersonHit({ p, q, mentor, onGo }: { p: Profile; q: string; mento
       <div className="min-w-0 flex-1">
         <div className="truncate font-semibold"><Hl text={displayName(p)} q={q} /> <Verified p={p} /> <span className="text-sm font-normal text-muted">@{p.username}</span></div>
         <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
-          <Badge role={p.role} />
+          <Badge role={p.role} team={p.team_title} />
           {mentor && <span className="shrink-0 rounded-full bg-c2 px-2 py-px font-bold text-[#7A2A14]">Mentor</span>}
           {sub && <span className="truncate"><Hl text={sub} q={q} /></span>}
         </div>

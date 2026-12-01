@@ -31,7 +31,7 @@ export function LikersSheet({ postId, kind = "likes", onClose }: { postId: strin
             <Link key={p.id} href={`/u/${p.username}`} className="flex items-center gap-3 rounded-2xl px-3 py-2.5 hover:bg-cream" onClick={onClose}>
               <Avatar p={p} size={40} />
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 truncate text-sm font-semibold">{displayName(p)} <Badge role={p.role} /></div>
+                <div className="flex items-center gap-1.5 truncate text-sm font-semibold">{displayName(p)} <Badge role={p.role} team={p.team_title} /></div>
                 {p.headline && <div className="truncate text-xs text-ink/50">{p.headline}</div>}
               </div>
             </Link>

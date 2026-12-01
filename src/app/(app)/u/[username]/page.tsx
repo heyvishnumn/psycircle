@@ -96,7 +96,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
           </div>
           <div className="rise" style={{ "--i": 1 } as React.CSSProperties}>
             <h1 className="mt-2.5 text-2xl font-bold tracking-tight">{displayName(p)} <Verified p={p} size={22} /></h1>
-            <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-muted"><Badge role={p.role} /><span>@{p.username}{seen[p.id] && <span className={isOnline(seen[p.id]) ? "font-semibold text-ok" : ""}> · {lastSeenText(seen[p.id])}</span>}</span></div>
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-muted"><Badge role={p.role} team={p.team_title} /><span>@{p.username}{seen[p.id] && <span className={isOnline(seen[p.id]) ? "font-semibold text-ok" : ""}> · {lastSeenText(seen[p.id])}</span>}</span></div>
             {p.headline && <p className="mt-2 text-[15px] text-ink2">{p.headline}</p>}
             <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-muted">
               {p.organisation && !p.hide_organisation && <span className="flex items-center gap-1"><Icon name="briefcase" size={15} />{p.organisation}</span>}

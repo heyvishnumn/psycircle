@@ -221,7 +221,7 @@ export default function Library() {
                   <Link href={`/u/${r.author.username}`} className="flex min-w-0 flex-1 items-center gap-2">
                     <Avatar p={r.author} size={30} />
                     <span className="min-w-0">
-                      <span className="flex flex-wrap items-center gap-x-1.5 text-sm"><span className="truncate font-semibold">{mine ? "You" : displayName(r.author)}</span><Badge role={r.author.role} /></span>
+                      <span className="flex flex-wrap items-center gap-x-1.5 text-sm"><span className="truncate font-semibold">{mine ? "You" : displayName(r.author)}</span><Badge role={r.author.role} team={r.author.team_title} /></span>
                       <span className="block text-xs text-muted">Shared {timeAgo(r.created_at)}</span>
                     </span>
                   </Link>
