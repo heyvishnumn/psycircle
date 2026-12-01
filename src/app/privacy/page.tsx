@@ -9,6 +9,8 @@ export default function Privacy() {
       <p>Only to run the community: showing your profile to members, letting you connect, message, refer and moderate safely. We don&apos;t sell your data or show ads.</p>
       <h2>Feedback and usage counts</h2>
       <p>If you send feedback or report a problem, we keep your note, any screenshot you add, the page you were on and a short device summary (for example &quot;Android · Chrome · in browser&quot;), so the team can fix it. Only the PsyHuddle team sees it. To understand how the pilot is going, admins see totals only, such as how many members signed up or opened the app each day. We record that you opened the app on a given day (no times or pages) and delete those records after 90 days. Admins never see message text through these totals.</p>
+      <h2>Wellbeing check-in</h2>
+      <p>Once a week, after your first week, Home may ask &quot;How are you doing?&quot; with five simple answers. It is optional and not a clinical tool. We store only the answer you pick and its date, so we can show you your own recent check-ins and know when to ask again. Only you can see your answers: other members and PsyHuddle admins cannot see them in the app, and they are never used for the usage counts, emails or notifications. Answers older than a year are deleted automatically. You can turn the check-in off, delete your answers or download them from Settings at any time.</p>
       <h2>Where it is stored</h2>
       <p>On Supabase servers in Mumbai, India. Voice audio passes through LiveKit servers in real time and is not stored. Emails are sent through Google (Gmail).</p>
       <h2>Weekly digest email</h2>
