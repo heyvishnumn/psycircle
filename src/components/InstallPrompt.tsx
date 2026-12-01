@@ -6,7 +6,7 @@ import { buzz } from "@/lib/haptics";
 import { chromeIntent, detect, inAppDismissed, iosBrowser, noteDismissed, noteInAppDismissed, shouldAsk, type Env } from "@/lib/install";
 
 // Pages where a pop-up would get in the way: mid sign-up, inside a live room, legal pages.
-const QUIET = [/^\/(signup|login|forgot|auth|onboarding|hold|privacy|terms)(\/|$)/, /^\/rooms\/[^/]+/];
+const QUIET = [/^\/(signup|signup-help|unsubscribe|login|forgot|auth|onboarding|hold|privacy|terms)(\/|$)/, /^\/rooms\/[^/]+/];
 const DELAY_MS = 2500;
 
 /** Bottom sheet that invites visitors to install PsyHuddle. Mounted once in the root layout. */
