@@ -1,6 +1,6 @@
 "use client";
 import { Suspense, useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { sb } from "@/lib/supabase";
 import { useLive } from "@/lib/useLive";
 import { useAuth } from "@/components/Auth";
@@ -8,19 +8,26 @@ import { Seg } from "@/components/Seg";
 import { PersonRow } from "@/components/PersonRow";
 import { Avatar } from "@/components/Avatar";
 import { ReferralDirectory, NO_FILTERS, type DirFilters } from "@/components/ReferralDirectory";
+import { ReferralSheet, declineReason, type SheetMode } from "@/components/ReferralSheet";
+import { openChat } from "@/lib/connections";
+import { friendlyError, toast } from "@/lib/toast";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
 
-type Ref = { id: string; sender: string; recipient: string; client_age_group: string | null; concern: string; urgency: string; mode: string; language: string | null; city: string | null; notes: string | null; status: string; response_note: string | null; created_at: string; s: Profile; r: Profile };
+type Ref = { id: string; sender: string; recipient: string; client_age_group: string | null; concern: string; urgency: string; mode: string; language: string | null; city: string | null; notes: string | null; status: string; response_note: string | null; decline_reason: string | null; thanks_note: string | null; thanked_at: string | null; created_at: string; s: Profile; r: Profile };
 const URG: Record<string, string> = { routine: "bg-soft text-ink2", soon: "bg-accent/15 text-accentink", urgent: "bg-danger/15 text-danger" };
-const STATUS: Record<string, string> = { sent: "bg-accent/15 text-accentink", accepted: "bg-ok/15 text-ok", completed: "bg-soft text-ink2", declined: "bg-danger/15 text-danger" };
+const STATUS: Record<string, string> = { sent: "bg-accent/15 text-accentink", accepted: "bg-ok/15 text-ok", completed: "bg-soft text-ink2", declined: "bg-danger/15 text-danger", withdrawn: "bg-soft text-muted" };
 const STEPS = ["sent", "accepted", "completed"];
 
 function Referrals() {
   const { me } = useAuth();
-  const preset = useSearchParams().get("to");
+  const params = useSearchParams();
+  const preset = params.get("to");
+  const router = useRouter();
   const canSend = me!.role === "registered" || me!.role === "unregistered";
   const canReceive = me!.role === "registered";
-  const [tab, setTab] = useState(preset ? "new" : canReceive ? "received" : "sent");
+  const [tab, setTab] = useState(preset ? "new" : params.get("tab") === "sent" && canSend ? "sent" : canReceive ? "received" : "sent");
+  const [sheet, setSheet] = useState<{ id: string; mode: SheetMode; other: Profile } | null>(null);
+  const [confirmWithdraw, setConfirmWithdraw] = useState<string | null>(null);
   const [refs, setRefs] = useState<Ref[]>([]);
   const [dir, setDir] = useState<DirFilters>(NO_FILTERS);
   const [to, setTo] = useState<Profile | null>(null);
@@ -43,9 +50,16 @@ function Referrals() {
     setDir(d);
   };
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
-  const respond = async (id: string, status: string) => {
-    const note = status === "declined" ? prompt("Optional: a short note for the referrer") : null;
-    await sb().from("referrals").update({ status, response_note: note, responded_at: new Date().toISOString() }).eq("id", id); load();
+  const withdraw = async (r: Ref) => {
+    if (confirmWithdraw !== r.id) { setConfirmWithdraw(r.id); return; }
+    setConfirmWithdraw(null);
+    const { error } = await sb().rpc("withdraw_referral", { ref_id: r.id });
+    if (error) toast.error(error.code === "P0001" ? error.message : friendlyError(error, "withdraw the referral"));
+    else { toast.ok("Referral withdrawn", `${displayName(r.r)} has been told.`); load(); }
+  };
+  const message = async (p: Profile) => {
+    try { router.push(`/messages/${await openChat(p.id)}`); }
+    catch { toast.error(`Connect with ${displayName(p)} to message them.`); router.push(`/u/${p.username}`); }
   };
   const list = refs.filter((r) => (tab === "received" ? r.recipient === me!.id : r.sender === me!.id));
 
@@ -109,16 +123,36 @@ function Referrals() {
                     ))}
                   </div>
                 )}
-                {r.response_note && <p className="text-sm italic">Reply: {r.response_note}</p>}
-                {tab === "received" && r.status === "sent" && (
-                  <div className="flex gap-2 pt-1"><button className="btn-ghost flex-1" onClick={() => respond(r.id, "declined")}>Decline</button><button className="btn-primary flex-1" onClick={() => respond(r.id, "accepted")}>Accept</button></div>
+                {r.status === "declined" && r.decline_reason && <p className="text-sm"><span className="font-semibold">Reason:</span> {declineReason(r.decline_reason)}</p>}
+                {r.status === "withdrawn" && <p className="text-sm text-muted">{tab === "sent" ? "You withdrew this referral." : `${displayName(r.s)} withdrew this referral.`}</p>}
+                {r.response_note && <p className="rounded-xl border-l-4 border-brand bg-cream p-2.5 text-sm text-ink2"><span className="font-semibold text-ink">{tab === "sent" ? displayName(r.r) : "Your note"}:</span> {r.response_note}</p>}
+                {r.thanks_note && (
+                  <div className="pop rounded-xl bg-ok/10 p-2.5 text-sm text-ink2">
+                    <div className="font-semibold text-ok">💚 {tab === "received" ? `Thank-you from ${displayName(r.s)}` : "Your thank-you"}</div>
+                    <p className="mt-0.5">{r.thanks_note}</p>
+                  </div>
                 )}
-                {tab === "received" && r.status === "accepted" && <button className="btn-ghost" onClick={() => respond(r.id, "completed")}>Mark completed</button>}
+                {tab === "received" && r.status === "sent" && (
+                  <div className="flex gap-2 pt-1"><button className="btn-ghost flex-1" onClick={() => setSheet({ id: r.id, mode: "declined", other: r.s })}>Decline</button><button className="btn-primary flex-1" onClick={() => setSheet({ id: r.id, mode: "accepted", other: r.s })}>Accept</button></div>
+                )}
+                {(r.status === "accepted" || r.status === "completed") && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {tab === "sent" && !r.thanks_note && <button data-haptic="send" className="btn-primary flex-1" onClick={() => setSheet({ id: r.id, mode: "thanks", other: r.r })}>Say thanks</button>}
+                    {tab === "received" && r.status === "accepted" && <button className="btn-ghost flex-1" onClick={() => setSheet({ id: r.id, mode: "completed", other: r.s })}>Mark completed</button>}
+                    <button className="btn-ghost flex-1" onClick={() => message(who)}>Message</button>
+                  </div>
+                )}
+                {tab === "sent" && r.status === "sent" && (
+                  <button className={`text-sm font-semibold underline ${confirmWithdraw === r.id ? "text-danger" : "text-muted"}`} onClick={() => withdraw(r)} onBlur={() => setConfirmWithdraw(null)}>
+                    {confirmWithdraw === r.id ? "Tap again to withdraw" : "Withdraw referral"}
+                  </button>
+                )}
               </div>
             );
           })}
         </div>
       )}
+      {sheet && <ReferralSheet {...sheet} onClose={() => setSheet(null)} onDone={load} />}
     </div>
   );
 }
