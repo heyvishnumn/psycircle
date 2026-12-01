@@ -120,7 +120,7 @@ export default function Admin() {
             {shown.map((m) => (
               <div key={m.id} className="flex flex-wrap items-center gap-2 px-4 py-2 text-sm">
                 <Link href={`/u/${m.username}`} className="min-w-40 flex-1 font-semibold hover:underline">{displayName(m)} <Verified p={m} /> <span className="font-normal text-ink/40">@{m.username}</span></Link>
-                <Badge role={m.role} />
+                <Badge role={m.role} team={m.team_title} />
                 <button className={`rounded-full border px-2.5 py-1 text-xs font-bold ${m.verified_at ? "border-mist text-muted" : "border-brandink text-brandink"}`} onClick={async () => {
                   const on = !m.verified_at;
                   if (!on && !confirm(`Remove the verified tick from ${displayName(m)}?`)) return;
@@ -129,6 +129,13 @@ export default function Admin() {
                   if (error) alert(error.message.includes("set_verified") ? "Run supabase/fixes/028-verified-tick.sql in Supabase first." : error.message);
                   load();
                 }}>{m.verified_at ? "Remove tick" : "Verify"}</button>
+                <button className={`rounded-full border px-2.5 py-1 text-xs font-bold ${m.team_title ? "border-[#E0A526] text-[#8A5A00]" : "border-mist text-muted"}`} onClick={async () => {
+                  const t = prompt(`Team title for ${displayName(m)}, for example "Co-Founder". It shows as a gold team badge instead of their role, and makes their tick gold. Leave empty to remove it.`, m.team_title || "");
+                  if (t === null) return;
+                  const { error } = await sb().rpc("set_team_title", { uid: m.id, title: t.trim().slice(0, 40) });
+                  if (error) alert(error.message.includes("set_team_title") ? "Run supabase/fixes/031-team-titles.sql in Supabase first." : error.message);
+                  load();
+                }}>{m.team_title ? "Edit team title" : "Team title"}</button>
                 <select className="input w-auto py-1 text-xs" value={m.role} onChange={async (e) => { await sb().from("profiles").update({ role: e.target.value }).eq("id", m.id); load(); }}>
                   {(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
                 </select>

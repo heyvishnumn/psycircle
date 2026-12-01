@@ -163,7 +163,7 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
               <Avatar p={g.profile} size={40} />
               <span className="min-w-0">
                 <span className="block truncate font-semibold">{displayName(g.profile)}{g.user_id === me!.id ? " (you)" : ""}</span>
-                <span className="flex flex-wrap items-center gap-2 text-xs text-muted"><Badge role={g.profile.role} /><span className="truncate">{g.profile.headline || [g.profile.city, g.profile.country].filter(Boolean).join(", ")}</span></span>
+                <span className="flex flex-wrap items-center gap-2 text-xs text-muted"><Badge role={g.profile.role} team={g.profile.team_title} /><span className="truncate">{g.profile.headline || [g.profile.city, g.profile.country].filter(Boolean).join(", ")}</span></span>
               </span>
             </Link>
           ))}

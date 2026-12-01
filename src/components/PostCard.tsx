@@ -101,7 +101,7 @@ export function PostCard({ p, me, index = 0, topicName, onChanged, onTopic, onRe
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-base">
             <Link href={`/u/${p.author.username}`} className="font-bold hover:underline">{displayName(p.author)}</Link>
             <Verified p={p.author} />
-            <Badge role={p.author.role} />
+            <Badge role={p.author.role} team={p.author.team_title} />
             <span className="text-[13px] text-muted">{timeAgo(p.created_at)}</span>
           </div>
           <div className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted">

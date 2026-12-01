@@ -162,7 +162,7 @@ export default function Research() {
               <Avatar p={p.a} size={34} />
               <div className="min-w-0">
                 <div className="truncate text-sm font-semibold">{displayName(p.a)}</div>
-                <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted"><Badge role={p.a.role} /> {timeAgo(p.created_at)}</div>
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted"><Badge role={p.a.role} team={p.a.team_title} /> {timeAgo(p.created_at)}</div>
               </div>
             </Link>
             <p className="whitespace-pre-wrap text-ink2">{long ? p.body.slice(0, 260).trimEnd() + "… " : p.body}{long && <button className="font-semibold text-brandink" onClick={() => setExpanded({ ...expanded, [p.id]: true })}>more</button>}</p>

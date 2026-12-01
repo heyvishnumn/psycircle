@@ -61,7 +61,7 @@ export function RightRail() {
                 <Avatar p={p} size={40} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold">{displayName(p)}</div>
-                  <Badge role={p.role} />
+                  <Badge role={p.role} team={p.team_title} />
                 </div>
                 <span className="rounded-xl bg-soft px-3 py-1.5 text-xs font-bold">View</span>
               </Link>

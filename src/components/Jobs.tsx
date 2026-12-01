@@ -76,7 +76,7 @@ export function PosterRow({ j }: { j: Job }) {
       <Avatar p={j.p} size={44} />
       <span className="min-w-0">
         <span className="block text-[13px] text-muted">Posted by · {timeAgo(j.created_at)}</span>
-        <span className="flex flex-wrap items-center gap-1.5"><span className="font-bold">{displayName(j.p)}</span><Badge role={j.p.role} /></span>
+        <span className="flex flex-wrap items-center gap-1.5"><span className="font-bold">{displayName(j.p)}</span><Badge role={j.p.role} team={j.p.team_title} /></span>
       </span>
     </Link>
   );

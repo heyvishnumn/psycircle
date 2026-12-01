@@ -271,7 +271,7 @@ export function HostRow({ e }: { e: PsyEvent }) {
       <Avatar p={p} size={44} />
       <span className="min-w-0">
         <span className="block text-[13px] text-muted">Posted by</span>
-        <span className="flex flex-wrap items-center gap-1.5"><span className="font-bold">{displayName(p)}</span><Badge role={p.role} /></span>
+        <span className="flex flex-wrap items-center gap-1.5"><span className="font-bold">{displayName(p)}</span><Badge role={p.role} team={p.team_title} /></span>
       </span>
     </Link>
   );
