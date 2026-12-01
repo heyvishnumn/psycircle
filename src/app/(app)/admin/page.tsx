@@ -129,8 +129,8 @@ export default function Admin() {
                   if (error) alert(error.message.includes("set_verified") ? "Run supabase/fixes/028-verified-tick.sql in Supabase first." : error.message);
                   load();
                 }}>{m.verified_at ? "Remove tick" : "Verify"}</button>
-                <button className={`rounded-full border px-2.5 py-1 text-xs font-bold ${m.team_title ? "border-[#E0A526] text-[#8A5A00]" : "border-mist text-muted"}`} onClick={async () => {
-                  const t = prompt(`Team title for ${displayName(m)}, for example "Co-Founder". It shows as a gold team badge instead of their role, and makes their tick gold. Leave empty to remove it.`, m.team_title || "");
+                <button className={`rounded-full border px-2.5 py-1 text-xs font-bold ${m.team_title ? "border-ink text-ink" : "border-mist text-muted"}`} onClick={async () => {
+                  const t = prompt(`Team title for ${displayName(m)}, for example "Co-Founder". It shows instead of their role badge, and makes their tick gold. Leave empty to remove it.`, m.team_title || "");
                   if (t === null) return;
                   const { error } = await sb().rpc("set_team_title", { uid: m.id, title: t.trim().slice(0, 40) });
                   if (error) alert(error.message.includes("set_team_title") ? "Run supabase/fixes/031-team-titles.sql in Supabase first." : error.message);
