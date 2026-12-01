@@ -23,8 +23,9 @@ PsyHuddle then opens full screen from its own icon.
 - **Messages:** chat one to one, or create a group (3 to 50 people).
 - **Feed:** post a question or insight under a topic, comment, and mark posts as helpful.
 - **Referrals:** registered and practising professionals can refer a client to a registered psychologist. Never include anything that identifies the client.
+- **Library:** share papers, tools and reading lists (book icon at the top on phones, **Library** in the side menu on a computer). Search, filter by type and topic, mark links **Helpful**, and tap the bookmark to keep one in your private **Saved** list. Report broken or bad links from the **⋯** menu.
 - **Voice rooms:** start or join a live audio room. Public rooms: raise your hand to speak. Private rooms: invite people, and everyone can speak. Rooms are not recorded.
-- **Invite:** Network → Invite gives you a personal link to share with colleagues.
+- **Invite:** the "Invite your Psy circle" card (or Network → Invite) gives you a personal link to share with anyone who studies, practises or researches psychology.
 - **Settings:** download your data or delete your account at any time.
 
 ## Ground rules
@@ -32,4 +33,4 @@ PsyHuddle then opens full screen from its own icon.
 - Be professional. You can report or block any member from their profile.
 
 ## Feedback
-Please send what worked, what confused you, and anything that broke (a screenshot helps) to the person who invited you.
+Tap the **flag** button at the top of the app (on a computer, **Report a problem** in the left menu, or **Settings → Report a problem or give feedback**). Pick what it's about, describe it in a sentence or two, and add a screenshot if you can. The page you were on and your phone or browser type are attached for you. You'll see there when the team has seen or fixed it.

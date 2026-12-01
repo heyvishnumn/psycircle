@@ -1086,3 +1086,1274 @@ drop policy if exists "write own" on post_likes;
 create policy "write own" on post_likes for all to authenticated using (user_id = auth.uid()) with check (
   user_id = auth.uid()
   and exists (select 1 from posts p where p.id = post_id and not blocked_between(auth.uid(), p.author)));
+-- Fix pack 015: Mentorship ("ask a senior") and the Research board. Safe to run more than once. Also appended to schema.sql.
+--
+-- Mentorship
+--   * Any member except students can offer to mentor, on chosen topics. They can pause their offer any time.
+--   * Any member can ask a mentor for help on one topic. The mentor accepts or declines; the asker can withdraw.
+--   * Accepting connects the two of them (if they weren't already), so they can message under the usual rules.
+--   * Both sides get a notification. Blocking either way hides offers and stops new requests.
+-- Research board
+--   * Any active member can post a call for participants, co-authors, a supervisor or collaborators.
+--   * Posts from or to someone you blocked (or who blocked you) are hidden. Authors can close or delete their posts.
+--   * There is no new messaging path: to reply, you message the poster if connected, or send a connection request.
+
+-- ---------- Mentorship ----------
+create table if not exists mentor_offers (
+  user_id uuid primary key references profiles on delete cascade,
+  topics text[] not null default '{}' check (cardinality(topics) between 1 and 12),
+  note text check (note is null or length(note) <= 600),
+  open boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists mentor_requests (
+  id uuid primary key default gen_random_uuid(),
+  mentee uuid not null references profiles on delete cascade,
+  mentor uuid not null references profiles on delete cascade,
+  topic text not null check (length(topic) between 1 and 80),
+  message text not null check (length(message) between 10 and 1000),
+  status text not null default 'pending' check (status in ('pending','accepted','declined','withdrawn','ended')),
+  response_note text check (response_note is null or length(response_note) <= 500),
+  created_at timestamptz not null default now(),
+  responded_at timestamptz,
+  check (mentee <> mentor)
+);
+create index if not exists mentor_requests_mentor_idx on mentor_requests (mentor, created_at desc);
+create index if not exists mentor_requests_mentee_idx on mentor_requests (mentee, created_at desc);
+-- Only one open (pending or accepted) request between the same two people at a time.
+create unique index if not exists mentor_requests_one_open on mentor_requests (mentee, mentor) where status in ('pending','accepted');
+
+-- Students can't offer to mentor.
+create or replace function check_mentor_offer() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if (select role from profiles where id = new.user_id) = 'student' then
+    raise exception 'Students can ask for a mentor but can''t offer mentoring yet';
+  end if;
+  new.updated_at := now();
+  return new;
+end $$;
+drop trigger if exists mentor_offers_check on mentor_offers;
+create trigger mentor_offers_check before insert or update on mentor_offers for each row execute function check_mentor_offer();
+
+-- New requests: the mentor must have an open offer, and nobody may be blocked either way.
+create or replace function check_mentor_request() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from mentor_offers o join profiles p on p.id = o.user_id
+                  where o.user_id = new.mentor and o.open and p.status = 'active') then
+    raise exception 'This member isn''t taking mentoring requests right now';
+  end if;
+  if blocked_between(new.mentee, new.mentor) then
+    raise exception 'You can''t send a request to this member';
+  end if;
+  new.status := 'pending'; new.response_note := null; new.responded_at := null; new.created_at := now();
+  return new;
+end $$;
+drop trigger if exists mentor_requests_check on mentor_requests;
+create trigger mentor_requests_check before insert on mentor_requests for each row execute function check_mentor_request();
+
+-- Status changes: mentor accepts/declines a pending request; mentee withdraws a pending one;
+-- either side can end an accepted one. Nothing else about a request can be edited.
+create or replace function guard_mentor_request() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid();
+begin
+  if new.mentee <> old.mentee or new.mentor <> old.mentor or new.topic <> old.topic
+     or new.message <> old.message or new.created_at <> old.created_at then
+    raise exception 'Only the status of a request can change';
+  end if;
+  if new.status = old.status then return new; end if;
+  if old.status = 'pending' and new.status in ('accepted','declined') and me = old.mentor then null;
+  elsif old.status = 'pending' and new.status = 'withdrawn' and me = old.mentee then null;
+  elsif old.status = 'accepted' and new.status = 'ended' and me in (old.mentee, old.mentor) then null;
+  else raise exception 'That change isn''t allowed';
+  end if;
+  if new.status <> 'declined' then new.response_note := old.response_note; end if;
+  new.responded_at := now();
+  return new;
+end $$;
+drop trigger if exists mentor_requests_guard on mentor_requests;
+create trigger mentor_requests_guard before update on mentor_requests for each row execute function guard_mentor_request();
+
+-- A connection made by accepting a mentoring request shouldn't also say "wants to connect".
+create or replace function notify_connection() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare nm text;
+begin
+  if tg_op = 'INSERT' and new.status = 'pending' then
+    select full_name into nm from profiles where id = new.requester;
+    insert into notifications (user_id, kind, body, link) values (new.addressee, 'connection', nm || ' wants to connect', '/network');
+  elsif tg_op = 'UPDATE' and new.status = 'accepted' and old.status <> 'accepted' then
+    select full_name into nm from profiles where id = new.addressee;
+    insert into notifications (user_id, kind, body, link) values (new.requester, 'connection', nm || ' accepted your request', '/u/' || (select username from profiles where id = new.addressee));
+  end if;
+  return new;
+end $$;
+
+-- Notifications, and connecting the pair when a request is accepted.
+create or replace function after_mentor_request() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare nm text;
+begin
+  if tg_op = 'INSERT' then
+    select full_name into nm from profiles where id = new.mentee;
+    insert into notifications (user_id, kind, body, link)
+      values (new.mentor, 'mentorship', nm || ' asked you to mentor them on ' || new.topic, '/mentorship?tab=requests');
+  elsif new.status <> old.status then
+    if new.status = 'accepted' then
+      update connections set status = 'accepted', responded_at = now()
+       where status <> 'accepted'
+         and ((requester = new.mentee and addressee = new.mentor) or (requester = new.mentor and addressee = new.mentee));
+      if not exists (select 1 from connections where (requester = new.mentee and addressee = new.mentor) or (requester = new.mentor and addressee = new.mentee)) then
+        insert into connections (requester, addressee, status, note, responded_at)
+          values (new.mentee, new.mentor, 'accepted', 'Mentorship: ' || new.topic, now());
+      end if;
+      select full_name into nm from profiles where id = new.mentor;
+      insert into notifications (user_id, kind, body, link)
+        values (new.mentee, 'mentorship', nm || ' accepted your mentoring request. You''re now connected and can message.', '/mentorship?tab=requests');
+    elsif new.status = 'declined' then
+      select full_name into nm from profiles where id = new.mentor;
+      insert into notifications (user_id, kind, body, link)
+        values (new.mentee, 'mentorship', nm || ' can''t mentor you right now', '/mentorship?tab=requests');
+    end if;
+  end if;
+  return null;
+end $$;
+drop trigger if exists mentor_requests_after on mentor_requests;
+create trigger mentor_requests_after after insert or update on mentor_requests for each row execute function after_mentor_request();
+
+alter table mentor_offers enable row level security;
+alter table mentor_requests enable row level security;
+
+drop policy if exists "read" on mentor_offers;
+create policy "read" on mentor_offers for select to authenticated using (user_id = auth.uid() or not blocked_between(auth.uid(), user_id));
+drop policy if exists "write own" on mentor_offers;
+create policy "write own" on mentor_offers for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid() and is_active());
+
+drop policy if exists "read own" on mentor_requests;
+create policy "read own" on mentor_requests for select to authenticated using (auth.uid() in (mentee, mentor) or is_admin());
+drop policy if exists "ask" on mentor_requests;
+create policy "ask" on mentor_requests for insert to authenticated with check (mentee = auth.uid() and is_active());
+drop policy if exists "respond" on mentor_requests;
+create policy "respond" on mentor_requests for update to authenticated using (auth.uid() in (mentee, mentor));
+grant select, insert, update, delete on mentor_offers to authenticated;
+grant select, insert, update on mentor_requests to authenticated;
+
+-- ---------- Research board ----------
+create table if not exists research_posts (
+  id uuid primary key default gen_random_uuid(),
+  author uuid not null references profiles on delete cascade,
+  kind text not null check (kind in ('participants','coauthor','supervisor','collaborator')),
+  title text not null check (length(title) between 5 and 140),
+  body text not null check (length(body) between 20 and 3000),
+  topic text not null default 'general' check (length(topic) between 1 and 40),
+  mode text not null default 'online' check (mode in ('online','in_person','either')),
+  location text check (location is null or length(location) <= 80),
+  deadline date,
+  link text check (link is null or (length(link) <= 300 and link ~* '^https?://')),
+  open boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create index if not exists research_posts_created_idx on research_posts (created_at desc);
+
+alter table research_posts enable row level security;
+drop policy if exists "read" on research_posts;
+create policy "read" on research_posts for select to authenticated using (not blocked_between(auth.uid(), author));
+drop policy if exists "create" on research_posts;
+create policy "create" on research_posts for insert to authenticated with check (author = auth.uid() and is_active());
+drop policy if exists "edit own" on research_posts;
+create policy "edit own" on research_posts for update to authenticated using (author = auth.uid()) with check (author = auth.uid());
+drop policy if exists "delete" on research_posts;
+create policy "delete" on research_posts for delete to authenticated using (author = auth.uid() or is_admin());
+grant select, insert, update, delete on research_posts to authenticated;
+
+-- Include the new data in "Download my data".
+create or replace function export_my_data() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'profile', (select to_jsonb(p) from profiles p where id = auth.uid()),
+    'phone', (select to_jsonb(ph) from profile_phones ph where user_id = auth.uid()),
+    'work_history', (select coalesce(jsonb_agg(w), '[]') from work_history w where user_id = auth.uid()),
+    'connections', (select coalesce(jsonb_agg(c), '[]') from connections c where auth.uid() in (requester, addressee)),
+    'posts', (select coalesce(jsonb_agg(x), '[]') from posts x where author = auth.uid()),
+    'comments', (select coalesce(jsonb_agg(x), '[]') from comments x where author = auth.uid()),
+    'messages_sent', (select coalesce(jsonb_agg(x), '[]') from messages x where sender = auth.uid()),
+    'referrals', (select coalesce(jsonb_agg(x), '[]') from referrals x where auth.uid() in (sender, recipient)),
+    'reports_made', (select coalesce(jsonb_agg(x), '[]') from reports x where reporter = auth.uid()),
+    'mentor_offer', (select to_jsonb(o) from mentor_offers o where user_id = auth.uid()),
+    'mentor_requests', (select coalesce(jsonb_agg(r), '[]') from mentor_requests r where auth.uid() in (mentee, mentor)),
+    'research_posts', (select coalesce(jsonb_agg(r), '[]') from research_posts r where author = auth.uid()),
+    'exported_at', now()
+  );
+$$;
+
+
+-- ================= Fix pack 016: resource library and bookmarks =================
+-- Fix pack 016: Resource library and bookmarks. Safe to run more than once. Also appended to schema.sql.
+-- Members share papers, tools, reading lists and links. Others browse, filter by topic, search, mark "Helpful",
+-- and save to a personal Saved list. Blocking hides resources both ways. Three reports from different members
+-- (each a member for 7+ days) hide a link until an admin looks at it. Authors and admins can delete.
+
+-- Same helper as fix 014, repeated here so this pack works even if 014 was not run yet.
+create or replace function blocked_between(a uuid, b uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from blocks where (blocker = a and blocked = b) or (blocker = b and blocked = a));
+$$;
+grant execute on function blocked_between(uuid, uuid) to authenticated;
+
+create table if not exists resources (
+  id uuid primary key default gen_random_uuid(),
+  author uuid not null references profiles on delete cascade,
+  title text not null check (length(btrim(title)) between 3 and 200),
+  url text not null check (url ~* '^https?://[^\s/$.?#][^\s]*$' and length(url) <= 2000),
+  description text check (description is null or length(description) <= 600),
+  kind text not null default 'link' check (kind in ('paper','tool','reading_list','video','course','link')),
+  topics text[] not null default '{}' check (cardinality(topics) <= 3),
+  hidden boolean not null default false,   -- set by 3 reports, or by an admin
+  created_at timestamptz not null default now()
+);
+create index if not exists resources_created_idx on resources (created_at desc);
+create index if not exists resources_topics_idx on resources using gin (topics);
+-- The same link can only be in the library once (compared without "www." and a trailing slash).
+create or replace function resource_url_key(u text) returns text language sql immutable as $$
+  select regexp_replace(regexp_replace(lower(btrim(u)), '^https?://(www\.)?', ''), '/+$', '');
+$$;
+create unique index if not exists resources_url_key on resources (resource_url_key(url));
+
+create table if not exists resource_votes (
+  resource_id uuid not null references resources on delete cascade,
+  user_id uuid not null references profiles on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (resource_id, user_id)
+);
+
+create table if not exists resource_saves (
+  resource_id uuid not null references resources on delete cascade,
+  user_id uuid not null references profiles on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (resource_id, user_id)
+);
+
+create table if not exists resource_reports (
+  id uuid primary key default gen_random_uuid(),
+  resource_id uuid not null references resources on delete cascade,
+  reporter uuid not null references profiles on delete cascade,
+  reason text not null,
+  description text check (description is null or length(description) <= 1000),
+  status text not null default 'open' check (status in ('open','upheld','dismissed')),
+  created_at timestamptz not null default now(),
+  unique (resource_id, reporter)
+);
+
+-- Topics must be real feed topics; trims and de-duplicates them.
+create or replace function check_resource() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.title := btrim(new.title);
+  new.url := btrim(new.url);
+  new.description := nullif(btrim(coalesce(new.description, '')), '');
+  new.topics := coalesce((select array_agg(distinct t) from unnest(new.topics) t), '{}');
+  if exists (select 1 from unnest(new.topics) t where not exists (select 1 from topics where slug = t)) then
+    raise exception 'Unknown topic';
+  end if;
+  return new;
+end $$;
+drop trigger if exists resources_check on resources;
+create trigger resources_check before insert or update on resources for each row execute function check_resource();
+
+-- 3 open reports from different members who joined 7+ days ago => link hidden; the sharer is told.
+create or replace function apply_resource_report() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n int; who uuid; t text;
+begin
+  select count(distinct r.reporter) into n from resource_reports r
+    join profiles p on p.id = r.reporter
+    where r.resource_id = new.resource_id and r.status = 'open' and p.created_at <= now() - interval '7 days';
+  if n >= 3 then
+    update resources set hidden = true where id = new.resource_id and not hidden returning author, title into who, t;
+    if who is not null then
+      insert into notifications (user_id, kind, body, link)
+        values (who, 'admin', 'Your shared link "' || left(t, 60) || '" was hidden after several reports. An admin will review it.', '/library');
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists resource_reports_hide on resource_reports;
+create trigger resource_reports_hide after insert on resource_reports for each row execute function apply_resource_report();
+
+alter table resources enable row level security;
+alter table resource_votes enable row level security;
+alter table resource_saves enable row level security;
+alter table resource_reports enable row level security;
+
+-- Can I see this resource? Not if either of us blocked the other; hidden ones only for the sharer and admins.
+create or replace function can_see_resource(rid uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from resources r where r.id = rid
+    and not blocked_between(auth.uid(), r.author)
+    and (not r.hidden or r.author = auth.uid() or is_admin()));
+$$;
+grant execute on function can_see_resource(uuid) to authenticated;
+
+drop policy if exists "read" on resources;
+create policy "read" on resources for select to authenticated using (
+  not blocked_between(auth.uid(), author) and (not hidden or author = auth.uid() or is_admin()));
+drop policy if exists "create" on resources;
+create policy "create" on resources for insert to authenticated with check (author = auth.uid() and is_active() and not hidden);
+-- Only admins can change a resource (to hide or restore it). Sharers delete and re-share instead.
+drop policy if exists "admin update" on resources;
+create policy "admin update" on resources for update to authenticated using (is_admin());
+drop policy if exists "delete" on resources;
+create policy "delete" on resources for delete to authenticated using (author = auth.uid() or is_admin());
+
+-- Helpful marks: you don't see marks from people you blocked (or who blocked you).
+drop policy if exists "read" on resource_votes;
+create policy "read" on resource_votes for select to authenticated using (
+  not blocked_between(auth.uid(), user_id) and can_see_resource(resource_id));
+drop policy if exists "add own" on resource_votes;
+create policy "add own" on resource_votes for insert to authenticated with check (
+  user_id = auth.uid() and is_active() and can_see_resource(resource_id));
+drop policy if exists "remove own" on resource_votes;
+create policy "remove own" on resource_votes for delete to authenticated using (user_id = auth.uid());
+
+-- Saved list is private to each member.
+drop policy if exists "own" on resource_saves;
+create policy "own" on resource_saves for select to authenticated using (user_id = auth.uid());
+drop policy if exists "add own" on resource_saves;
+create policy "add own" on resource_saves for insert to authenticated with check (user_id = auth.uid() and can_see_resource(resource_id));
+drop policy if exists "remove own" on resource_saves;
+create policy "remove own" on resource_saves for delete to authenticated using (user_id = auth.uid());
+
+drop policy if exists "create" on resource_reports;
+create policy "create" on resource_reports for insert to authenticated with check (
+  reporter = auth.uid() and status = 'open' and can_see_resource(resource_id)
+  and not exists (select 1 from resources r where r.id = resource_id and r.author = auth.uid()));
+drop policy if exists "read" on resource_reports;
+create policy "read" on resource_reports for select to authenticated using (reporter = auth.uid() or is_admin());
+drop policy if exists "admin" on resource_reports;
+create policy "admin" on resource_reports for update to authenticated using (is_admin());
+
+grant select, insert, update, delete on resources, resource_votes, resource_saves, resource_reports to authenticated;
+
+-- Fix pack 017: events calendar (webinars, workshops, conferences). Safe to run more than once. Also appended to schema.sql.
+-- Members post events, others browse upcoming ones and tap "I'm going" (with an optional reminder).
+-- Blocking hides events both ways. Anyone can report an event as spam or misleading; 3 reports from
+-- members who joined 7+ days ago hide it until an admin looks. Members on hold can't post or join.
+
+create table if not exists events (
+  id uuid primary key default gen_random_uuid(),
+  host uuid not null references profiles on delete cascade,
+  title text not null check (length(trim(title)) between 3 and 140),
+  description text not null default '' check (length(description) <= 3000),
+  kind text not null default 'webinar' check (kind in ('webinar','workshop','conference','talk','other')),
+  starts_at timestamptz not null,
+  ends_at timestamptz,
+  time_zone text not null default 'Asia/Kolkata',          -- the zone the host entered the time in
+  format text not null default 'online' check (format in ('online','in_person','hybrid')),
+  venue text check (length(venue) <= 200),
+  city text check (length(city) <= 80),
+  country text check (length(country) <= 80),
+  link text check (link is null or link ~* '^https?://'),
+  topics text[] not null default '{}',
+  is_free boolean not null default true,
+  cost_note text check (length(cost_note) <= 140),
+  organiser text check (length(organiser) <= 120),
+  going_count int not null default 0,
+  hidden boolean not null default false,                    -- hidden after reports, until an admin decides
+  created_at timestamptz not null default now(),
+  check (ends_at is null or ends_at >= starts_at),
+  check (format = 'online' or coalesce(city, venue) is not null)
+);
+create index if not exists events_starts_idx on events (starts_at);
+
+create table if not exists event_going (
+  event_id uuid not null references events on delete cascade,
+  user_id uuid not null references profiles on delete cascade,
+  remind text not null default 'none' check (remind in ('none','1h','1d')),
+  reminded boolean not null default false,
+  created_at timestamptz not null default now(),
+  primary key (event_id, user_id)
+);
+create index if not exists event_going_user_idx on event_going (user_id);
+
+create table if not exists event_reports (
+  id uuid primary key default gen_random_uuid(),
+  event_id uuid not null references events on delete cascade,
+  reporter uuid not null references profiles on delete cascade,
+  reason text not null,
+  note text check (length(note) <= 1000),
+  status text not null default 'open' check (status in ('open','dismissed')),
+  created_at timestamptz not null default now(),
+  unique (event_id, reporter)
+);
+
+alter table events enable row level security;
+alter table event_going enable row level security;
+alter table event_reports enable row level security;
+grant select, insert, update, delete on events, event_going to authenticated;
+grant select, insert, update on event_reports to authenticated;
+-- going_count and hidden are kept by the database, not by members.
+revoke update on events from authenticated;
+grant update (title, description, kind, starts_at, ends_at, time_zone, format, venue, city, country, link, topics, is_free, cost_note, organiser) on events to authenticated;
+grant update (hidden) on events to authenticated;  -- the row rule below lets only admins change it
+
+-- Events: hidden both ways between members who blocked each other. Reported-hidden events show only to the host and admins.
+drop policy if exists "read" on events;
+create policy "read" on events for select to authenticated using (
+  not blocked_between(auth.uid(), host) and (not hidden or host = auth.uid() or is_admin()));
+drop policy if exists "create" on events;
+create policy "create" on events for insert to authenticated with check (host = auth.uid() and is_active() and not hidden and going_count = 0);
+drop policy if exists "edit own" on events;
+create policy "edit own" on events for update to authenticated using (host = auth.uid() or is_admin()) with check (host = auth.uid() or is_admin());
+drop policy if exists "delete own" on events;
+create policy "delete own" on events for delete to authenticated using (host = auth.uid() or is_admin());
+
+-- Only admins may flip "hidden"; hosts editing their own event keep whatever it was.
+create or replace function guard_event_update() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.hidden is distinct from old.hidden and not is_admin() and current_setting('psy.system', true) is distinct from 'on' then
+    new.hidden := old.hidden;
+  end if;
+  new.going_count := old.going_count;
+  if current_setting('psy.system', true) = 'on' then
+    new.going_count := (select count(*) from event_going where event_id = new.id);
+  end if;
+  return new;
+end $$;
+drop trigger if exists events_guard on events;
+create trigger events_guard before update on events for each row execute function guard_event_update();
+
+-- Going: you can see who's going except people you blocked (or who blocked you). You can only add yourself.
+drop policy if exists "read" on event_going;
+create policy "read" on event_going for select to authenticated using (
+  user_id = auth.uid() or (not blocked_between(auth.uid(), user_id)
+  and exists (select 1 from events e where e.id = event_id and not blocked_between(auth.uid(), e.host) and not e.hidden)));
+drop policy if exists "join" on event_going;
+create policy "join" on event_going for insert to authenticated with check (
+  user_id = auth.uid() and is_active() and not reminded
+  and exists (select 1 from events e where e.id = event_id and not e.hidden and not blocked_between(auth.uid(), e.host)
+              and coalesce(e.ends_at, e.starts_at + interval '3 hours') > now()));
+drop policy if exists "change own" on event_going;
+create policy "change own" on event_going for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "leave" on event_going;
+create policy "leave" on event_going for delete to authenticated using (user_id = auth.uid());
+
+-- Changing the reminder choice re-arms it.
+create or replace function event_going_rearm() returns trigger language plpgsql as $$
+begin
+  if new.remind is distinct from old.remind then new.reminded := false; end if;
+  return new;
+end $$;
+drop trigger if exists event_going_rearm on event_going;
+create trigger event_going_rearm before update on event_going for each row execute function event_going_rearm();
+
+-- Keep the going count on the event (it counts everyone, even people hidden from you).
+create or replace function event_going_count() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare eid uuid := coalesce(new.event_id, old.event_id);
+begin
+  perform set_config('psy.system', 'on', true);
+  update events set going_count = going_count where id = eid;
+  perform set_config('psy.system', 'off', true);
+  return null;
+end $$;
+drop trigger if exists event_going_count on event_going;
+create trigger event_going_count after insert or delete on event_going for each row execute function event_going_count();
+
+-- Reports: members see only their own; admins see all.
+drop policy if exists "read" on event_reports;
+create policy "read" on event_reports for select to authenticated using (reporter = auth.uid() or is_admin());
+drop policy if exists "report" on event_reports;
+create policy "report" on event_reports for insert to authenticated with check (
+  reporter = auth.uid() and is_active() and status = 'open'
+  and exists (select 1 from events e where e.id = event_id and e.host <> auth.uid()));
+drop policy if exists "admin decide" on event_reports;
+create policy "admin decide" on event_reports for update to authenticated using (is_admin()) with check (is_admin());
+
+-- 3 open reports from different members who joined 7+ days ago hide the event and tell the host.
+create or replace function apply_event_report_hide() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n int; e events;
+begin
+  select count(distinct r.reporter) into n from event_reports r join profiles p on p.id = r.reporter
+   where r.event_id = new.event_id and r.status = 'open' and p.created_at <= now() - interval '7 days';
+  select * into e from events where id = new.event_id;
+  if n >= 3 and not e.hidden then
+    perform set_config('psy.system', 'on', true);
+    update events set hidden = true where id = new.event_id;
+    perform set_config('psy.system', 'off', true);
+    insert into notifications (user_id, kind, body, link)
+      values (e.host, 'event', 'Your event "' || e.title || '" is hidden after several reports. An admin will review it.', '/events/' || e.id);
+  end if;
+  return new;
+end $$;
+drop trigger if exists event_reports_hide on event_reports;
+create trigger event_reports_hide after insert on event_reports for each row execute function apply_event_report_hide();
+
+-- When a host deletes an upcoming event, tell the people who said they were going.
+create or replace function notify_event_cancelled() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if old.starts_at > now() then
+    insert into notifications (user_id, kind, body, link)
+    select g.user_id, 'event', 'Cancelled: "' || old.title || '" was removed by its host.', '/events'
+      from event_going g where g.event_id = old.id and g.user_id <> old.host;
+  end if;
+  return old;
+end $$;
+drop trigger if exists events_cancelled on events;
+create trigger events_cancelled before delete on events for each row execute function notify_event_cancelled();
+
+-- When a host moves the start time, tell the people going and re-arm their reminders.
+create or replace function notify_event_moved() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.starts_at is distinct from old.starts_at then
+    update event_going set reminded = false where event_id = new.id;
+    insert into notifications (user_id, kind, body, link)
+    select g.user_id, 'event', 'Time changed: "' || new.title || '" has a new date or time.', '/events/' || new.id
+      from event_going g where g.event_id = new.id and g.user_id <> new.host;
+  end if;
+  return new;
+end $$;
+drop trigger if exists events_moved on events;
+create trigger events_moved after update on events for each row execute function notify_event_moved();
+
+-- Reminders. There is no server clock job on the free plan, so the app calls this every few minutes
+-- for whoever is online. It turns every due reminder (for anyone) into a notification, once; the
+-- caller's app then sends the phone pushes for them.
+create or replace function deliver_event_reminders() returns integer
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if auth.uid() is null then return 0; end if;
+  with due as (
+    update event_going g set reminded = true
+      from events e
+     where e.id = g.event_id and not g.reminded and g.remind <> 'none' and not e.hidden
+       and e.starts_at > now()
+       and e.starts_at - case g.remind when '1h' then interval '1 hour' else interval '1 day' end <= now()
+    returning g.user_id, e.id, e.title, e.starts_at
+  )
+  insert into notifications (user_id, kind, body, link)
+  select user_id, 'event',
+         'Reminder: "' || title || '" starts in ' ||
+           case when starts_at - now() <= interval '90 minutes'
+                then greatest(1, round(extract(epoch from starts_at - now()) / 60))::int || ' min'
+                else round(extract(epoch from starts_at - now()) / 3600)::int || ' hours' end || '.',
+         '/events/' || id
+    from due;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+grant execute on function deliver_event_reminders() to authenticated;
+
+-- Event alerts, like other notifications, go out as phone pushes.
+-- (claim_my_pushes already sends any notification the caller caused for someone else.)
+
+-- Fix pack 018: follow topics, a "Helpful" reaction next to likes, and saved posts. Safe to run more than once. Also appended to schema.sql.
+-- Block rules match fix 014: between two members who blocked each other, neither sees the other's Helpful marks,
+-- and neither can mark or save the other's posts. Saved posts by someone you later block simply disappear from
+-- your Saved list (the post itself is hidden from you), and come back if you unblock.
+
+-- Topics you follow. Only you can see or change your own list.
+create table if not exists topic_follows (
+  user_id uuid not null references profiles on delete cascade,
+  topic text not null references topics(slug) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, topic)
+);
+alter table topic_follows enable row level security;
+drop policy if exists "own" on topic_follows;
+create policy "own" on topic_follows for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- "Helpful": a second reaction, separate from likes, with its own count and list of who marked it.
+create table if not exists post_helpful (
+  post_id uuid not null references posts on delete cascade,
+  user_id uuid not null references profiles on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (post_id, user_id)
+);
+alter table post_helpful enable row level security;
+drop policy if exists "read" on post_helpful;
+create policy "read" on post_helpful for select to authenticated using (
+  not blocked_between(auth.uid(), user_id)
+  and exists (select 1 from posts p where p.id = post_id and not blocked_between(auth.uid(), p.author)));
+drop policy if exists "write own" on post_helpful;
+create policy "write own" on post_helpful for all to authenticated using (user_id = auth.uid()) with check (
+  user_id = auth.uid()
+  and exists (select 1 from posts p where p.id = post_id and not blocked_between(auth.uid(), p.author)));
+
+-- Saved posts: private to you. Nobody, not even the author, can see who saved a post.
+create table if not exists saved_posts (
+  user_id uuid not null references profiles on delete cascade,
+  post_id uuid not null references posts on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, post_id)
+);
+create index if not exists saved_posts_recent_idx on saved_posts (user_id, created_at desc);
+alter table saved_posts enable row level security;
+drop policy if exists "own" on saved_posts;
+create policy "own" on saved_posts for all to authenticated using (user_id = auth.uid()) with check (
+  user_id = auth.uid()
+  and exists (select 1 from posts p where p.id = post_id and not blocked_between(auth.uid(), p.author)));
+
+-- Your data download now includes topics you follow, posts you marked helpful, and your saved posts.
+-- Built on fix 015 (mentorship): its keys are kept when those tables exist, so this works with or without 015.
+create or replace function export_my_data() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare d jsonb; extra jsonb;
+begin
+  select jsonb_build_object(
+    'profile', (select to_jsonb(p) from profiles p where id = auth.uid()),
+    'phone', (select to_jsonb(ph) from profile_phones ph where user_id = auth.uid()),
+    'work_history', (select coalesce(jsonb_agg(w), '[]') from work_history w where user_id = auth.uid()),
+    'connections', (select coalesce(jsonb_agg(c), '[]') from connections c where auth.uid() in (requester, addressee)),
+    'posts', (select coalesce(jsonb_agg(x), '[]') from posts x where author = auth.uid()),
+    'comments', (select coalesce(jsonb_agg(x), '[]') from comments x where author = auth.uid()),
+    'messages_sent', (select coalesce(jsonb_agg(x), '[]') from messages x where sender = auth.uid()),
+    'referrals', (select coalesce(jsonb_agg(x), '[]') from referrals x where auth.uid() in (sender, recipient)),
+    'reports_made', (select coalesce(jsonb_agg(x), '[]') from reports x where reporter = auth.uid()),
+    'topics_followed', (select coalesce(jsonb_agg(x), '[]') from topic_follows x where user_id = auth.uid()),
+    'marked_helpful', (select coalesce(jsonb_agg(x), '[]') from post_helpful x where user_id = auth.uid()),
+    'saved_posts', (select coalesce(jsonb_agg(x), '[]') from saved_posts x where user_id = auth.uid()),
+    'exported_at', now()
+  ) into d;
+  if to_regclass('public.mentor_offers') is not null then
+    execute $q$ select jsonb_build_object(
+      'mentor_offer', (select to_jsonb(o) from mentor_offers o where user_id = auth.uid()),
+      'mentor_requests', (select coalesce(jsonb_agg(r), '[]') from mentor_requests r where auth.uid() in (mentee, mentor)),
+      'research_posts', (select coalesce(jsonb_agg(r), '[]') from research_posts r where author = auth.uid())) $q$ into extra;
+    d := d || extra;
+  end if;
+  return d;
+end $$;
+
+-- Fix pack 019: scheduled voice rooms with RSVPs and reminders. Safe to run more than once. Also appended to schema.sql.
+-- A host plans a public or private room for later. Members tap "Going" or "Remind me".
+-- 15 minutes before, everyone who RSVPed (and the host) gets an in-app + phone alert, and when the host
+-- starts it they get "live now". Private plans are seen only by the host and the people invited.
+-- Blocks work both ways: you never see plans from someone you blocked or who blocked you.
+-- Notification kinds: 'room_plan' = news about a plan (no pop-up); 'room' = reminders and "live now" (pop-up).
+
+-- ---------- Tables ----------
+create table if not exists scheduled_rooms (
+  id uuid primary key default gen_random_uuid(),
+  host uuid not null references profiles on delete cascade,
+  title text not null check (char_length(title) between 1 and 120),
+  about text check (about is null or char_length(about) <= 600),
+  is_private boolean not null default false,
+  starts_at timestamptz not null,
+  duration_min int not null default 60 check (duration_min between 15 and 240),
+  room_id uuid references rooms on delete set null,   -- set when the host starts it
+  cancelled_at timestamptz,
+  soon_sent boolean not null default false,           -- the "starts in 15 minutes" alert went out
+  host_nudged boolean not null default false,         -- the host got "time to start"
+  created_at timestamptz not null default now()
+);
+create index if not exists scheduled_rooms_starts_idx on scheduled_rooms (starts_at);
+
+create table if not exists scheduled_room_invites (
+  sroom_id uuid not null references scheduled_rooms on delete cascade,
+  user_id uuid not null references profiles on delete cascade,
+  primary key (sroom_id, user_id)
+);
+
+create table if not exists scheduled_room_rsvps (
+  sroom_id uuid not null references scheduled_rooms on delete cascade,
+  user_id uuid not null references profiles on delete cascade,
+  going boolean not null default true,                -- true = "Going", false = just "Remind me"
+  created_at timestamptz not null default now(),
+  primary key (sroom_id, user_id)
+);
+
+-- Settings only the database can read (the reminder key and the app's web address).
+create table if not exists app_private (name text primary key, value text not null);
+alter table app_private enable row level security;
+revoke all on app_private from anon, authenticated;
+insert into app_private (name, value) values ('reminder_key', encode(gen_random_bytes(24), 'hex')) on conflict do nothing;
+insert into app_private (name, value) values ('app_url', 'https://psycircle.vercel.app') on conflict do nothing;
+
+-- ---------- Who can see what ----------
+create or replace function blocked_between(a uuid, b uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from blocks where (blocker = a and blocked = b) or (blocker = b and blocked = a));
+$$;
+
+create or replace function can_see_sroom(sid uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from scheduled_rooms s
+     where s.id = sid
+       and (s.host = auth.uid()
+            or (not blocked_between(s.host, auth.uid())
+                and (not s.is_private or exists (select 1 from scheduled_room_invites i where i.sroom_id = s.id and i.user_id = auth.uid())))));
+$$;
+create or replace function is_sroom_host(sid uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from scheduled_rooms where id = sid and host = auth.uid());
+$$;
+grant execute on function blocked_between(uuid, uuid), can_see_sroom(uuid), is_sroom_host(uuid) to authenticated;
+
+alter table scheduled_rooms enable row level security;
+alter table scheduled_room_invites enable row level security;
+alter table scheduled_room_rsvps enable row level security;
+
+drop policy if exists "read" on scheduled_rooms;
+create policy "read" on scheduled_rooms for select to authenticated using (can_see_sroom(id));
+drop policy if exists "create" on scheduled_rooms;
+create policy "create" on scheduled_rooms for insert to authenticated with check (
+  host = auth.uid() and is_active() and cancelled_at is null and room_id is null
+  and starts_at > now() - interval '5 minutes' and starts_at < now() + interval '120 days');
+drop policy if exists "host edit" on scheduled_rooms;
+create policy "host edit" on scheduled_rooms for update to authenticated using (host = auth.uid()) with check (host = auth.uid());
+revoke update on scheduled_rooms from authenticated;
+grant select, insert on scheduled_rooms to authenticated;
+grant update (title, about, is_private, starts_at, duration_min, cancelled_at) on scheduled_rooms to authenticated;
+
+drop policy if exists "read" on scheduled_room_invites;
+create policy "read" on scheduled_room_invites for select to authenticated using (user_id = auth.uid() or is_sroom_host(sroom_id));
+drop policy if exists "host invites" on scheduled_room_invites;
+create policy "host invites" on scheduled_room_invites for insert to authenticated with check (
+  is_sroom_host(sroom_id) and are_connected(auth.uid(), user_id));
+drop policy if exists "host removes" on scheduled_room_invites;
+create policy "host removes" on scheduled_room_invites for delete to authenticated using (is_sroom_host(sroom_id));
+grant select, insert, delete on scheduled_room_invites to authenticated;
+
+drop policy if exists "read" on scheduled_room_rsvps;
+create policy "read" on scheduled_room_rsvps for select to authenticated using (
+  user_id = auth.uid() or (can_see_sroom(sroom_id) and not blocked_between(user_id, auth.uid())));
+drop policy if exists "rsvp" on scheduled_room_rsvps;
+create policy "rsvp" on scheduled_room_rsvps for insert to authenticated with check (
+  user_id = auth.uid() and is_active() and can_see_sroom(sroom_id)
+  and exists (select 1 from scheduled_rooms s where s.id = sroom_id and s.cancelled_at is null and s.starts_at > now() - interval '3 hours'));
+drop policy if exists "change own" on scheduled_room_rsvps;
+create policy "change own" on scheduled_room_rsvps for update to authenticated using (user_id = auth.uid());
+drop policy if exists "remove own" on scheduled_room_rsvps;
+create policy "remove own" on scheduled_room_rsvps for delete to authenticated using (user_id = auth.uid() or is_sroom_host(sroom_id));
+revoke update on scheduled_room_rsvps from authenticated;
+grant select, insert, delete on scheduled_room_rsvps to authenticated;
+grant update (going) on scheduled_room_rsvps to authenticated;
+
+-- ---------- Alerts the host's own actions cause (sent by the host's app, like other alerts) ----------
+create or replace function host_name(uid uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce(nullif(trim(coalesce(salutation || ' ', '') || full_name), ''), 'A member') from profiles where id = uid;
+$$;
+
+-- New public plan: tell the host's connections. Private plans are announced per invite instead.
+create or replace function notify_sroom_created() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.is_private then return new; end if;
+  insert into notifications (user_id, kind, body, link)
+  select case when c.requester = new.host then c.addressee else c.requester end,
+         'room_plan', host_name(new.host) || ' scheduled a voice room: "' || new.title || '"', '/rooms/upcoming/' || new.id
+    from connections c
+   where c.status = 'accepted' and new.host in (c.requester, c.addressee)
+     and not blocked_between(c.requester, c.addressee);
+  return new;
+end $$;
+drop trigger if exists scheduled_rooms_notify_create on scheduled_rooms;
+create trigger scheduled_rooms_notify_create after insert on scheduled_rooms for each row execute function notify_sroom_created();
+
+create or replace function notify_sroom_invite() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare s scheduled_rooms;
+begin
+  select * into s from scheduled_rooms where id = new.sroom_id;
+  if s.cancelled_at is null and s.room_id is null then
+    insert into notifications (user_id, kind, body, link)
+    values (new.user_id, 'room_plan', host_name(s.host) || ' invited you to a private voice room: "' || s.title || '"', '/rooms/upcoming/' || s.id);
+  end if;
+  return new;
+end $$;
+drop trigger if exists scheduled_room_invites_notify on scheduled_room_invites;
+create trigger scheduled_room_invites_notify after insert on scheduled_room_invites for each row execute function notify_sroom_invite();
+
+-- A new time re-arms the reminders; once started, the plan can't be edited.
+create or replace function guard_sroom_edit() returns trigger
+language plpgsql as $$
+begin
+  if old.room_id is not null or old.cancelled_at is not null then
+    raise exception 'This room has already started or was cancelled';
+  end if;
+  if new.starts_at is distinct from old.starts_at then
+    if new.starts_at < now() - interval '5 minutes' then raise exception 'Pick a time in the future'; end if;
+    new.soon_sent := false; new.host_nudged := false;
+  end if;
+  return new;
+end $$;
+drop trigger if exists scheduled_rooms_guard on scheduled_rooms;
+create trigger scheduled_rooms_guard before update on scheduled_rooms for each row
+  when (current_setting('psy.system', true) is distinct from 'on') execute function guard_sroom_edit();
+
+create or replace function notify_sroom_change() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare msg text;
+begin
+  if new.cancelled_at is not null and old.cancelled_at is null then
+    msg := host_name(new.host) || ' cancelled the voice room "' || new.title || '"';
+  elsif new.starts_at is distinct from old.starts_at and new.cancelled_at is null then
+    msg := host_name(new.host) || ' changed the time of "' || new.title || '". Tap to see the new time';
+  else
+    return new;
+  end if;
+  insert into notifications (user_id, kind, body, link)
+  select r.user_id, 'room_plan', msg, '/rooms/upcoming/' || new.id
+    from scheduled_room_rsvps r
+   where r.sroom_id = new.id and r.user_id <> new.host and not blocked_between(r.user_id, new.host);
+  return new;
+end $$;
+drop trigger if exists scheduled_rooms_notify_change on scheduled_rooms;
+create trigger scheduled_rooms_notify_change after update on scheduled_rooms for each row execute function notify_sroom_change();
+
+-- The host starts the planned room: it becomes a normal live room, invitees are let in, and RSVPs hear it's live.
+create or replace function start_scheduled_room(sid uuid) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare s scheduled_rooms; rid uuid;
+begin
+  select * into s from scheduled_rooms where id = sid for update;
+  if s.id is null or s.host <> auth.uid() then raise exception 'Only the host can start this room'; end if;
+  if not is_active() then raise exception 'Your account is on hold'; end if;
+  if s.cancelled_at is not null then raise exception 'This room was cancelled'; end if;
+  if s.room_id is not null then
+    if exists (select 1 from rooms where id = s.room_id and live) then return s.room_id; end if;
+    raise exception 'This room has already ended';
+  end if;
+
+  insert into rooms (host, title, is_private, live) values (s.host, s.title, s.is_private, true) returning id into rid;
+  insert into room_participants (room_id, user_id, role) values (rid, s.host, 'host');
+  if s.is_private then
+    insert into room_invites (room_id, user_id)
+    select rid, u from (select user_id u from scheduled_room_invites where sroom_id = sid
+                        union select user_id from scheduled_room_rsvps where sroom_id = sid) x
+     where u <> s.host and not blocked_between(u, s.host)
+    on conflict do nothing;
+  end if;
+  perform set_config('psy.system', 'on', true);
+  update scheduled_rooms set room_id = rid where id = sid;
+  perform set_config('psy.system', 'off', true);
+
+  -- Everyone who RSVPed and wasn't already told by the room's own alerts.
+  insert into notifications (user_id, kind, body, link)
+  select r.user_id, 'room', '"' || s.title || '" is live now. Tap to join', '/rooms/' || rid
+    from scheduled_room_rsvps r
+   where r.sroom_id = sid and r.user_id <> s.host and not blocked_between(r.user_id, s.host)
+     and not exists (select 1 from notifications n where n.user_id = r.user_id and n.link = '/rooms/' || rid);
+  return rid;
+end $$;
+grant execute on function start_scheduled_room(uuid) to authenticated;
+
+-- ---------- Timed reminders (run every minute by the database; the app also nudges it) ----------
+create or replace function room_reminder_tick() returns int
+language plpgsql security definer set search_path = public as $$
+declare made int := 0; n int; cfg_url text; cfg_key text;
+begin
+  -- 15 minutes before: everyone who RSVPed, plus the host.
+  with due as (
+    update scheduled_rooms s set soon_sent = true
+     where not s.soon_sent and s.cancelled_at is null and s.room_id is null
+       and s.starts_at > now() and s.starts_at <= now() + interval '15 minutes'
+    returning s.*
+  ), people as (
+    select d.id, d.title, d.starts_at, r.user_id, false as is_host from due d join scheduled_room_rsvps r on r.sroom_id = d.id
+     where r.user_id <> d.host and not blocked_between(r.user_id, d.host)
+    union all
+    select d.id, d.title, d.starts_at, d.host, true from due d
+  )
+  insert into notifications (user_id, kind, body, link, actor)
+  select user_id, 'room',
+         case when is_host then 'Your voice room "' || title || '" starts in ' || greatest(1, ceil(extract(epoch from starts_at - now()) / 60))::int || ' min. Open it to start when ready'
+              else '"' || title || '" starts in ' || greatest(1, ceil(extract(epoch from starts_at - now()) / 60))::int || ' min' end,
+         '/rooms/upcoming/' || id, null
+    from people;
+  get diagnostics n = row_count; made := made + n;
+
+  -- Start time reached and the host hasn't started: nudge the host once.
+  with due as (
+    update scheduled_rooms s set host_nudged = true
+     where not s.host_nudged and s.cancelled_at is null and s.room_id is null
+       and s.starts_at <= now() and s.starts_at > now() - interval '1 hour'
+    returning s.*
+  )
+  insert into notifications (user_id, kind, body, link, actor)
+  select d.host, 'room', 'It''s time to start "' || d.title || '". '
+         || case (select count(*) from scheduled_room_rsvps r where r.sroom_id = d.id)
+              when 0 then 'Open it to go live'
+              when 1 then '1 person is waiting'
+              else (select count(*) from scheduled_room_rsvps r where r.sroom_id = d.id) || ' people are waiting' end,
+         '/rooms/upcoming/' || d.id, null
+    from due d;
+  get diagnostics n = row_count; made := made + n;
+
+  -- Ask the app to send these as phone alerts too (needs the pg_net extension).
+  if made > 0 and exists (select 1 from pg_extension where extname = 'pg_net') then
+    select value into cfg_url from app_private where name = 'app_url';
+    select value into cfg_key from app_private where name = 'reminder_key';
+    begin
+      perform net.http_post(url := rtrim(cfg_url, '/') || '/api/room-reminders',
+                            body := jsonb_build_object('key', cfg_key),
+                            headers := '{"Content-Type": "application/json"}'::jsonb);
+    exception when others then null;
+    end;
+  end if;
+  return made;
+end $$;
+grant execute on function room_reminder_tick() to authenticated;
+
+-- The app's server calls this (with the secret key) to collect reminder alerts to push, once each.
+create or replace function claim_reminder_pushes(k text) returns table (endpoint text, p256dh text, auth text, title text, body text, link text)
+language plpgsql security definer set search_path = public as $$
+begin
+  if k is null or k <> coalesce((select value from app_private where name = 'reminder_key'), '') then return; end if;
+  return query
+  with mine as (
+    update notifications n set pushed = true
+     where n.actor is null and n.kind = 'room' and not n.pushed and n.created_at > now() - interval '15 minutes'
+       and n.link like '/rooms/upcoming/%'
+    returning n.user_id, n.body, n.link
+  )
+  select s.endpoint, s.p256dh, s.auth, 'PsyHuddle'::text, mine.body, mine.link
+    from mine join push_subscriptions s on s.user_id = mine.user_id;
+end $$;
+revoke execute on function claim_reminder_pushes(text) from public;
+grant execute on function claim_reminder_pushes(text) to anon, authenticated;
+
+-- Live updates for the upcoming list.
+do $$ begin alter publication supabase_realtime add table scheduled_rooms; exception when others then null; end $$;
+do $$ begin alter publication supabase_realtime add table scheduled_room_rsvps; exception when others then null; end $$;
+
+-- Run the reminders every minute. Both extensions are free on Supabase. If either can't be switched on,
+-- in-app reminders still appear whenever someone opens the app; only the phone alerts need these.
+do $$ begin create extension if not exists pg_net with schema extensions; exception when others then raise notice 'pg_net not enabled: %', sqlerrm; end $$;
+do $$ begin create extension if not exists pg_cron with schema pg_catalog; exception when others then raise notice 'pg_cron not enabled: %', sqlerrm; end $$;
+do $$ begin
+  perform cron.schedule('psyhuddle-room-reminders', '* * * * *', 'select public.room_reminder_tick()');
+exception when others then raise notice 'Reminder schedule not set: %', sqlerrm; end $$;
+
+-- If the site moves (for example to psyhuddle.vercel.app), point the reminders at it:
+--   update app_private set value = 'https://psyhuddle.vercel.app' where name = 'app_url';
+
+
+-- Fix pack 020: tester feedback form + admin usage dashboard. Safe to run more than once. Also appended to schema.sql.
+--
+-- 1. feedback: any member can send a problem report or idea (category, message, optional screenshot,
+--    plus the page they were on and a short device summary). Members see only their own; admins see all
+--    and can mark them seen or resolved. Deleted when the member deletes their account.
+-- 2. activity_days: one row per member per day they opened the app (no times, no pages, nothing else),
+--    used only to count daily active members. Rows older than 90 days are removed automatically.
+-- 3. admin_usage(days): counts only, for the Admin tab. Never returns names, ids or any content.
+
+-- ---------- 1. Feedback ----------
+create table if not exists feedback (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references profiles(id) on delete cascade,
+  category text not null check (category in ('problem','idea','confusing','other')),
+  message text not null check (char_length(message) between 5 and 4000),
+  screenshot_path text check (screenshot_path is null or char_length(screenshot_path) <= 300),
+  page text check (page is null or char_length(page) <= 300),
+  device text check (device is null or char_length(device) <= 500),
+  status text not null default 'new' check (status in ('new','seen','resolved')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz
+);
+create index if not exists feedback_created_idx on feedback (created_at desc);
+alter table feedback enable row level security;
+
+drop policy if exists "send own" on feedback;
+create policy "send own" on feedback for insert to authenticated
+  with check (user_id = auth.uid() and status = 'new');
+drop policy if exists "read own or admin" on feedback;
+create policy "read own or admin" on feedback for select to authenticated
+  using (user_id = auth.uid() or is_admin());
+drop policy if exists "admin update" on feedback;
+create policy "admin update" on feedback for update to authenticated using (is_admin()) with check (is_admin());
+drop policy if exists "admin delete" on feedback;
+create policy "admin delete" on feedback for delete to authenticated using (is_admin());
+
+-- Admins may only change the status; stamp when it changed. Also caps sending at 20 a day per member.
+create or replace function guard_feedback() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    if (select count(*) from feedback where user_id = new.user_id and created_at > now() - interval '1 day') >= 20 then
+      raise exception 'You have sent a lot of feedback today. Please try again tomorrow.';
+    end if;
+    return new;
+  end if;
+  new.user_id := old.user_id; new.category := old.category; new.message := old.message;
+  new.screenshot_path := old.screenshot_path; new.page := old.page; new.device := old.device;
+  new.created_at := old.created_at; new.updated_at := now();
+  return new;
+end $$;
+drop trigger if exists feedback_guard on feedback;
+create trigger feedback_guard before insert or update on feedback for each row execute function guard_feedback();
+
+-- Private bucket for screenshots: members upload into their own folder; only they and admins can view.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('feedback', 'feedback', false, 5242880, array['image/jpeg','image/png','image/webp','image/gif','image/heic','image/heif'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "feedback upload own" on storage.objects;
+create policy "feedback upload own" on storage.objects for insert to authenticated
+  with check (bucket_id = 'feedback' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "feedback read own or admin" on storage.objects;
+create policy "feedback read own or admin" on storage.objects for select to authenticated
+  using (bucket_id = 'feedback' and ((storage.foldername(name))[1] = auth.uid()::text or is_admin()));
+drop policy if exists "feedback delete admin" on storage.objects;
+create policy "feedback delete admin" on storage.objects for delete to authenticated
+  using (bucket_id = 'feedback' and is_admin());
+
+-- ---------- 2. Daily active members ----------
+create table if not exists activity_days (
+  user_id uuid not null references profiles(id) on delete cascade,
+  day date not null default (now() at time zone 'Asia/Kolkata')::date,
+  primary key (user_id, day)
+);
+alter table activity_days enable row level security;
+revoke all on activity_days from anon, authenticated;
+
+-- The app already calls touch_presence() every minute while open; it now also ticks today's box.
+create or replace function touch_presence() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return; end if;
+  insert into presence (user_id, last_seen) values (auth.uid(), now())
+  on conflict (user_id) do update set last_seen = now();
+  insert into activity_days (user_id, day) values (auth.uid(), (now() at time zone 'Asia/Kolkata')::date)
+  on conflict do nothing;
+end $$;
+grant execute on function touch_presence() to authenticated;
+
+-- ---------- 3. Usage counts for admins ----------
+create or replace function admin_usage(days int default 30) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  n int := least(greatest(coalesce(days, 30), 1), 90);
+  today date := (now() at time zone 'Asia/Kolkata')::date;
+  since date := today - (n - 1);
+  t0 timestamptz := (since::timestamp at time zone 'Asia/Kolkata');
+begin
+  if not is_admin() then raise exception 'Admins only'; end if;
+  delete from activity_days where day < today - 90;
+  return jsonb_build_object(
+    'days', n,
+    'since', since,
+    'totals', jsonb_build_object(
+      'signups',   (select count(*) from profiles where created_at >= t0),
+      'active',    (select count(distinct user_id) from activity_days where day >= since),
+      'rooms',     (select count(*) from rooms where created_at >= t0),
+      'posts',     (select count(*) from posts where created_at >= t0),
+      'messages',  (select count(*) from messages where created_at >= t0),
+      'referrals', (select count(*) from referrals where created_at >= t0),
+      'members',   (select count(*) from profiles)
+    ),
+    'daily', (
+      select jsonb_agg(jsonb_build_object(
+        'day', d,
+        'signups',   (select count(*) from profiles where (created_at at time zone 'Asia/Kolkata')::date = d),
+        'active',    (select count(*) from activity_days a where a.day = d),
+        'rooms',     (select count(*) from rooms where (created_at at time zone 'Asia/Kolkata')::date = d),
+        'posts',     (select count(*) from posts where (created_at at time zone 'Asia/Kolkata')::date = d),
+        'messages',  (select count(*) from messages where (created_at at time zone 'Asia/Kolkata')::date = d),
+        'referrals', (select count(*) from referrals where (created_at at time zone 'Asia/Kolkata')::date = d)
+      ) order by d)
+      from generate_series(since, today, interval '1 day') g(dd), lateral (select dd::date as d) x
+    )
+  );
+end $$;
+revoke all on function admin_usage(int) from public, anon;
+grant execute on function admin_usage(int) to authenticated;
+
+-- Fix pack 021: tell authors when someone likes their post or marks it Helpful, and keep counts live. Safe to run more than once. Also appended to schema.sql.
+--   * The post's author gets a notification (and a phone alert, if they turned alerts on).
+--   * Never for your own post, never between members who blocked each other.
+--   * Unliking and liking again within a day doesn't send a second alert for the same post.
+--   * Likes, Helpful marks and comments are sent live, so open feeds update without a refresh.
+
+create or replace function notify_post_reaction() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare a uuid; snippet text; nm text; k text; lnk text; verb text;
+begin
+  select author, body into a, snippet from posts where id = new.post_id;
+  if a is null or a = new.user_id or blocked_between(a, new.user_id) then return new; end if;
+  if tg_table_name = 'post_helpful' then k := 'helpful'; verb := ' found your post helpful'; else k := 'like'; verb := ' liked your post'; end if;
+  lnk := '/feed#' || new.post_id;
+  -- One alert per person, post and kind per day, however often they toggle.
+  if exists (select 1 from notifications where user_id = a and actor = new.user_id and kind = k and link = lnk
+               and created_at > now() - interval '1 day') then return new; end if;
+  select trim(coalesce(salutation || ' ', '') || full_name) into nm from profiles where id = new.user_id;
+  snippet := regexp_replace(snippet, '\s+', ' ', 'g');
+  insert into notifications (user_id, actor, kind, body, link)
+    values (a, new.user_id, k, coalesce(nm, 'Someone') || verb || ': "' || left(snippet, 60) || case when length(snippet) > 60 then '…' else '' end || '"', lnk);
+  return new;
+end $$;
+
+drop trigger if exists post_likes_notify on post_likes;
+create trigger post_likes_notify after insert on post_likes for each row execute function notify_post_reaction();
+drop trigger if exists post_helpful_notify on post_helpful;
+create trigger post_helpful_notify after insert on post_helpful for each row execute function notify_post_reaction();
+
+-- Finds earlier alerts quickly when checking for repeats.
+create index if not exists notifications_actor_idx on notifications (actor, kind, link);
+
+-- Live updates for reactions and comments (each table separately, so one already added doesn't stop the rest).
+do $$ begin alter publication supabase_realtime add table post_likes; exception when others then null; end $$;
+do $$ begin alter publication supabase_realtime add table post_helpful; exception when others then null; end $$;
+do $$ begin alter publication supabase_realtime add table comments; exception when others then null; end $$;
+
+-- Fix pack 022: the "Search people, topics" box. Safe to run more than once. Also appended to schema.sql.
+--   * Finds members by name, username, headline, city, country, organisation (unless hidden), specialisations,
+--     languages and the topics they mentor on.
+--   * Never shows: yourself, accounts on hold or suspended, people who haven't finished sign-up,
+--     or anyone you blocked or who blocked you. Phone numbers are never part of search.
+--   * Posts, library links and events are searched by the app itself, under the rules those tables already have.
+create or replace function search_people(q text, lim int default 20) returns setof profiles
+language sql stable security definer set search_path = public as $$
+  with t as (
+    select s, '%' || replace(replace(replace(s, '\', '\\'), '%', '\%'), '_', '\_') || '%' as pat,
+           replace(replace(replace(s, '\', '\\'), '%', '\%'), '_', '\_') || '%' as pre
+      from (select nullif(btrim(regexp_replace(coalesce(q, ''), '\s+', ' ', 'g')), '') as s) x
+  )
+  select p.* from profiles p, t
+   where t.s is not null and auth.uid() is not null
+     and p.id <> auth.uid()
+     and p.status = 'active' and p.consent_at is not null
+     and not blocked_between(auth.uid(), p.id)
+     and (p.full_name ilike t.pat or p.username ilike t.pat or p.headline ilike t.pat
+          or p.city ilike t.pat or p.country ilike t.pat
+          or (not p.hide_organisation and p.organisation ilike t.pat)
+          or exists (select 1 from unnest(p.specialisations) x where x ilike t.pat)
+          or exists (select 1 from unnest(p.languages) x where x ilike t.pat)
+          or exists (select 1 from mentor_offers m, unnest(m.topics) x where m.user_id = p.id and m.open and x ilike t.pat))
+   order by (p.full_name ilike t.pre or p.username ilike t.pre) desc,
+            (p.full_name ilike t.pat or p.username ilike t.pat) desc,
+            p.full_name
+   limit least(greatest(coalesce(lim, 20), 1), 50);
+$$;
+revoke all on function search_people(text, int) from public, anon;
+grant execute on function search_people(text, int) to authenticated;
+
+-- Fix pack 023: pilot cap and waiting list. Safe to run more than once. Also appended to schema.sql.
+--   * New sign-ups are let in until the pilot holds 50 members (admins can change the number, or remove it).
+--     After that, anyone who finishes setting up their profile lands on a waiting list instead of the feed.
+--   * A member is counted once they finish setting up their profile, so people who start and give up
+--     don't use a place. Accounts that already finished sign-up are never moved to the waiting list.
+--   * Waiting-list members can't post, message, connect or join rooms (the same rules as an account on hold),
+--     and don't show up in people lists or search.
+--   * Admins see the waiting list (with each person's email, to contact them), let people in one by one or
+--     in a batch, and change the cap. Each person let in gets a "You're in" notification.
+-- Run the whole file at once in Supabase: SQL Editor -> New query -> paste -> Run.
+
+-- 1. A new account state. (Everything below that uses it is a plpgsql function, so it works in one run.)
+alter type account_status add value if not exists 'waitlisted';
+
+alter table profiles add column if not exists waitlisted_at timestamptz;
+
+-- 2. The pilot cap: one row. cap = null means no limit.
+create table if not exists pilot_settings (
+  id boolean primary key default true check (id),
+  cap int check (cap is null or cap > 0),
+  updated_at timestamptz not null default now()
+);
+insert into pilot_settings (id, cap) values (true, 50) on conflict (id) do nothing;
+alter table pilot_settings enable row level security;
+revoke all on pilot_settings from anon, authenticated;
+
+-- 3. When someone finishes setting up their profile and the pilot is full, put them on the waiting list.
+--    Runs after profiles_username (triggers run in name order), so a member's own update can't undo it.
+create or replace function pilot_waitlist_check() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare c int; used int;
+begin
+  if old.consent_at is null and new.consent_at is not null
+     and new.status::text = 'active' and not new.is_admin then
+    perform pg_advisory_xact_lock(hashtext('psy_pilot_cap'));  -- two sign-ups at once can't both take the last place
+    select cap into c from pilot_settings where id;
+    if c is not null then
+      select count(*) into used from profiles
+       where id <> new.id and consent_at is not null and status::text <> 'waitlisted';
+      if used >= c then
+        new.status := 'waitlisted';
+        new.waitlisted_at := now();
+        insert into notifications (user_id, kind, body, link, actor)
+        select a.id, 'admin',
+               trim(coalesce(new.salutation || ' ', '') || coalesce(nullif(new.full_name, ''), new.username)) || ' joined the waiting list',
+               '/admin?tab=waitlist', new.id
+          from profiles a where a.is_admin;
+      end if;
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists profiles_waitlist on profiles;
+create trigger profiles_waitlist before update on profiles for each row execute function pilot_waitlist_check();
+
+-- 4. Admin: cap, members counted and people waiting.
+create or replace function pilot_overview() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'Admins only'; end if;
+  return jsonb_build_object(
+    'cap', (select cap from pilot_settings where id),
+    'members', (select count(*) from profiles where consent_at is not null and status::text <> 'waitlisted'),
+    'waiting', (select count(*) from profiles where status::text = 'waitlisted'));
+end $$;
+
+-- 5. Admin: the waiting list, oldest first, with emails so the team can contact people.
+create or replace function admin_waitlist()
+returns table (id uuid, username text, salutation text, full_name text, headline text, role member_role,
+               city text, country text, avatar_url text, email text, waitlisted_at timestamptz, created_at timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'Admins only'; end if;
+  return query
+  select p.id, p.username, p.salutation, p.full_name, p.headline, p.role, p.city, p.country, p.avatar_url,
+         u.email::text, coalesce(p.waitlisted_at, p.consent_at, p.created_at), p.created_at
+    from profiles p left join auth.users u on u.id = p.id
+   where p.status::text = 'waitlisted'
+   order by coalesce(p.waitlisted_at, p.consent_at, p.created_at), p.created_at;
+end $$;
+
+-- 6. Admin: change the cap (null = no limit). Raising it does not let anyone in by itself.
+create or replace function admin_set_pilot_cap(new_cap int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'Admins only'; end if;
+  if new_cap is not null and new_cap < 1 then raise exception 'The cap must be at least 1'; end if;
+  update pilot_settings set cap = new_cap, updated_at = now() where id;
+end $$;
+
+-- 7. Admin: let people in. Each one gets a notification (and a phone alert if they turned alerts on).
+create or replace function admin_let_in(ids uuid[]) returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not is_admin() then raise exception 'Admins only'; end if;
+  with done as (
+    update profiles set status = 'active', waitlisted_at = null, hold_reason = null
+     where id = any(ids) and status::text = 'waitlisted'
+    returning id
+  ), sent as (
+    insert into notifications (user_id, kind, body, link, actor)
+    select id, 'admin', 'You''re in! Welcome to PsyHuddle. Tap to open your feed.', '/feed', auth.uid() from done
+    returning 1
+  )
+  select count(*) into n from sent;
+  return n;
+end $$;
+
+revoke all on function pilot_overview() from public, anon;
+revoke all on function admin_waitlist() from public, anon;
+revoke all on function admin_set_pilot_cap(int) from public, anon;
+revoke all on function admin_let_in(uuid[]) from public, anon;
+grant execute on function pilot_overview() to authenticated;
+grant execute on function admin_waitlist() to authenticated;
+grant execute on function admin_set_pilot_cap(int) to authenticated;
+grant execute on function admin_let_in(uuid[]) to authenticated;

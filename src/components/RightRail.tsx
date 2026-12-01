@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "./Auth";
 import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
-import { Icon } from "./Icon";
+import { SearchBox } from "./SearchBox";
 import { myConnections, other } from "@/lib/connections";
 import { displayName, type Profile } from "@/lib/types";
 
@@ -14,6 +15,7 @@ type Room = { id: string; title: string; host: Profile; room_participants: { use
 /** Desktop-only right column: live rooms, people you may know, invite. */
 export function RightRail() {
   const { me } = useAuth();
+  const path = usePathname();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [people, setPeople] = useState<Profile[]>([]);
 
@@ -33,9 +35,8 @@ export function RightRail() {
   if (!me) return null;
   return (
     <aside className="sticky top-0 hidden h-screen space-y-4 overflow-y-auto px-4 py-5 xl:block">
-      <Link href="/network?tab=find" className="flex items-center gap-2.5 rounded-2xl bg-surface px-4 py-3 text-[15px] text-muted transition hover:text-ink">
-        <Icon name="search" size={18} /> Search people, topics
-      </Link>
+      {/* The search page has its own box, so this one steps aside there. */}
+      {!path.startsWith("/search") && <SearchBox meId={me.id} />}
       <div className="card">
         <h3 className="sec mb-3">Live now <Link href="/rooms">See all</Link></h3>
         {rooms.length === 0 && <p className="muted">No live rooms right now. <Link href="/rooms" className="font-semibold text-brandink">Start one</Link></p>}
@@ -69,8 +70,8 @@ export function RightRail() {
         </div>
       )}
       <Link href="/network?tab=invite" className="relative block overflow-hidden rounded-3xl bg-gradient-to-br from-c2 to-surface p-4">
-        <span className="aura peach" aria-hidden /><div className="relative font-bold">Invite colleagues</div>
-        <p className="relative mt-1 text-sm text-ink2">PsyHuddle grows best through people you trust. Share your personal link.</p>
+        <span className="aura peach" aria-hidden /><div className="relative font-bold">Invite your Psy circle</div>
+        <p className="relative mt-1 text-sm text-ink2">Know someone who studies, practises or researches psychology? Share your personal link and bring them in.</p>
         <span className="relative mt-3 inline-block rounded-xl bg-accent px-3 py-1.5 text-xs font-bold text-onaccent">Get my link</span>
       </Link>
       <p className="px-2 text-xs text-muted"><Link href="/privacy" className="hover:underline">Privacy</Link> · <Link href="/terms" className="hover:underline">Terms</Link> · PsyHuddle pilot</p>

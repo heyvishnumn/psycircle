@@ -3,9 +3,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { enablePush, disablePush, pushStatus } from "@/lib/push";
-import { buzz, canVibrate, hapticsOn, setHaptics, setMotion } from "@/lib/haptics";
+import { buzz, canVibrate, hapticsOn, isIOS, setHaptics, setMotion } from "@/lib/haptics";
+import { isStandalone, openInstall } from "@/lib/install";
 import { useAuth } from "@/components/Auth";
 import { PersonRow } from "@/components/PersonRow";
+import { Icon } from "@/components/Icon";
 import type { Profile } from "@/lib/types";
 
 export default function Settings() {
@@ -22,9 +24,11 @@ export default function Settings() {
   const [vibe, setVibe] = useState(true);
   const [motion, setMotionState] = useState(true);
   const [vibeOk, setVibeOk] = useState(true);
+  const [iphone, setIphone] = useState(false);
+  const [installed, setInstalled] = useState(true);
   const [reduced, setReduced] = useState(false);
   useEffect(() => {
-    setVibe(hapticsOn()); setVibeOk(canVibrate());
+    setVibe(hapticsOn()); setVibeOk(canVibrate()); setIphone(isIOS()); setInstalled(isStandalone());
     try { setMotionState(localStorage.getItem("psy_motion") !== "off"); } catch { /* ignore */ }
     setReduced(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
   }, []);
@@ -33,6 +37,18 @@ export default function Settings() {
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <h1 className="h1">Settings</h1>
+      <Link href="/feedback?from=/settings" className="card flex items-center gap-3 hover:brightness-[0.98]">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand text-onbrand"><Icon name="flag" size={20} /></span>
+        <span className="min-w-0 flex-1"><span className="block font-bold">Report a problem or give feedback</span><span className="block text-[13px] text-muted">Goes straight to the PsyHuddle team during the pilot.</span></span>
+        <Icon name="back" size={18} className="rotate-180 text-muted" />
+      </Link>
+      {!installed && (
+        <button type="button" onClick={openInstall} className="card flex w-full items-center gap-3 text-left hover:brightness-[0.98]">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-accent text-onaccent"><Icon name="download" size={20} /></span>
+          <span className="min-w-0 flex-1"><span className="block font-bold">Install the PsyHuddle app</span><span className="block text-[13px] text-muted">Open it from your home screen and get alerts like any other app.</span></span>
+          <Icon name="back" size={18} className="rotate-180 text-muted" />
+        </button>
+      )}
       <div className="card space-y-3">
         <div className="label">Notifications</div>
         <label className="flex items-center justify-between gap-3 text-[15px]"><span>Email me about connection requests, referrals and invites <span className="text-[13px] text-muted">(coming soon, in-app notifications work now)</span></span><input type="checkbox" role="switch" checked={me!.email_notifications} onChange={(e) => toggle("email_notifications", e.target.checked)} /></label>
@@ -46,7 +62,7 @@ export default function Settings() {
       </div>
       <div className="card space-y-3">
         <div className="label">Feel and motion</div>
-        <label className="flex items-center justify-between gap-3 text-[15px]"><span>Vibrate on taps <span className="block text-[13px] text-muted">{vibeOk ? "A short buzz when you like, send, join a room or raise your hand." : "This phone or browser can't vibrate (iPhones can't from a web app), so buttons give a small glow instead."}</span></span>
+        <label className="flex items-center justify-between gap-3 text-[15px]"><span>Vibrate on taps <span className="block text-[13px] text-muted">{vibeOk ? "A short buzz when you like, send, join a room or raise your hand." : iphone ? "A light tap on iPhones with iOS 18 or newer, plus a small glow on the button." : "This phone or browser can't vibrate, so buttons give a small glow instead."}</span></span>
           <input type="checkbox" role="switch" checked={vibe} onChange={(e) => { setHaptics(e.target.checked); setVibe(e.target.checked); if (e.target.checked) buzz("tick", e.target); }} /></label>
         <label className="flex items-center justify-between gap-3 text-[15px]"><span>Animations <span className="block text-[13px] text-muted">{reduced ? "Your device is set to reduce motion, so animations stay off." : "Moving and bouncing effects. Turn off for a calmer, still screen."}</span></span>
           <input type="checkbox" role="switch" checked={motion && !reduced} disabled={reduced} onChange={(e) => { setMotion(e.target.checked); setMotionState(e.target.checked); }} /></label>

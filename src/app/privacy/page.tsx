@@ -7,6 +7,8 @@ export default function Privacy() {
       <p>Your email, name, and the profile details you choose to add (photo, role, organisation, location, experience, licence details, specialisations, languages, work history). If you sign up with LinkedIn, we receive your name, email and profile photo from LinkedIn. We also store what you post, your messages, connections, referrals, reports and voice room participation (voice rooms are not recorded).</p>
       <h2>Why</h2>
       <p>Only to run the community: showing your profile to members, letting you connect, message, refer and moderate safely. We don&apos;t sell your data or show ads.</p>
+      <h2>Feedback and usage counts</h2>
+      <p>If you send feedback or report a problem, we keep your note, any screenshot you add, the page you were on and a short device summary (for example &quot;Android · Chrome · in browser&quot;), so the team can fix it. Only the PsyHuddle team sees it. To understand how the pilot is going, admins see totals only, such as how many members signed up or opened the app each day. We record that you opened the app on a given day (no times or pages) and delete those records after 90 days. Admins never see message text through these totals.</p>
       <h2>Where it is stored</h2>
       <p>On Supabase servers in Mumbai, India. Voice audio passes through LiveKit servers in real time and is not stored. Emails are sent through Resend.</p>
       <h2>Client confidentiality</h2>

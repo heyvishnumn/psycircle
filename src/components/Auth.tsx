@@ -9,7 +9,7 @@ type Ctx = { session: Session | null; me: Profile | null; reload: () => Promise<
 const AuthCtx = createContext<Ctx>({ session: null, me: null, reload: async () => {} });
 export const useAuth = () => useContext(AuthCtx);
 
-/** Wraps signed-in pages: sends visitors to login, new members to onboarding, held accounts to /hold. */
+/** Wraps signed-in pages: sends visitors to login, new members to onboarding, held accounts to /hold, and people waiting for a pilot place to /waitlist. */
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const path = usePathname();
@@ -27,7 +27,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     const { data: p } = await sb().from("profiles").select("*").eq("id", data.session.user.id).single();
     setMe(p as Profile);
     if (p && !p.consent_at && path !== "/onboarding") router.replace("/onboarding");
-    else if (p && p.status !== "active" && !["/hold", "/settings"].includes(path)) router.replace("/hold");
+    else if (p && p.status === "waitlisted" && !["/waitlist", "/settings"].includes(path)) router.replace("/waitlist");
+    else if (p && p.status !== "active" && p.status !== "waitlisted" && !["/hold", "/settings"].includes(path)) router.replace("/hold");
     setReady(true);
   }, [path, router]);
 
