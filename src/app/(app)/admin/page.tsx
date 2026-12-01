@@ -5,10 +5,12 @@ import { useCallback, useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Badge } from "@/components/Badge";
+import { Verified } from "@/components/Verified";
 import { PushSetup } from "@/components/PushSetup";
 import { FeedbackInbox } from "@/components/admin/FeedbackInbox";
 import { UsageDashboard } from "@/components/admin/UsageDashboard";
 import { WaitlistPanel, type Pilot } from "@/components/admin/Waitlist";
+import { bodyLabel } from "@/lib/registrationBodies";
 import { displayName, ROLE_LABEL, timeAgo, type Profile, type Role } from "@/lib/types";
 
 type Report = { id: string; reason: string; description: string; status: string; created_at: string; reporter: Profile; reported: Profile };
@@ -112,11 +114,20 @@ export default function Admin() {
           <div className="card divide-y divide-mist p-0">
             {shown.map((m) => (
               <div key={m.id} className="flex flex-wrap items-center gap-2 px-4 py-2 text-sm">
-                <Link href={`/u/${m.username}`} className="min-w-40 flex-1 font-semibold hover:underline">{displayName(m)} <span className="font-normal text-ink/40">@{m.username}</span></Link>
+                <Link href={`/u/${m.username}`} className="min-w-40 flex-1 font-semibold hover:underline">{displayName(m)} <Verified p={m} /> <span className="font-normal text-ink/40">@{m.username}</span></Link>
                 <Badge role={m.role} />
+                <button className={`rounded-full border px-2.5 py-1 text-xs font-bold ${m.verified_at ? "border-mist text-muted" : "border-brandink text-brandink"}`} onClick={async () => {
+                  const on = !m.verified_at;
+                  if (!on && !confirm(`Remove the verified tick from ${displayName(m)}?`)) return;
+                  if (on && !confirm(`Verify ${displayName(m)}? Only do this after you've checked their identity${m.role === "registered" || m.role === "unregistered" ? " and registration details" : ""}.`)) return;
+                  const { error } = await sb().rpc("set_verified", { uid: m.id, on_: on });
+                  if (error) alert(error.message.includes("set_verified") ? "Run supabase/fixes/028-verified-tick.sql in Supabase first." : error.message);
+                  load();
+                }}>{m.verified_at ? "Remove tick" : "Verify"}</button>
                 <select className="input w-auto py-1 text-xs" value={m.role} onChange={async (e) => { await sb().from("profiles").update({ role: e.target.value }).eq("id", m.id); load(); }}>
                   {(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
                 </select>
+                {(m.licence_number || m.not_registered) && <span className="text-xs text-ink/60">{m.not_registered ? "Not registered" : `${m.licence_body ? bodyLabel(m.licence_body) : ""} ${m.licence_number}`}</span>}
                 <span className="text-xs text-ink/50">{m.signup_method === "linkedin_oidc" ? "LinkedIn" : "Email"} · joined {timeAgo(m.created_at)}</span>
                 {m.status === "active"
                   ? m.id !== me!.id && <button className="text-xs text-danger underline" onClick={async () => { await setStatus(m.id, "on_hold", "Paused by admin"); await notify(m.id, "Your account was put on hold by an admin."); load(); }}>Put on hold</button>

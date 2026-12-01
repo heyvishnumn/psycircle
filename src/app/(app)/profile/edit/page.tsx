@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { sb } from "@/lib/supabase";
 import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
+import { ProfileMeter } from "@/components/ProfileMeter";
+import { profileCompleteness } from "@/lib/completeness";
 import { checkProfile, cleanProfile, loadPhone, ProfileFields, savePhone, uploadAvatar, useDraft } from "@/components/ProfileForm";
 
 type Job = { id?: string; title: string; organisation: string; start_date: string; end_date: string };
@@ -29,6 +31,7 @@ export default function EditProfile() {
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <h1 className="h1">Edit profile</h1>
+      <ProfileMeter c={profileCompleteness(v, { workCount: jobs.length })} />
       <div className="card space-y-4">
         <div className="flex items-center gap-3">
           <Avatar p={{ full_name: v.full_name || "", avatar_url: v.avatar_url || null }} size={64} />
@@ -75,6 +78,9 @@ export default function EditProfile() {
           </div>
         )}
       </div>
+      {me!.verified_at && (v.role !== me!.role || (v.licence_number || null) !== (me!.licence_number || null) || (v.licence_body || null) !== (me!.licence_body || null)) && (
+        <p className="rounded-2xl bg-accent/15 px-4 py-3 text-sm text-accentink">Changing your role or registration details removes your verified tick until an admin checks them again.</p>
+      )}
       <button className="btn-coral w-full py-3" onClick={async () => {
         setMsg("");
         const bad = checkProfile(v); if (bad) return setMsg(bad);

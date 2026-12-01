@@ -7,6 +7,9 @@ import { useLive } from "@/lib/useLive";
 import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
 import { Badge } from "@/components/Badge";
+import { Verified } from "@/components/Verified";
+import { ProfileMeter } from "@/components/ProfileMeter";
+import { profileCompleteness } from "@/lib/completeness";
 import { ReportDialog } from "@/components/ReportDialog";
 import { uploadAvatar } from "@/components/ProfileForm";
 import { usePresence, lastSeenText, isOnline } from "@/lib/presence";
@@ -92,7 +95,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
               </label> : <span className="relative block rounded-full border-4 border-cream"><Avatar p={p} size={104} />{isOnline(seen[p.id]) && <span className="absolute bottom-2 right-2 h-5 w-5 rounded-full border-[3px] border-cream bg-ok" />}</span>}
           </div>
           <div className="rise" style={{ "--i": 1 } as React.CSSProperties}>
-            <h1 className="mt-2.5 text-2xl font-bold tracking-tight">{displayName(p)}</h1>
+            <h1 className="mt-2.5 text-2xl font-bold tracking-tight">{displayName(p)} <Verified p={p} size={22} /></h1>
             <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-muted"><Badge role={p.role} /><span>@{p.username}{seen[p.id] && <span className={isOnline(seen[p.id]) ? "font-semibold text-ok" : ""}> · {lastSeenText(seen[p.id])}</span>}</span></div>
             {p.headline && <p className="mt-2 text-[15px] text-ink2">{p.headline}</p>}
             <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-muted">
@@ -145,6 +148,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
           </div>
         </div>
       </div>
+      {self && <ProfileMeter c={profileCompleteness(p, { workCount: jobs.length })} editLink />}
       {p.bio && <div className="card"><div className="label">About</div><p className="whitespace-pre-wrap leading-relaxed text-ink2">{p.bio}</p></div>}
       {(p.specialisations?.length > 0 || p.languages?.length > 0 || (p.session_modes?.length ?? 0) > 0) && (
         <div className="card space-y-3">
@@ -155,7 +159,9 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
       )}
       {(p.role === "registered" || p.role === "unregistered") && (
         <div className="card"><div className="label">Registration</div><p>{p.not_registered ? "Not registered with any body" : p.licence_number ? `${p.licence_body ? bodyLabel(p.licence_body) : "Registered"} · ${p.licence_number}` : "Not provided"}</p>
-          <p className="mt-1 text-xs text-ink/50">Self-reported. PsyHuddle doesn&apos;t verify licences in this pilot.</p></div>
+          {p.verified_at
+            ? <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-brandink"><Verified p={p} size={14} />Checked by PsyHuddle on {new Date(p.verified_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
+            : <p className="mt-1 text-xs text-ink/50">Self-reported. Not yet checked by PsyHuddle.</p>}</div>
       )}
       {jobs.length > 0 && (
         <div className="card"><div className="label">Experience</div>

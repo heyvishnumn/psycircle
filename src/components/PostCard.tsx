@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
+import { Verified } from "./Verified";
 import { Icon } from "./Icon";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
 
@@ -98,6 +99,7 @@ export function PostCard({ p, me, index = 0, topicName, onChanged, onTopic, onRe
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-base">
             <Link href={`/u/${p.author.username}`} className="font-bold hover:underline">{displayName(p.author)}</Link>
+            <Verified p={p.author} />
             <Badge role={p.author.role} />
             <span className="text-[13px] text-muted">{timeAgo(p.created_at)}</span>
           </div>
