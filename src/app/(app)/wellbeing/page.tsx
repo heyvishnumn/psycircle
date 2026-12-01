@@ -21,7 +21,7 @@ export default function Wellbeing() {
     setBusy(false);
     if (error) return toast.error(error.message.includes("a lot today") ? error.message : "Couldn't save that. Please try again.");
     setAnswer(f);
-    setW({ ...w, last: [data as Checkin, ...w.last].slice(0, 12) });
+    setW({ ...w, last: [data as Checkin, ...w.last].slice(0, 14) });
   };
   const toggle = async (on: boolean) => {
     if (!w) return;
@@ -79,7 +79,7 @@ export default function Wellbeing() {
             </ul>
           )}
           <label className="flex items-center justify-between gap-3 border-t border-mist pt-3 text-[15px]">
-            <span>Weekly check-in on Home <span className="block text-[13px] text-muted">A gentle &quot;How are you doing?&quot; once a week. You can skip any week.</span></span>
+            <span>Daily check-in on Home <span className="block text-[13px] text-muted">A gentle &quot;How are you doing?&quot; once a day. You can skip any day.</span></span>
             <input type="checkbox" role="switch" checked={w.prefs.prompts_on} onChange={(e) => toggle(e.target.checked)} />
           </label>
           {w.last.length > 0 && <button className="btn-ghost text-danger" onClick={clear}>Delete my check-in history</button>}
