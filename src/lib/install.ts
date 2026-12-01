@@ -19,7 +19,8 @@ export type Kind =
   | "native"      // browser offers its own install dialog (Android Chrome, Samsung, desktop Chrome/Edge)
   | "ios"         // iPhone/iPad in Safari, Chrome or another browser that can Add to Home Screen
   | "inapp"       // inside Instagram, Facebook, LinkedIn... (can't install from here)
-  | "android-menu" // Android browser without an install dialog (e.g. Firefox): install from the menu
+  | "android-menu" // Android browser that hasn't offered its install dialog (yet): install from the menu
+  | "desktop-menu" // Chrome/Edge on a computer that hasn't offered its install dialog (yet)
   | "mac-safari"  // Safari on a Mac: File > Add to Dock
   | "none";       // nothing useful to offer
 
@@ -58,7 +59,11 @@ export function detect(): Env {
   if (hit || (android && /; wv\)/.test(ua))) return { kind: "inapp", app: hit?.[1], ios, android };
   if (window.__psyBip) return { kind: "native", ios, android };
   if (ios) return { kind: "ios", ios, android };
-  if (android && /Firefox/i.test(ua)) return { kind: "android-menu", ios, android };
+  // Chrome only offers its install dialog after the visitor has tapped the page and stayed about
+  // 30 seconds, and never when the app is already installed. Until then, show the menu steps; the
+  // pop-up switches to the Install button if Chrome offers it while it's open.
+  if (android) return { kind: "android-menu", ios, android };
+  if (/Chrome|Chromium|Edg\//.test(ua) && !/Firefox|OPR\//.test(ua)) return { kind: "desktop-menu", ios, android };
   if (!android && /Macintosh/.test(ua) && /Version\/1[7-9]|Version\/[2-9]\d/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox/.test(ua)) return { kind: "mac-safari", ios, android };
   return { kind: "none", ios, android };
 }
