@@ -46,7 +46,10 @@ export default function Feed() {
     if (params.get("compose")) { open(); window.history.replaceState(null, "", "/feed"); }
     // A topic opened from search: show that topic with its Follow button.
     const t = params.get("topic");
-    if (t) { setFilter(t); window.history.replaceState(null, "", "/feed"); }
+    if (t) {
+      setFilter(t); window.history.replaceState(null, "", "/feed");
+      setTimeout(() => document.getElementById("topic-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 400);
+    }
     // Older post links (/feed#<post id>, e.g. from like alerts) open the post on its own page.
     const h = window.location.hash.slice(1);
     if (/^[0-9a-f-]{36}$/i.test(h)) router.replace(`/posts/${h}`);
@@ -187,7 +190,7 @@ export default function Feed() {
 
       {/* One topic open: follow it from here */}
       {filter && (
-        <div className="slidein card flex items-center gap-3 !py-3">
+        <div id="topic-card" className="slidein card flex items-center gap-3 !py-3">
           <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand font-display text-xl font-extrabold text-onbrand" aria-hidden>#</div>
           <div className="min-w-0 flex-1">
             <div className="truncate font-bold">{topicName(filter)}</div>

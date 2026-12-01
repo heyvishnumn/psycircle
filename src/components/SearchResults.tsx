@@ -12,7 +12,7 @@ import type { Post } from "./PostCard";
 
 /** Text with the searched words picked out. */
 export function Hl({ text, q }: { text: string; q: string }) {
-  return <>{marks(text, q).map((m, i) => m.hit ? <mark key={i} className="rounded bg-brand/70 px-0.5 text-ink">{m.t}</mark> : <span key={i}>{m.t}</span>)}</>;
+  return <>{marks(text, q).map((m, i) => m.hit ? <mark key={i} className="rounded-sm bg-brand/70 text-ink">{m.t}</mark> : <span key={i}>{m.t}</span>)}</>;
 }
 
 const row = "tap flex min-h-14 items-center gap-3 rounded-2xl px-2 py-2 transition hover:bg-cream";

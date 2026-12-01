@@ -34,7 +34,8 @@ export function SearchBox({ meId }: { meId: string }) {
         <Icon name="search" size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
         <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => { setRecent(recentSearches()); setOpen(true); }}
           placeholder="Search people, topics" aria-label="Search people, topics, posts" maxLength={100}
-          className="w-full rounded-2xl bg-surface py-3 pl-11 pr-4 text-[15px] text-ink outline-none transition placeholder:text-muted focus:ring-2 focus:ring-brand" />
+          className="w-full rounded-2xl bg-surface py-3 pl-11 pr-11 text-[15px] text-ink outline-none transition placeholder:text-muted focus:ring-2 focus:ring-brand" />
+        {q && <button type="button" onClick={() => setQ("")} className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-muted hover:text-ink" aria-label="Clear search"><Icon name="x" size={16} /></button>}
       </form>
       {open && (
         <div className="slidein absolute inset-x-0 top-full mt-2 max-h-[70vh] overflow-y-auto rounded-3xl border-[1.5px] border-mist bg-surface p-2 shadow-pop">

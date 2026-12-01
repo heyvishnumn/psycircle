@@ -73,7 +73,7 @@ export default function Search() {
         <button onClick={() => router.back()} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink hover:bg-surface" aria-label="Back"><Icon name="back" /></button>
         <form className="relative flex-1" role="search" onSubmit={(e) => { e.preventDefault(); go(); input.current?.blur(); }}>
           <Icon name="search" size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-          <input ref={input} type="search" enterKeyHint="search" className="input !rounded-full !pl-11 !pr-11" placeholder="Search people, topics, posts…" aria-label="Search"
+          <input ref={input} type="search" enterKeyHint="search" className="input !rounded-full !pl-11 !pr-11" placeholder="People, topics, posts…" aria-label="Search"
             value={q} onChange={(e) => setQ(e.target.value)} maxLength={100} />
           {q && <button type="button" onClick={() => { setQ(""); input.current?.focus(); }} className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-muted hover:text-ink" aria-label="Clear search"><Icon name="x" size={16} /></button>}
         </form>
