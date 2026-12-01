@@ -13,6 +13,7 @@ import { usePresence, lastSeenText, isOnline } from "@/lib/presence";
 import { Icon } from "@/components/Icon";
 import { openChat } from "@/lib/connections";
 import { displayName, type Profile } from "@/lib/types";
+import { bodyLabel } from "@/lib/registrationBodies";
 
 type Job = { id: string; title: string; organisation: string | null; start_date: string | null; end_date: string | null };
 
@@ -153,7 +154,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
         </div>
       )}
       {(p.role === "registered" || p.role === "unregistered") && (
-        <div className="card"><div className="label">Registration</div><p>{p.not_registered ? "Not registered with any body" : p.licence_number ? `${p.licence_body || "Registered"} · ${p.licence_number}` : "Not provided"}</p>
+        <div className="card"><div className="label">Registration</div><p>{p.not_registered ? "Not registered with any body" : p.licence_number ? `${p.licence_body ? bodyLabel(p.licence_body) : "Registered"} · ${p.licence_number}` : "Not provided"}</p>
           <p className="mt-1 text-xs text-ink/50">Self-reported. PsyHuddle doesn&apos;t verify licences in this pilot.</p></div>
       )}
       {jobs.length > 0 && (
