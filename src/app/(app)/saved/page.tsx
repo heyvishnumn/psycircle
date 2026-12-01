@@ -28,7 +28,7 @@ export default function Saved() {
   useEffect(() => { load(); }, [load]);
   useLive(load);
   // Likes, Helpful marks and comments from anyone show up without a refresh.
-  useTablesLive(["post_likes", "post_helpful", "comments"], load);
+  useTablesLive(["post_likes", "post_helpful", "comments", "poll_options"], load);
 
   const showToast = (t: string) => toast(t);
   const share = async (p: Post) => {

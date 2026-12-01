@@ -7,8 +7,10 @@ import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
 import { Verified } from "./Verified";
 import { Icon } from "./Icon";
+import { Poll } from "./Poll";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
 
+export type PollOption = { id: string; position: number; label: string; votes: number };
 export type Comment = { id: string; body: string; created_at: string; author: Profile };
 export type Post = {
   id: string; body: string; topic: string; created_at: string; author: Profile; comments: Comment[];
@@ -16,10 +18,14 @@ export type Post = {
   post_helpful?: { user_id: string }[];
   /** Only ever holds your own save (saves are private), so non-empty means "saved by me". */
   saved_posts?: { user_id: string }[];
+  /** Polls (SQL 032): when the poll closes, its choices with totals, and only ever your own vote. */
+  poll_closes_at?: string | null;
+  poll_options?: PollOption[];
+  poll_votes?: { option_id: string; user_id: string }[];
 };
 
 /** Everything the feed and the Saved list ask for in one go. */
-export const POST_SELECT = "*, author:profiles!posts_author_fkey(*), comments(*, author:profiles!comments_author_fkey(*)), post_likes(user_id), post_helpful(user_id), saved_posts(user_id)";
+export const POST_SELECT = "*, author:profiles!posts_author_fkey(*), comments(*, author:profiles!comments_author_fkey(*)), post_likes(user_id), post_helpful(user_id), saved_posts(user_id), poll_options(id, position, label, votes), poll_votes(option_id, user_id)";
 
 type Props = {
   p: Post; me: Profile; index?: number; topicName: (slug: string) => string;
@@ -117,6 +123,11 @@ export function PostCard({ p, me, index = 0, topicName, onChanged, onTopic, onRe
             <div className="menu w-44">
               <button onClick={() => { setMenu(false); save(); }}>{s.saved ? "Remove from Saved" : "Save post"}</button>
               <button onClick={() => { setMenu(false); onShare(p); }}>Share link</button>
+              {mine && p.poll_closes_at && new Date(p.poll_closes_at).getTime() > Date.now() && (
+                <button onClick={async () => { setMenu(false); if (!confirm("End this poll now? The totals so far become final.")) return;
+                  const { error } = await sb().rpc("poll_end", { p_post: p.id });
+                  if (error) toast.error(friendlyError(error, "end the poll")); else { toast.ok("Poll ended"); onChanged(); } }}>End poll now</button>
+              )}
               {mine
                 ? <button className="text-danger" onClick={async () => { setMenu(false); if (confirm("Delete this post?")) { await sb().from("posts").delete().eq("id", p.id); onUnsaved?.(p.id); onChanged(); } }}>Delete post</button>
                 : <button className="text-danger" onClick={() => { setMenu(false); onReport(p.author.id, p.id); }}>Report</button>}
@@ -125,6 +136,7 @@ export function PostCard({ p, me, index = 0, topicName, onChanged, onTopic, onRe
         </div>
       </div>
       <p className="mb-3 mt-3 whitespace-pre-wrap text-base leading-relaxed text-ink">{p.body}</p>
+      {p.poll_closes_at && (p.poll_options?.length || 0) > 0 && <Poll p={p} me={me} onChanged={onChanged} />}
       <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink">
         <span className={`flex h-10 items-center gap-1.5 rounded-full px-3.5 transition-colors ${s.liked ? "bg-brand" : "bg-cream"}`}>
           <BurstButton on={s.liked} icon="heart" label="Like" onLabel="Unlike" onToggle={() => react("like")} />

@@ -13,6 +13,7 @@ import { UpcomingStrip } from "@/components/ScheduledRooms";
 import { WelcomeChecklist } from "@/components/WelcomeChecklist";
 import { PostCard, POST_SELECT, type Post } from "@/components/PostCard";
 import { Seg } from "@/components/Seg";
+import { POLL_DAYS, POLL_LABEL_MAX, POLL_MAX } from "@/components/Poll";
 import { TopicsSheet, useTopics } from "@/components/TopicsSheet";
 import { enablePush, pushStatus } from "@/lib/push";
 import { type Profile } from "@/lib/types";
@@ -34,6 +35,13 @@ export default function Feed() {
   const [filter, setFilter] = useState("");
   const [body, setBody] = useState("");
   const [topic, setTopic] = useState("general");
+  // Poll in the composer: null when off, otherwise the choices typed so far.
+  const [poll, setPoll] = useState<string[] | null>(null);
+  const [pollDays, setPollDays] = useState(3);
+  const pollChoices = (poll || []).map((o) => o.trim()).filter(Boolean);
+  const pollDupe = new Set(pollChoices.map((o) => o.toLowerCase())).size !== pollChoices.length;
+  const pollOk = !poll || (pollChoices.length >= 2 && !pollDupe);
+  const resetComposer = () => { setBody(""); setPoll(null); setPollDays(3); setFocus(false); };
   const [report, setReport] = useState<{ user: string; post: string } | null>(null);
   const [focus, setFocus] = useState(false);
   const composer = useRef<HTMLTextAreaElement>(null);
@@ -85,8 +93,8 @@ export default function Feed() {
 
   useEffect(() => { load(); }, [load]);
   useLive(load);
-  // Likes, Helpful marks and comments from anyone show up without a refresh.
-  useTablesLive(["post_likes", "post_helpful", "comments"], load);
+  // Likes, Helpful marks, comments and poll totals from anyone show up without a refresh.
+  useTablesLive(["post_likes", "post_helpful", "comments", "poll_options"], load);
   // Live rooms: load now, on every refresh, and the moment any room starts or ends.
   const loadRooms = useCallback(() => {
     sb().rpc("end_stale_rooms").then(() => sb().from("rooms").select("id,title,host:profiles!rooms_host_fkey(*),room_participants(user_id,last_seen)").eq("live", true).eq("is_private", false).order("created_at", { ascending: false }).limit(10)
@@ -157,25 +165,52 @@ export default function Feed() {
 
       {/* Composer */}
       <form id="compose" className="card rise space-y-3" style={{ "--i": 1 } as React.CSSProperties} onSubmit={async (e) => {
-        e.preventDefault(); if (!body.trim()) return;
-        const { error } = await sb().from("posts").insert({ author: me!.id, body: body.trim(), topic });
-        if (!error) { setBody(""); setFocus(false); load(); }
-        else toast.error(friendlyError(error, "post that"));
+        e.preventDefault(); if (!body.trim() || !pollOk) return;
+        const { error } = poll
+          ? await sb().rpc("create_poll_post", { p_body: body.trim(), p_topic: topic, p_options: pollChoices, p_days: pollDays })
+          : await sb().from("posts").insert({ author: me!.id, body: body.trim(), topic });
+        if (!error) { resetComposer(); load(); if (poll) toast.ok("Your poll is live"); }
+        else toast.error(friendlyError(error, poll ? "post your poll" : "post that"));
       }}>
         <div className="flex gap-3">
           <Avatar p={me!} size={40} />
-          <textarea ref={composer} className={`flex-1 resize-none rounded-[22px] bg-cream px-4 py-2.5 text-base text-ink outline-none transition-[height] placeholder:text-muted focus:ring-2 focus:ring-brand ${focus || body ? "min-h-28" : "h-11"}`}
-            placeholder="Share with the circle…" value={body} onFocus={() => setFocus(true)} onChange={(e) => setBody(e.target.value)} maxLength={5000} />
+          <textarea ref={composer} className={`flex-1 resize-none rounded-[22px] bg-cream px-4 py-2.5 text-base text-ink outline-none transition-[height] placeholder:text-muted focus:ring-2 focus:ring-brand ${focus || body || poll ? "min-h-28" : "h-11"}`}
+            placeholder={poll ? "Ask your question… e.g. Which screening tool do you use for adult ADHD?" : "Share with the circle…"} value={body} onFocus={() => setFocus(true)} onChange={(e) => setBody(e.target.value)} maxLength={5000} />
         </div>
-        {(focus || body) && (
+        {(focus || body || poll) && (
           <>
+            {poll && (
+              <fieldset className="slidein min-w-0 space-y-2 rounded-[22px] bg-cream p-3">
+                <legend className="sr-only">Poll choices</legend>
+                <div className="flex items-center gap-1.5 px-1 text-[13px] font-bold text-brandink"><Icon name="chart" size={15} /> Poll choices <span className="font-normal text-muted">· 2 to {POLL_MAX}</span></div>
+                {poll.map((o, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <input className="min-h-11 min-w-0 flex-1 rounded-2xl border-[1.5px] border-mist bg-surface px-4 py-2 text-base text-ink outline-none placeholder:text-muted focus:border-brandink"
+                      placeholder={`Choice ${i + 1}${i >= 2 ? " (optional)" : ""}`} value={o} maxLength={POLL_LABEL_MAX} aria-label={`Choice ${i + 1}`}
+                      onChange={(e) => setPoll(poll.map((x, k) => (k === i ? e.target.value : x)))} />
+                    {poll.length > 2 && <button type="button" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted hover:bg-soft hover:text-ink" aria-label={`Remove choice ${i + 1}`} onClick={() => setPoll(poll.filter((_, k) => k !== i))}><Icon name="x" size={18} /></button>}
+                  </div>
+                ))}
+                {poll.length < POLL_MAX && <button type="button" data-haptic="tick" className="flex min-h-10 items-center gap-1.5 px-1 text-sm font-bold text-brandink hover:underline" onClick={() => setPoll([...poll, ""])}><Icon name="plus" size={16} /> Add a choice</button>}
+                {pollDupe && <p className="px-1 text-[13px] font-semibold text-accentink">Two choices are the same. Make each one different.</p>}
+                <div className="px-1 pt-1 text-[13px] font-bold text-ink">Poll runs for</div>
+                <div className="flex flex-wrap gap-2">
+                  {POLL_DAYS.map(([d, l]) => <button type="button" key={d} data-haptic="tick" aria-pressed={pollDays === d} onClick={() => setPollDays(d)} className={pollDays === d ? "chip-on !min-h-9 !px-3 !text-sm" : "chip-off !min-h-9 !px-3 !text-sm"}>{l}</button>)}
+                </div>
+                <p className="px-1 text-[13px] text-muted">Votes are anonymous. Members see only the totals.</p>
+              </fieldset>
+            )}
             <div className="flex flex-wrap gap-2">
               {topics.map((t) => <button type="button" key={t.slug} onClick={() => setTopic(t.slug)} data-haptic="tick" className={topic === t.slug ? "chip-on !min-h-9 !px-3 !text-sm" : "chip-off !min-h-9 !px-3 !text-sm"}>#{t.name}</button>)}
             </div>
-            <div className="flex items-center gap-2">
-              <p className="min-w-0 flex-1 text-[13px] text-muted">No case details or anything that could identify a client.</p>
-              <button type="button" className="btn-ghost" onClick={() => { if (!body.trim() || confirm("Discard this post?")) { setBody(""); setFocus(false); composer.current?.blur(); } }}>Cancel</button>
-              <button data-haptic="send" className="btn-primary px-6" disabled={!body.trim()}>Post</button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" data-haptic="tick" aria-pressed={!!poll} onClick={() => setPoll(poll ? null : ["", ""])}
+                className={`${poll ? "chip-on" : "chip-off"} !min-h-10 shrink-0 !px-3.5 !text-sm`}><Icon name="chart" size={16} />{poll ? "Remove poll" : "Add a poll"}</button>
+              <p className="min-w-0 flex-1 basis-40 text-[13px] text-muted">No case details or anything that could identify a client.</p>
+              <div className="ml-auto flex gap-2">
+                <button type="button" className="btn-ghost" onClick={() => { if ((!body.trim() && !pollChoices.length) || confirm("Discard this post?")) { resetComposer(); composer.current?.blur(); } }}>Cancel</button>
+                <button data-haptic="send" className="btn-primary px-6" disabled={!body.trim() || !pollOk}>Post</button>
+              </div>
             </div>
           </>
         )}
