@@ -137,7 +137,7 @@ export function ChatList() {
                   : p ? <span className="relative shrink-0"><Avatar p={p} size={52} /><OnlineDot last={seen[p.id]} size={14} /></span> : null}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-2">
-                    <div className={`min-w-0 flex-1 truncate text-[15.5px] ${unread ? "font-extrabold" : "font-bold"}`}>{name(c)}</div>
+                    <div className={`min-w-0 flex-1 truncate text-[0.9688rem] ${unread ? "font-extrabold" : "font-bold"}`}>{name(c)}</div>
                     {last && <span className={`shrink-0 text-xs ${unread ? "font-bold text-brandink" : "text-muted"}`}>{listTime(last.created_at)}</span>}
                   </div>
                   <div className="mt-0.5 flex items-center gap-1.5">
@@ -147,11 +147,11 @@ export function ChatList() {
                       {last ? last.body : <span className="italic">{c.is_group ? "Group created. Say hello 👋" : "No messages yet"}</span>}
                     </div>
                     {pinned && <Icon name="pushpin" size={14} className="shrink-0 text-muted" />}
-                    {unread > 0 && <span className="pop grid h-[22px] min-w-[22px] shrink-0 place-items-center rounded-full bg-brand px-1.5 text-[11px] font-extrabold text-onbrand" aria-label={`${unread} unread`}>{unread > 99 ? "99+" : unread}</span>}
+                    {unread > 0 && <span className="pop grid h-[22px] min-w-[22px] shrink-0 place-items-center rounded-full bg-brand px-1.5 text-[0.75rem] font-extrabold text-onbrand" aria-label={`${unread} unread`}>{unread > 99 ? "99+" : unread}</span>}
                   </div>
                 </div>
               </Link>
-              <button className="absolute right-2 top-1/2 hidden h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-surface text-muted shadow-card hover:text-ink md:group-hover:grid" aria-label="Chat options" onClick={() => setMenu(menu === c.id ? null : c.id)}><Icon name="more" size={18} /></button>
+              <button className="absolute right-2 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-surface text-muted shadow-card hover:text-ink md:group-hover:grid" aria-label="Chat options" onClick={() => setMenu(menu === c.id ? null : c.id)}><Icon name="more" size={18} /></button>
               {menu === c.id && (
                 <>
                   <div className="fixed inset-0 z-30" onClick={() => setMenu(null)} />
@@ -199,7 +199,7 @@ function EmptyChats({ onGroup }: { onGroup: () => void }) {
 export function ChatDoodle({ className = "mx-auto h-24 w-36" }: { className?: string }) {
   const line = { fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   return (
-    <svg viewBox="0 0 150 100" className={`doodle text-ink/70 ${className}`} aria-hidden focusable="false">
+    <svg viewBox="0 0 150 100" className={`doodle text-muted ${className}`} aria-hidden focusable="false">
       <ellipse cx="54" cy="44" rx="40" ry="30" className="dd-lime" />
       <ellipse cx="104" cy="62" rx="30" ry="22" className="dd-coral" />
       <g {...line}>
@@ -242,7 +242,7 @@ function NewGroupSheet({ onClose }: { onClose: () => void }) {
       <div role="dialog" aria-label="New group" className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-surface shadow-lg sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center border-b border-mist px-5 py-3">
           <h2 className="font-bold">New group</h2>
-          <button className="ml-auto rounded-full px-2 text-xl text-ink/50 hover:bg-cream" aria-label="Close" onClick={onClose}>×</button>
+          <button className="ml-auto grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-cream hover:text-ink" aria-label="Close" onClick={onClose}><Icon name="x" size={20} /></button>
         </div>
         <div className="space-y-3 px-5 pt-4">
           <div className="flex items-center gap-3">
@@ -260,7 +260,7 @@ function NewGroupSheet({ onClose }: { onClose: () => void }) {
           )}
           <label className="flex items-center gap-2 rounded-full bg-soft px-4 py-2">
             <Icon name="search" size={16} className="text-muted" />
-            <input className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted" placeholder="Search your connections" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="min-w-0 flex-1 bg-transparent text-[0.9375rem] outline-none placeholder:text-muted" placeholder="Search your connections" value={q} onChange={(e) => setQ(e.target.value)} />
           </label>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">

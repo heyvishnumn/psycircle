@@ -30,7 +30,7 @@ export function OrgTile({ name, big = false }: { name: string; big?: boolean }) 
 export function JobTags({ j }: { j: Job }) {
   const closed = isClosed(j);
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-[12.5px] font-bold">
+    <div className="flex flex-wrap items-center gap-1.5 text-[0.7812rem] font-bold">
       {closed && <span className="rounded-full bg-soft px-2.5 py-0.5 text-muted">Closed</span>}
       <span className={`rounded-full px-2.5 py-0.5 ${TYPE_TONE[j.job_type]}`}>{TYPE_LABEL[j.job_type]}</span>
       <span className="rounded-full border-[1.5px] border-mist px-2.5 py-0.5 text-ink2">{WORKPLACE_LABEL[j.workplace]}</span>
@@ -47,8 +47,8 @@ export function JobCard({ j, i = 0 }: { j: Job; i?: number }) {
       <div className="flex gap-3">
         <OrgTile name={j.organisation} />
         <div className="min-w-0 flex-1">
-          <h2 className="text-[17px] font-extrabold leading-snug">{j.title}</h2>
-          <div className="truncate text-[15px] font-semibold text-ink2">{j.organisation}</div>
+          <h2 className="text-[1.0625rem] font-extrabold leading-snug">{j.title}</h2>
+          <div className="truncate text-[0.9375rem] font-semibold text-ink2">{j.organisation}</div>
           <div className="mt-0.5 flex items-center gap-1 text-sm text-muted"><Icon name="pin" size={15} /><span className="truncate">{placeText(j)}</span></div>
         </div>
       </div>
@@ -60,7 +60,7 @@ export function JobCard({ j, i = 0 }: { j: Job; i?: number }) {
         </div>
       )}
       {j.open_to.length > 0 && <p className="text-sm text-muted">Suits {j.open_to.map((r) => OPEN_TO_LABEL[r].toLowerCase()).join(", ")}</p>}
-      <div className="flex items-center gap-2 border-t border-mist pt-2.5 text-[13px] text-muted">
+      <div className="flex items-center gap-2 border-t border-mist pt-2.5 text-[0.8125rem] text-muted">
         {j.p && <><Avatar p={j.p} size={22} /><span className="truncate">Posted by <span className="font-semibold text-ink2">{displayName(j.p)}</span> · {timeAgo(j.created_at)}</span></>}
         {close && !closingSoon(j) && !closed && <span className="ml-auto shrink-0">{close}</span>}
         {j.hidden && <span className="ml-auto shrink-0 font-bold text-danger">Hidden after reports</span>}
@@ -75,7 +75,7 @@ export function PosterRow({ j }: { j: Job }) {
     <Link href={`/u/${j.p.username}`} className="flex min-w-0 items-center gap-3">
       <Avatar p={j.p} size={44} />
       <span className="min-w-0">
-        <span className="block text-[13px] text-muted">Posted by · {timeAgo(j.created_at)}</span>
+        <span className="block text-[0.8125rem] text-muted">Posted by · {timeAgo(j.created_at)}</span>
         <span className="flex flex-wrap items-center gap-1.5"><span className="font-bold">{displayName(j.p)}</span><Badge role={j.p.role} team={j.p.team_title} /></span>
       </span>
     </Link>
@@ -109,8 +109,8 @@ export function ApplyBox({ j, conn, onChange }: { j: Job; conn: ConnRow | null; 
         <a href={`mailto:${j.apply_email}?subject=${encodeURIComponent(`Application: ${j.title} (via PsyHuddle)`)}`} data-haptic="send" className="btn-primary w-full"><Icon name="send" size={18} /> Email your application</a>
       )}
       {messageBtn}
-      {j.apply_how === "email" && j.apply_email && <p className="text-center text-[13px] text-muted">Applications go to <span className="font-semibold text-ink2">{j.apply_email}</span></p>}
-      {j.apply_how === "message" && conn?.status !== "accepted" && <p className="text-center text-[13px] text-muted">The poster asks applicants to message them here. Chats open once you&apos;re connected.</p>}
+      {j.apply_how === "email" && j.apply_email && <p className="text-center text-[0.8125rem] text-muted">Applications go to <span className="font-semibold text-ink2">{j.apply_email}</span></p>}
+      {j.apply_how === "message" && conn?.status !== "accepted" && <p className="text-center text-[0.8125rem] text-muted">The poster asks applicants to message them here. Chats open once you&apos;re connected.</p>}
     </div>
   );
 }
@@ -131,7 +131,7 @@ export function JobForm({ edit, onSaved, onCancel }: { edit?: Job; onSaved: (id:
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((o) => ({ ...o, [k]: v }));
-  const chip = (on: boolean) => (on ? "chip-on !min-h-9 !px-3 !text-sm" : "chip-off !min-h-9 !px-3 !text-sm");
+  const chip = (on: boolean) => (on ? "chip-on !min-h-10 !px-3 !text-sm" : "chip-off !min-h-10 !px-3 !text-sm");
   const remote = f.workplace === "remote";
 
   const save = async (ev: React.FormEvent) => {
@@ -197,10 +197,10 @@ export function JobForm({ edit, onSaved, onCancel }: { edit?: Job; onSaved: (id:
         </div>
         {f.apply_how === "link" && <input className="input mt-2" type="url" inputMode="url" maxLength={300} value={f.apply_link} onChange={(e) => set("apply_link", e.target.value)} placeholder="https://" aria-label="Application link" />}
         {f.apply_how === "email" && <input className="input mt-2" type="email" inputMode="email" maxLength={200} value={f.apply_email} onChange={(e) => set("apply_email", e.target.value)} placeholder="careers@example.org" aria-label="Application email" />}
-        {f.apply_how === "message" && <p className="mt-1 text-[13px] text-muted">Members who aren&apos;t connected with you will send a connection request first.</p>}
+        {f.apply_how === "message" && <p className="mt-1 text-[0.8125rem] text-muted">Members who aren&apos;t connected with you will send a connection request first.</p>}
       </div>
       <div className="sm:w-1/2"><label className="label" htmlFor="jb-close">Closing date <span className="normal-case">(optional)</span></label><input id="jb-close" type="date" className="input" min={edit ? undefined : today()} value={f.closes_on} onChange={(e) => set("closes_on", e.target.value)} /></div>
-      <p className="text-[13px] text-muted">Only post real openings. Never ask applicants to pay a fee. Members can report openings that look fake.</p>
+      <p className="text-[0.8125rem] text-muted">Only post real openings. Never ask applicants to pay a fee. Members can report openings that look fake.</p>
       {err && <p role="alert" className="rounded-2xl bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">{err}</p>}
       <div className="flex gap-2"><button type="button" className="btn-ghost flex-1" onClick={onCancel}>Cancel</button><button data-haptic="send" className="btn-primary flex-1" disabled={busy}>{busy ? "Saving…" : edit ? "Save changes" : "Post opening"}</button></div>
     </form>

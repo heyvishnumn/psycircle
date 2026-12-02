@@ -77,19 +77,19 @@ export default function Jobs() {
 
       <Seg items={tabs} value={tab} onChange={setTab} />
       <div className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-5 sm:px-5">
-        <button data-haptic="tick" onClick={() => setType("")} className={`shrink-0 ${!type ? "chip-on" : "chip-off"} !min-h-9 !px-3.5 !text-sm`}>All types</button>
-        {(Object.keys(TYPE_SHORT) as JobType[]).map((k) => <button key={k} data-haptic="tick" onClick={() => setType(type === k ? "" : k)} className={`shrink-0 ${type === k ? "chip-on" : "chip-off"} !min-h-9 !px-3.5 !text-sm`}>{TYPE_SHORT[k]}</button>)}
+        <button data-haptic="tick" onClick={() => setType("")} className={`shrink-0 ${!type ? "chip-on" : "chip-off"} !min-h-10 !px-3.5 !text-sm`}>All types</button>
+        {(Object.keys(TYPE_SHORT) as JobType[]).map((k) => <button key={k} data-haptic="tick" onClick={() => setType(type === k ? "" : k)} className={`shrink-0 ${type === k ? "chip-on" : "chip-off"} !min-h-10 !px-3.5 !text-sm`}>{TYPE_SHORT[k]}</button>)}
       </div>
       <div className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-5 sm:px-5">
         {([["all", "Anywhere"], ["remote", "Remote or hybrid"], ...(me!.city ? [["near", `Near ${me!.city}`]] : [])] as [Where, string][]).map(([k, l]) => (
-          <button key={k} data-haptic="tick" onClick={() => setWhere(k)} className={`shrink-0 ${where === k ? "chip-on" : "chip-off"} !min-h-9 !px-3.5 !text-sm`}>{l}</button>
+          <button key={k} data-haptic="tick" onClick={() => setWhere(k)} className={`shrink-0 ${where === k ? "chip-on" : "chip-off"} !min-h-10 !px-3.5 !text-sm`}>{l}</button>
         ))}
-        <button data-haptic="tick" aria-pressed={forMe} onClick={() => setForMe(!forMe)} className={`shrink-0 ${forMe ? "chip-on" : "chip-off"} !min-h-9 !px-3.5 !text-sm`}>{forMe && <Icon name="check" size={15} />} Suits me</button>
+        <button data-haptic="tick" aria-pressed={forMe} onClick={() => setForMe(!forMe)} className={`shrink-0 ${forMe ? "chip-on" : "chip-off"} !min-h-10 !px-3.5 !text-sm`}>{forMe && <Icon name="check" size={15} />} Suits me</button>
       </div>
       <div>
         <label className="relative block">
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"><Icon name="search" size={16} /></span>
-          <input className="w-full rounded-full border-[1.5px] border-mist bg-surface py-2 pl-9 pr-3 text-[15px] outline-none focus:border-brandink" placeholder="Search role, organisation or city" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search jobs" />
+          <input className="w-full rounded-full border-[1.5px] border-mist bg-surface py-2 pl-9 pr-3 text-[0.9375rem] outline-none focus:border-brandink" placeholder="Search role, organisation or city" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search jobs" />
         </label>
       </div>
 

@@ -1,4 +1,5 @@
 "use client";
+import { setTextPref, setThemePref, textPref, themePref, type TextPref, type ThemePref } from "@/lib/appearance";
 import { TOUR_EVENT } from "@/components/Tour";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -36,7 +37,10 @@ export default function Settings() {
   const [iphone, setIphone] = useState(false);
   const [installed, setInstalled] = useState(true);
   const [reduced, setReduced] = useState(false);
+  const [theme, setTheme] = useState<ThemePref>("light");
+  const [text, setText] = useState<TextPref>("m");
   useEffect(() => {
+    setTheme(themePref()); setText(textPref());
     setVibe(hapticsOn()); setVibeOk(canVibrate()); setIphone(isIOS()); setInstalled(isStandalone());
     try { setMotionState(localStorage.getItem("psy_motion") !== "off"); } catch { /* ignore */ }
     setReduced(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
@@ -48,44 +52,67 @@ export default function Settings() {
       <h1 className="h1">Settings</h1>
       <Link href="/feedback?from=/settings" className="card flex items-center gap-3 hover:brightness-[0.98]">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand text-onbrand"><Icon name="flag" size={20} /></span>
-        <span className="min-w-0 flex-1"><span className="block font-bold">Report a problem or give feedback</span><span className="block text-[13px] text-muted">Goes straight to the PsyHuddle team during the pilot.</span></span>
+        <span className="min-w-0 flex-1"><span className="block font-bold">Report a problem or give feedback</span><span className="block text-[0.8125rem] text-muted">Goes straight to the PsyHuddle team during the pilot.</span></span>
         <Icon name="back" size={18} className="rotate-180 text-muted" />
       </Link>
       {!installed && (
         <button type="button" onClick={openInstall} className="card flex w-full items-center gap-3 text-left hover:brightness-[0.98]">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-accent text-onaccent"><Icon name="download" size={20} /></span>
-          <span className="min-w-0 flex-1"><span className="block font-bold">Install the PsyHuddle app</span><span className="block text-[13px] text-muted">Open it from your home screen and get alerts like any other app.</span></span>
+          <span className="min-w-0 flex-1"><span className="block font-bold">Install the PsyHuddle app</span><span className="block text-[0.8125rem] text-muted">Open it from your home screen and get alerts like any other app.</span></span>
           <Icon name="back" size={18} className="rotate-180 text-muted" />
         </button>
       )}
       <div className="card space-y-3">
         <div className="label">Notifications</div>
-        <label className="flex items-center justify-between gap-3 text-[15px]"><span>Email me about connection requests, referrals and invites <span className="text-[13px] text-muted">(coming soon, in-app notifications work now)</span></span><input type="checkbox" role="switch" checked={me!.email_notifications} onChange={(e) => toggle("email_notifications", e.target.checked)} /></label>
-        <label className="flex items-center justify-between gap-3 text-[15px]"><span>Show when I&apos;m online and last seen <span className="block text-[13px] text-muted">Only your connections see it. If you turn it off, you won&apos;t see theirs either.</span></span><input type="checkbox" role="switch" checked={me!.show_last_seen ?? true} onChange={(e) => toggle("show_last_seen", e.target.checked)} /></label>
-        <div className="flex items-center justify-between gap-3 text-[15px]"><span>Push notifications on this device <span className="block text-[13px] text-muted">New messages, connection requests, referrals, room invites and comments, even when the app is closed.</span></span>
+        <label className="flex items-center justify-between gap-3 text-[0.9375rem]"><span>Email me about connection requests, referrals and invites <span className="text-[0.8125rem] text-muted">(coming soon, in-app notifications work now)</span></span><input type="checkbox" role="switch" checked={me!.email_notifications} onChange={(e) => toggle("email_notifications", e.target.checked)} /></label>
+        <label className="flex items-center justify-between gap-3 text-[0.9375rem]"><span>Show when I&apos;m online and last seen <span className="block text-[0.8125rem] text-muted">Only your connections see it. If you turn it off, you won&apos;t see theirs either.</span></span><input type="checkbox" role="switch" checked={me!.show_last_seen ?? true} onChange={(e) => toggle("show_last_seen", e.target.checked)} /></label>
+        <div className="flex items-center justify-between gap-3 text-[0.9375rem]"><span>Push notifications on this device <span className="block text-[0.8125rem] text-muted">New messages, connection requests, referrals, room invites and comments, even when the app is closed.</span></span>
           {alerts === "On"
             ? <button type="button" className="btn-ghost shrink-0 !py-1.5 text-xs" onClick={async () => { await disablePush(); setAlerts(""); }}>On · turn off</button>
             : <button type="button" className="btn-primary shrink-0 !py-1.5 text-xs" onClick={async () => setAlerts(await enablePush(me!.id))}>Turn on</button>}</div>
         {alerts && alerts !== "On" && <p className="text-xs text-danger">{alerts}</p>}
-        <label className="flex items-center justify-between gap-3 text-[15px]"><span>Weekly email digest <span className="block text-[13px] text-muted">Every Monday morning: new posts in topics you follow, upcoming rooms, events and new openings. Skipped when there&apos;s nothing new.</span></span><input type="checkbox" role="switch" checked={me!.email_digest ?? true} onChange={(e) => toggle("email_digest", e.target.checked)} /></label>
-        {(me!.email_digest ?? true) && <div className="-mt-1 text-[13px]"><button type="button" className="font-semibold text-brandink underline" onClick={sendSample}>Email me a sample now</button>{sample && <span className="block text-muted">{sample}</span>}</div>}
-        <label className="flex items-center justify-between gap-3 text-[15px]">Occasional community event emails<input type="checkbox" role="switch" checked={me!.consent_marketing} onChange={(e) => toggle("consent_marketing", e.target.checked)} /></label>
+        <label className="flex items-center justify-between gap-3 text-[0.9375rem]"><span>Weekly email digest <span className="block text-[0.8125rem] text-muted">Every Monday morning: new posts in topics you follow, upcoming rooms, events and new openings. Skipped when there&apos;s nothing new.</span></span><input type="checkbox" role="switch" checked={me!.email_digest ?? true} onChange={(e) => toggle("email_digest", e.target.checked)} /></label>
+        {(me!.email_digest ?? true) && <div className="-mt-1 text-[0.8125rem]"><button type="button" className="font-semibold text-brandink underline" onClick={sendSample}>Email me a sample now</button>{sample && <span className="block text-muted">{sample}</span>}</div>}
+        <label className="flex items-center justify-between gap-3 text-[0.9375rem]">Occasional community event emails<input type="checkbox" role="switch" checked={me!.consent_marketing} onChange={(e) => toggle("consent_marketing", e.target.checked)} /></label>
       </div>
       <Link href="/wellbeing" className="card flex items-center gap-3 hover:brightness-[0.98]">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-c2 text-[#7A2A14]"><Icon name="heart" size={20} /></span>
-        <span className="min-w-0 flex-1"><span className="block font-bold">Your wellbeing</span><span className="block text-[13px] text-muted">Private daily check-in, peer support and helplines. Turn the check-in on or off here.</span></span>
+        <span className="min-w-0 flex-1"><span className="block font-bold">Your wellbeing</span><span className="block text-[0.8125rem] text-muted">Private daily check-in, peer support and helplines. Turn the check-in on or off here.</span></span>
         <Icon name="back" size={18} className="rotate-180 text-muted" />
       </Link>
+      <div className="card space-y-4">
+        <div className="label">Appearance</div>
+        <fieldset>
+          <legend className="text-[0.9375rem]">Theme <span className="block text-[0.8125rem] text-muted">Bright is the default. Dark is easier on the eyes late at night.</span></legend>
+          <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Theme">
+            {([["light", "Bright", "sun"], ["dark", "Dark", "moon"], ["system", "Match my device", "phone"]] as [ThemePref, string, string][]).map(([k, l, ic]) => (
+              <button key={k} type="button" role="radio" aria-checked={theme === k} data-haptic="tick" onClick={() => { setThemePref(k); setTheme(k); }} className={`${theme === k ? "chip-on" : "chip-off"} gap-1.5`}>
+                {ic === "phone" ? <Icon name="settings" size={17} /> : <Icon name={ic} size={17} />}{l}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend className="text-[0.9375rem]">Text size <span className="block text-[0.8125rem] text-muted">Makes words bigger on every page of the app, on this device.</span></legend>
+          <div className="mt-2 flex flex-wrap items-end gap-2" role="radiogroup" aria-label="Text size">
+            {([["m", "Standard", "1rem"], ["l", "Large", "1.125rem"], ["xl", "Larger", "1.25rem"]] as [TextPref, string, string][]).map(([k, l, fs]) => (
+              <button key={k} type="button" role="radio" aria-checked={text === k} data-haptic="tick" onClick={() => { setTextPref(k); setText(k); }} className={`${text === k ? "chip-on" : "chip-off"} gap-1.5`}>
+                <span aria-hidden className="font-display font-extrabold leading-none" style={{ fontSize: fs }}>Aa</span>{l}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      </div>
       <div className="card space-y-3">
         <div className="label">Feel and motion</div>
-        <label className="flex items-center justify-between gap-3 text-[15px]"><span>Vibrate on taps <span className="block text-[13px] text-muted">{vibeOk ? "A short buzz when you like, send, join a room or raise your hand." : iphone ? "A light tap on iPhones with iOS 18 or newer, plus a small glow on the button." : "This phone or browser can't vibrate, so buttons give a small glow instead."}</span></span>
+        <label className="flex items-center justify-between gap-3 text-[0.9375rem]"><span>Vibrate on taps <span className="block text-[0.8125rem] text-muted">{vibeOk ? "A short buzz when you like, send, join a room or raise your hand." : iphone ? "A light tap on iPhones with iOS 18 or newer, plus a small glow on the button." : "This phone or browser can't vibrate, so buttons give a small glow instead."}</span></span>
           <input type="checkbox" role="switch" checked={vibe} onChange={(e) => { setHaptics(e.target.checked); setVibe(e.target.checked); if (e.target.checked) buzz("tick", e.target); }} /></label>
-        <label className="flex items-center justify-between gap-3 text-[15px]"><span>Animations <span className="block text-[13px] text-muted">{reduced ? "Your device is set to reduce motion, so animations stay off." : "Moving and bouncing effects. Turn off for a calmer, still screen."}</span></span>
+        <label className="flex items-center justify-between gap-3 text-[0.9375rem]"><span>Animations <span className="block text-[0.8125rem] text-muted">{reduced ? "Your device is set to reduce motion, so animations stay off." : "Moving and bouncing effects. Turn off for a calmer, still screen."}</span></span>
           <input type="checkbox" role="switch" checked={motion && !reduced} disabled={reduced} onChange={(e) => { setMotion(e.target.checked); setMotionState(e.target.checked); }} /></label>
       </div>
       <button type="button" onClick={() => window.dispatchEvent(new Event(TOUR_EVENT))} className="card flex w-full items-center gap-3 text-left hover:brightness-[0.98]">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand text-onbrand"><Icon name="compass" size={20} /></span>
-        <span className="min-w-0 flex-1"><span className="block font-bold">Take the welcome tour again</span><span className="block text-[13px] text-muted">Three quick cards on Rooms, Referrals and Circles.</span></span>
+        <span className="min-w-0 flex-1"><span className="block font-bold">Take the welcome tour again</span><span className="block text-[0.8125rem] text-muted">Three quick cards on Rooms, Referrals and Circles.</span></span>
         <Icon name="back" size={18} className="rotate-180 text-muted" />
       </button>
       <div className="card space-y-3">

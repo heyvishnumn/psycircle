@@ -85,7 +85,7 @@ export default function Search() {
             <section>
               <h2 className="sec mb-2">Recent searches <button onClick={() => { clearSearches(); setRecent([]); }}>Clear</button></h2>
               <div className="flex flex-wrap gap-2">
-                {recent.map((r) => <button key={r} data-haptic="tick" className="chip-off !min-h-9 !px-3 !text-sm" onClick={() => setQ(r)}><Icon name="search" size={14} />{r}</button>)}
+                {recent.map((r) => <button key={r} data-haptic="tick" className="chip-off !min-h-10 !px-3 !text-sm" onClick={() => setQ(r)}><Icon name="search" size={14} />{r}</button>)}
               </div>
             </section>
           )}
@@ -93,7 +93,7 @@ export default function Search() {
             <h2 className="sec mb-1 px-2">Browse topics</h2>
             {topics.map((t) => <TopicHit key={t.slug} t={t} q="" following={following(t.slug)} onToggle={() => follow(t.slug)} />)}
           </section>
-          <p className="px-1 text-[13px] text-muted">Search finds members by name, city, speciality or what they mentor on, plus posts, library links, upcoming events and open jobs. To browse members by role, use <Link href="/network?tab=find" className="font-semibold text-brandink">Find people</Link>.</p>
+          <p className="px-1 text-[0.8125rem] text-muted">Search finds members by name, city, speciality or what they mentor on, plus posts, library links, upcoming events and open jobs. To browse members by role, use <Link href="/network?tab=find" className="font-semibold text-brandink">Find people</Link>.</p>
         </>
       )}
 

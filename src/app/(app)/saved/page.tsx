@@ -43,7 +43,7 @@ export default function Saved() {
         <Link href={`/u/${me!.username}`} className="grid h-11 w-11 place-items-center rounded-full text-ink hover:bg-surface" aria-label="Back to profile"><Icon name="back" /></Link>
         <div>
           <h1 className="font-display text-2xl font-extrabold tracking-tight">Saved</h1>
-          <p className="text-[13px] text-muted">Only you can see what you save.</p>
+          <p className="text-[0.8125rem] text-muted">Only you can see what you save.</p>
         </div>
       </div>
       {posts === null && <PostsLoading n={2} />}

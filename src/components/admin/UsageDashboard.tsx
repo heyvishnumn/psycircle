@@ -39,7 +39,7 @@ function Bars({ days, k, label }: { days: Day[]; k: Key; label: string }) {
           );
         })}
       </svg>
-      <div className="mt-1 flex justify-between text-[11px] text-muted">
+      <div className="mt-1 flex justify-between text-[0.75rem] text-muted">
         {h ? <span className="font-semibold text-ink">{fmtDay(h.day, true)}: {h[k]}</span> : <><span>{fmtDay(days[0].day)}</span><span>Today</span></>}
       </div>
     </div>
@@ -73,13 +73,13 @@ export function UsageDashboard() {
         <div className="grid gap-3 sm:grid-cols-2">
           {METRICS.map((m) => (
             <div key={m.key} className="card space-y-2">
-              <div className="text-[13px] font-bold uppercase tracking-wide text-muted">{m.label}</div>
+              <div className="text-[0.8125rem] font-bold uppercase tracking-wide text-muted">{m.label}</div>
               <div className="flex items-baseline gap-2">
-                <span className="font-display text-[32px] font-extrabold leading-none">{m.key === "active" ? avg("active") : data.totals[m.key]}</span>
+                <span className="font-display text-[2rem] font-extrabold leading-none">{m.key === "active" ? avg("active") : data.totals[m.key]}</span>
                 <span className="text-sm text-muted">{m.key === "active" ? "a day on average" : `in ${data.days} days`}</span>
               </div>
               <Bars days={data.daily} k={m.key} label={m.label} />
-              <div className="text-[13px] text-muted">{m.note(data)}</div>
+              <div className="text-[0.8125rem] text-muted">{m.note(data)}</div>
             </div>
           ))}
         </div>
@@ -87,7 +87,7 @@ export function UsageDashboard() {
       {data && table && (
         <div className="card overflow-x-auto p-0">
           <table className="w-full min-w-[520px] text-sm">
-            <thead><tr className="border-b border-mist text-left text-[12px] uppercase tracking-wide text-muted">
+            <thead><tr className="border-b border-mist text-left text-[0.75rem] uppercase tracking-wide text-muted">
               <th className="px-3 py-2">Day</th>{METRICS.map((m) => <th key={m.key} className="px-2 py-2 text-right">{m.label.replace("Daily active members", "Active")}</th>)}</tr></thead>
             <tbody>
               {[...data.daily].reverse().map((d) => (
@@ -97,7 +97,7 @@ export function UsageDashboard() {
           </table>
         </div>
       )}
-      <p className="text-[13px] text-muted">Counts only. No names, message text or post content are read for this page. A member counts as active on a day they open the app; those daily ticks are deleted after 90 days. Days follow India time. Counting starts from the day SQL fix 020 was run, so active members before that show as 0.</p>
+      <p className="text-[0.8125rem] text-muted">Counts only. No names, message text or post content are read for this page. A member counts as active on a day they open the app; those daily ticks are deleted after 90 days. Days follow India time. Counting starts from the day SQL fix 020 was run, so active members before that show as 0.</p>
     </div>
   );
 }

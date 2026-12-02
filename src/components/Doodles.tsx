@@ -105,7 +105,7 @@ export function HuddleHint() {
         </g>
       </svg>
       <div className="min-w-0 pt-1">
-        <p className="font-display text-[15px] font-semibold leading-snug text-muted">Quiet right now.<br className="sm:hidden" /> Be the first to go live.</p>
+        <p className="font-display text-[0.9375rem] font-semibold leading-snug text-muted">Quiet right now.<br className="sm:hidden" /> Be the first to go live.</p>
         <svg viewBox="0 0 180 56" className="mt-1 h-[52px] w-[168px] max-w-full" focusable="false">
           <ellipse cx="34" cy="30" rx="26" ry="22" className="dd-lime" />
           <g {...line}>

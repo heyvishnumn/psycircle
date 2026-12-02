@@ -28,7 +28,7 @@ export function Toaster() {
           className={`slidein pointer-events-auto flex max-w-md items-start gap-2.5 rounded-[22px] px-4 py-3 text-left shadow-pop ${tone}`}>
           {t.kind !== "info" && <span className="mt-px grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/20"><Icon name={t.kind === "ok" ? "check" : "x"} size={16} /></span>}
           <span className="min-w-0">
-            <span className="block text-[15px] font-bold leading-snug">{t.text}</span>
+            <span className="block text-[0.9375rem] font-bold leading-snug">{t.text}</span>
             {t.detail && <span className="mt-0.5 block text-sm leading-snug opacity-90">{t.detail}</span>}
           </span>
         </button>

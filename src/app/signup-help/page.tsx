@@ -118,7 +118,7 @@ function Help() {
               <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${done ? "bg-brandink text-white" : here ? "bg-accent text-onaccent" : "bg-soft text-muted"}`}>{done ? "✓" : i + 1}</span>
               <div className="min-w-0 flex-1">
                 <div className="font-bold">{s.title}{done && <span className="font-normal text-muted"> · done</span>}{here && <span className="ml-2 inline-block whitespace-nowrap rounded-full bg-accent/20 px-2 py-0.5 text-xs font-bold text-accentink">You stopped here</span>}</div>
-                {here ? <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[15px]">{s.tips.map((x) => <li key={x}>{x}</li>)}</ul>
+                {here ? <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[0.9375rem]">{s.tips.map((x) => <li key={x}>{x}</li>)}</ul>
                   : !done && <p className="text-sm text-muted">{s.short}</p>}
               </div>
             </li>

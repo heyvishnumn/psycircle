@@ -110,19 +110,19 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
         <div className="relative flex gap-4">
           <DateBlock iso={e.starts_at} big />
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5 text-[13px] font-bold">
+            <div className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] font-bold">
               {isLiveNow(e) && <span className="rounded-full bg-accent px-2.5 py-0.5 text-onaccent">Happening now</span>}
               {over && <span className="rounded-full bg-soft px-2.5 py-0.5 text-muted">Ended</span>}
               <span className="rounded-full bg-soft px-2.5 py-0.5">{KIND_LABEL[e.kind]}</span>
               <span className={`rounded-full px-2.5 py-0.5 ${e.format === "in_person" ? "bg-c2 text-[#7A2A14]" : "bg-brand text-onbrand"}`}>{FORMAT_LABEL[e.format]}</span>
             </div>
-            <h1 className="mt-2 font-display text-[26px] font-extrabold leading-tight tracking-tight">{e.title}</h1>
-            {e.organiser && <div className="mt-1 text-[15px] font-semibold text-ink2">{e.organiser}</div>}
+            <h1 className="mt-2 font-display text-[1.625rem] font-extrabold leading-tight tracking-tight">{e.title}</h1>
+            {e.organiser && <div className="mt-1 text-[0.9375rem] font-semibold text-ink2">{e.organiser}</div>}
           </div>
         </div>
 
-        <dl className="relative mt-5 space-y-3 text-[15px]">
-          <div className="flex gap-3"><dt className="mt-0.5 text-muted"><Icon name="calendar" size={20} /><span className="sr-only">When</span></dt><dd><div className="font-semibold">{whenText(e)}</div>{other && <div className="text-[13px] text-muted">{other}</div>}</dd></div>
+        <dl className="relative mt-5 space-y-3 text-[0.9375rem]">
+          <div className="flex gap-3"><dt className="mt-0.5 text-muted"><Icon name="calendar" size={20} /><span className="sr-only">When</span></dt><dd><div className="font-semibold">{whenText(e)}</div>{other && <div className="text-[0.8125rem] text-muted">{other}</div>}</dd></div>
           <div className="flex gap-3"><dt className="mt-0.5 text-muted"><Icon name="pin" size={20} /><span className="sr-only">Where</span></dt><dd className="font-semibold">{placeText(e)}</dd></div>
           <div className="flex gap-3"><dt className="mt-0.5 text-muted"><Icon name="ticket" size={20} /><span className="sr-only">Cost</span></dt><dd className="font-semibold">{costText(e)}</dd></div>
           {e.link && <div className="flex gap-3"><dt className="mt-0.5 text-muted"><Icon name="link" size={20} /><span className="sr-only">Link</span></dt><dd className="min-w-0"><a href={e.link} target="_blank" rel="noopener noreferrer nofollow" className="break-all font-semibold text-brandink underline">{e.link.replace(/^https?:\/\//, "").slice(0, 60)}</a></dd></div>}

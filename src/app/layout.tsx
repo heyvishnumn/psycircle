@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { APPLY_APPEARANCE } from "@/lib/appearance";
 import localFont from "next/font/local";
 import "./globals.css";
 import { InstallPrompt } from "@/components/InstallPrompt";
@@ -8,7 +9,7 @@ import { CATCH_INSTALL_EVENT } from "@/lib/install";
 const body = localFont({ src: "../fonts/dm-sans.woff2", variable: "--font-body", weight: "400 800", display: "swap" });
 const display = localFont({ src: "../fonts/bricolage.woff2", variable: "--font-display", weight: "600 800", display: "swap" });
 
-// Citrus Grove colour theme (see globals.css).
+// Citrus Grove colour theme (see globals.css). Members can switch to dark in Settings; the head script below applies it.
 const THEME = "citrus";
 
 export const metadata: Metadata = {
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "PsyHuddle", statusBarStyle: "default" },
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
 };
-export const viewport: Viewport = { themeColor: "#F3F5EE", colorScheme: "light", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#F3F5EE", colorScheme: "light dark", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -28,6 +29,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Keep Chrome's install event so the install pop-up can use it once the page has loaded. */}
         <script dangerouslySetInnerHTML={{ __html: CATCH_INSTALL_EVENT }} />
         <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem('psy_motion')==='off')document.documentElement.dataset.motion='off'}catch(e){}` }} />
+        {/* Apply the member's theme (bright, dark or match device) and text size before the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: APPLY_APPEARANCE }} />
       </head>
       <body className={`${body.variable} ${display.variable} font-sans antialiased`}>
         {children}

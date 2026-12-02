@@ -1,4 +1,5 @@
 "use client";
+import { watchSystemTheme } from "@/lib/appearance";
 import { FirstRunTour } from "@/components/Tour";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -69,6 +70,8 @@ function Shell({ children }: { children: React.ReactNode }) {
   useEventReminders(!!me);
   // One listener gives every [data-haptic] button its vibration (Android) or pulse (iPhone).
   useEffect(() => installHaptics(), []);
+  // "Match my device" follows the phone or computer when it switches between light and dark.
+  useEffect(() => watchSystemTheme(), []);
 
   useEffect(() => {
     if (!me) return;
@@ -91,7 +94,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   // Match whole path segments, so /feedback does not light up the /feed tab.
   const on = (h: string) => path === h || path.startsWith(h + "/");
   const count = (n: number) => (n > 99 ? "99+" : n);
-  const pip = (n: number, cls = "") => n > 0 && <span className={`absolute grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-onaccent ${cls}`}>{count(n)}</span>;
+  const pip = (n: number, cls = "") => n > 0 && <span className={`absolute grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[0.75rem] font-bold text-onaccent ${cls}`}>{count(n)}</span>;
   const side = (href: string, label: string, icon: React.ReactNode, badge = 0) => (
     <Link key={href} href={href} aria-label={label} className={`tap group flex min-h-12 items-center gap-3 rounded-full px-3.5 py-2.5 text-base transition ${(href === "/explore" ? inExplore : on(href.split("?")[0])) ? "bg-brand font-bold text-onbrand" : "font-semibold text-muted hover:bg-surface hover:text-ink"}`}>
       <span className="relative">{icon}{pip(badge, "-right-2 -top-1.5")}</span>
@@ -126,7 +129,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-20 flex items-center gap-2 bg-cream/90 px-4 py-2 backdrop-blur-xl md:hidden" style={{ paddingTop: "calc(0.5rem + env(safe-area-inset-top))" }}>
           <Link href="/feed" aria-label="Home"><span className="hidden min-[420px]:inline"><Logo small /></span><span className="grid h-8 w-8 place-items-center rounded-xl bg-brand text-onbrand min-[420px]:hidden"><HuddleMark size={20} /></span></Link>
           <div className="ml-auto flex items-center gap-1.5 min-[400px]:gap-2">
-            <Link href="/explore" data-haptic="tick" aria-current={inExplore ? "page" : undefined} className={`tap flex h-11 items-center gap-1.5 rounded-2xl px-3 text-[15px] font-bold ${inExplore ? "bg-brand text-onbrand" : "bg-surface text-ink"}`}>
+            <Link href="/explore" data-haptic="tick" aria-current={inExplore ? "page" : undefined} className={`tap flex h-11 items-center gap-1.5 rounded-2xl px-3 text-[0.9375rem] font-bold ${inExplore ? "bg-brand text-onbrand" : "bg-surface text-ink"}`}>
               <Icon name="compass" /><span className="max-[339px]:sr-only">Explore</span>
             </Link>
             <Link href="/search" data-haptic="tick" className={`tap grid h-11 w-11 place-items-center rounded-2xl ${on("/search") ? "bg-brand text-onbrand" : "bg-surface text-ink"}`} aria-label="Search people, topics, posts"><Icon name="search" /></Link>
@@ -169,13 +172,13 @@ function Shell({ children }: { children: React.ReactNode }) {
       {/* Three swipe cards about Rooms, Referrals and Circles, once per member, on Home. */}
       <FirstRunTour userId={me.id} auto={path === "/feed"} />
 
-      {/* Phone tab bar: a floating white pill, with a lime highlight that slides to the open tab */}
-      <nav aria-label="Main" className="fixed inset-x-3 z-20 mx-auto h-16 max-w-md rounded-full border-[1.5px] border-mist bg-nav p-1.5 shadow-pop md:hidden" style={{ bottom: "calc(0.625rem + env(safe-area-inset-bottom))" }}>
+      {/* Phone tab bar (sizes in px so it keeps its shape at larger text sizes): a floating white pill, with a lime highlight that slides to the open tab */}
+      <nav aria-label="Main" className="fixed inset-x-3 z-20 mx-auto h-[64px] max-w-md rounded-full border-[1.5px] border-mist bg-nav p-1.5 shadow-pop md:hidden" style={{ bottom: "calc(0.625rem + env(safe-area-inset-bottom))" }}>
         <div className="relative grid h-full grid-cols-5">
           <span aria-hidden className={`absolute inset-y-0 left-0 w-1/5 rounded-full bg-brand transition-[transform,opacity] duration-500 [transition-timing-function:cubic-bezier(.3,1.4,.5,1)] ${tab < 0 ? "opacity-0" : ""}`} style={{ transform: `translateX(${Math.max(tab, 0) * 100}%)` }} />
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} aria-label={n.label} aria-current={on(n.href) ? "page" : undefined} data-haptic="tick"
-              className={`tap relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-bold leading-none transition-colors ${on(n.href) ? "text-ink" : "text-muted"}`}>
+              className={`tap relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full text-[12px] font-bold leading-none transition-colors ${on(n.href) ? "text-ink" : "text-muted"}`}>
               <Icon name={n.icon} size={21} />
               <span className="max-w-full truncate px-0.5">{n.short}</span>
               {n.href === "/messages" && pip(chats, "right-1 top-0")}

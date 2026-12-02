@@ -71,18 +71,18 @@ export function PlanCard({ plan, i = 0, onChange }: { plan: Planned; i?: number;
   return (
     <div style={{ "--i": i } as React.CSSProperties} className="rise relative flex gap-3.5 overflow-hidden rounded-[26px] bg-surface p-4 shadow-card transition hover:brightness-[0.98]">
       <span className={`grid h-16 w-14 shrink-0 place-content-center rounded-2xl text-center ${st === "live" ? "bg-accent text-onaccent" : "bg-brand text-onbrand"}`}>
-        <span className="text-[12px] font-extrabold uppercase tracking-wide">{b.mon}</span>
-        <span className="font-display text-[24px] font-extrabold leading-none">{b.day}</span>
+        <span className="text-[0.75rem] font-extrabold uppercase tracking-wide">{b.mon}</span>
+        <span className="font-display text-[1.5rem] font-extrabold leading-none">{b.day}</span>
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-1.5 text-[13px] font-bold">
+        <span className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] font-bold">
           {st === "live" ? <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-0.5 text-onaccent"><span className="eq !h-2.5" aria-hidden><i /><i /><i /></span>Live now</span>
             : <span className="text-brandink">{whenLabel(plan.starts_at)} · {untilLabel(plan.starts_at)}</span>}
-          {plan.is_private && <span className="tag !py-0 !text-[12px]">{plan.circle_id ? "Circle" : "Private"}</span>}
+          {plan.is_private && <span className="tag !py-0 !text-[0.75rem]">{plan.circle_id ? "Circle" : "Private"}</span>}
         </span>
         <Link href={st === "live" ? `/rooms/${plan.room_id}` : `/rooms/upcoming/${plan.id}`} data-haptic={st === "live" ? "join" : "tick"}
-          className="mt-1 line-clamp-2 block font-display text-[18px] font-extrabold leading-snug tracking-tight after:absolute after:inset-0 after:content-['']">{plan.title}</Link>
-        <span className="mt-1.5 flex items-center gap-2 text-[13px] text-muted">
+          className="mt-1 line-clamp-2 block font-display text-[1.125rem] font-extrabold leading-snug tracking-tight after:absolute after:inset-0 after:content-['']">{plan.title}</Link>
+        <span className="mt-1.5 flex items-center gap-2 text-[0.8125rem] text-muted">
           <Avatar p={plan.hostp} size={22} /><span className="truncate">{displayName(plan.hostp)}</span>
           {n > 0 && <span className="shrink-0">· {n} going</span>}
         </span>
@@ -162,7 +162,7 @@ export function PlanForm({ plan, onDone }: { plan?: Planned; onDone: (id: string
       <div className="grid gap-3 sm:grid-cols-[1fr_150px]">
         <div><label className="label" htmlFor="pw">Date and time</label>
           <input id="pw" type="datetime-local" className="input" required min={toLocalInput(new Date())} value={when} onChange={(e) => setWhen(e.target.value)} />
-          <p className="mt-1 text-[13px] text-muted">Your time ({tzName()}). Everyone sees it in their own time.</p></div>
+          <p className="mt-1 text-[0.8125rem] text-muted">Your time ({tzName()}). Everyone sees it in their own time.</p></div>
         <div><label className="label" htmlFor="pd">Length</label>
           <select id="pd" className="input" value={mins} onChange={(e) => setMins(+e.target.value)}>
             {[30, 45, 60, 90, 120].map((m) => <option key={m} value={m}>{m < 60 ? `${m} min` : `${m / 60} h`.replace(".5", "½")}</option>)}

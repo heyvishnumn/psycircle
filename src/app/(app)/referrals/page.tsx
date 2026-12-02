@@ -115,7 +115,7 @@ function Referrals() {
               <div key={r.id} className="card rise space-y-2" style={{ "--i": i } as React.CSSProperties}>
                 <div className="flex items-center gap-2.5">
                   <Avatar p={who} size={42} />
-                  <div className="min-w-0 flex-1"><div className="truncate font-semibold">{tab === "received" ? "From" : "To"} {displayName(who)}</div><div className="text-[13px] text-muted">{timeAgo(r.created_at)}</div></div>
+                  <div className="min-w-0 flex-1"><div className="truncate font-semibold">{tab === "received" ? "From" : "To"} {displayName(who)}</div><div className="text-[0.8125rem] text-muted">{timeAgo(r.created_at)}</div></div>
                   <span key={r.status} className={`pop whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold capitalize ${STATUS[r.status] || "bg-soft text-ink2"}`}>{r.status === "sent" && tab === "received" ? "New" : r.status}</span>
                 </div>
                 <div><span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${URG[r.urgency]}`}>{r.urgency === "soon" ? "Within 2 weeks" : r.urgency}</span></div>

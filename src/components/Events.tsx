@@ -30,8 +30,8 @@ export function DateBlock({ iso, big = false }: { iso: string; big?: boolean }) 
   const b = dateBlock(iso);
   return (
     <span className={`grid shrink-0 place-items-center overflow-hidden rounded-2xl border-[1.5px] border-ink bg-surface text-center leading-none ${big ? "h-[76px] w-[68px]" : "h-[64px] w-[58px]"}`}>
-      <span className="block w-full bg-accent py-1 text-[11px] font-extrabold tracking-wider text-onaccent">{b.mon}</span>
-      <span className={`block pb-1 font-display font-extrabold ${big ? "text-[30px]" : "text-[26px]"}`}>{b.day}</span>
+      <span className="block w-full bg-accent py-1 text-[0.75rem] font-extrabold tracking-wider text-onaccent">{b.mon}</span>
+      <span className={`block pb-1 font-display font-extrabold ${big ? "text-[1.875rem]" : "text-[1.625rem]"}`}>{b.day}</span>
     </span>
   );
 }
@@ -45,27 +45,27 @@ export function EventCard({ e, going, onGoing, topics, i = 0 }: { e: PsyEvent; g
       <div className="pointer-events-none relative flex gap-3.5">
         <DateBlock iso={e.starts_at} />
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5 text-[13px] font-bold">
+          <div className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] font-bold">
             {live && <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-0.5 text-onaccent"><span className="eq !h-2.5" aria-hidden><i className="!h-2.5" /><i className="!h-2.5" /><i className="!h-2.5" /></span>Happening now</span>}
             <span className="rounded-full bg-soft px-2.5 py-0.5">{KIND_LABEL[e.kind]}</span>
             <span className={`rounded-full px-2.5 py-0.5 ${e.format === "in_person" ? "bg-c2 text-[#7A2A14]" : "bg-brand text-onbrand"}`}>{FORMAT_LABEL[e.format]}</span>
             <span className="rounded-full border-[1.5px] border-mist px-2.5 py-px text-muted">{costText(e)}</span>
             {e.hidden && <span className="rounded-full bg-danger/15 px-2.5 py-0.5 text-danger">Hidden after reports</span>}
           </div>
-          <h2 className="mt-1.5 line-clamp-2 font-display text-[20px] font-extrabold leading-tight tracking-tight">{e.title}</h2>
-          <div className="mt-1 text-[14px] font-semibold text-ink2">{whenText(e)}</div>
-          {e.format !== "online" && <div className="mt-0.5 flex items-center gap-1 text-[13px] text-muted"><Icon name="pin" size={14} /><span className="truncate">{placeText(e)}</span></div>}
-          {e.topics.length > 0 && <div className="mt-1.5 truncate text-[13px] font-semibold text-brandink">{e.topics.map((t) => "#" + tn(t)).join("  ")}</div>}
+          <h2 className="mt-1.5 line-clamp-2 font-display text-[1.25rem] font-extrabold leading-tight tracking-tight">{e.title}</h2>
+          <div className="mt-1 text-[0.875rem] font-semibold text-ink2">{whenText(e)}</div>
+          {e.format !== "online" && <div className="mt-0.5 flex items-center gap-1 text-[0.8125rem] text-muted"><Icon name="pin" size={14} /><span className="truncate">{placeText(e)}</span></div>}
+          {e.topics.length > 0 && <div className="mt-1.5 truncate text-[0.8125rem] font-semibold text-brandink">{e.topics.map((t) => "#" + tn(t)).join("  ")}</div>}
         </div>
       </div>
       <div className="relative mt-3 flex items-center gap-2">
         {e.host_profile && (
           <Link href={`/u/${e.host_profile.username}`} className="flex min-w-0 flex-1 items-center gap-2">
             <Avatar p={e.host_profile} size={28} />
-            <span className="min-w-0 truncate text-[13px] text-muted"><span className="font-semibold text-ink2">{displayName(e.host_profile)}</span>{e.organiser ? ` · ${e.organiser}` : ""}</span>
+            <span className="min-w-0 truncate text-[0.8125rem] text-muted"><span className="font-semibold text-ink2">{displayName(e.host_profile)}</span>{e.organiser ? ` · ${e.organiser}` : ""}</span>
           </Link>
         )}
-        <span className="shrink-0 text-[13px] font-bold text-muted">{e.going_count > 0 ? `${e.going_count} going` : ""}</span>
+        <span className="shrink-0 text-[0.8125rem] font-bold text-muted">{e.going_count > 0 ? `${e.going_count} going` : ""}</span>
         <GoingButton e={e} going={going} onDone={onGoing} compact />
       </div>
     </article>
@@ -107,7 +107,7 @@ export function GoingButton({ e, going, onDone, compact = false }: { e: PsyEvent
         {btn}
         {ask && (
           <span className="menu slidein bottom-full right-0 z-20 mb-2 w-56 !py-2">
-            <span className="block px-4 pb-1 text-[13px] font-bold text-muted">Remind me?</span>
+            <span className="block px-4 pb-1 text-[0.8125rem] font-bold text-muted">Remind me?</span>
             {(["1h", "1d", "none"] as Remind[]).map((r) => <button key={r} onClick={() => remind(r)}>{REMIND_LABEL[r]}</button>)}
           </span>
         )}
@@ -128,7 +128,7 @@ export function GoingButton({ e, going, onDone, compact = false }: { e: PsyEvent
           </label>
         )}
       </div>
-      {ask && going && going === "none" && <p className="slidein text-[13px] text-muted">Want a reminder? Pick one above. You&apos;ll get it as a notification (and on your phone if notifications are on).</p>}
+      {ask && going && going === "none" && <p className="slidein text-[0.8125rem] text-muted">Want a reminder? Pick one above. You&apos;ll get it as a notification (and on your phone if notifications are on).</p>}
       {err && <p role="alert" className="rounded-2xl bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">{err}</p>}
     </div>
   );
@@ -181,7 +181,7 @@ export function EventForm({ edit, onSaved, onCancel }: { edit?: PsyEvent; onSave
     onSaved(res.data.id);
   };
 
-  const chip = (on: boolean) => (on ? "chip-on !min-h-9 !px-3 !text-sm" : "chip-off !min-h-9 !px-3 !text-sm");
+  const chip = (on: boolean) => (on ? "chip-on !min-h-10 !px-3 !text-sm" : "chip-off !min-h-10 !px-3 !text-sm");
   return (
     <form className="card slidein space-y-4" onSubmit={save}>
       <h2 className="font-display text-xl font-extrabold">{edit ? "Edit event" : "Post an event"}</h2>
@@ -199,7 +199,7 @@ export function EventForm({ edit, onSaved, onCancel }: { edit?: PsyEvent; onSave
       <div>
         <span className="label">Time zone of these times</span>
         <SearchSelect value={f.tz} options={zones} onChange={(v) => set("tz", v)} label={zoneLabel} ariaLabel="Time zone" />
-        <p className="mt-1 text-[13px] text-muted">Members see the time converted to their own time zone.</p>
+        <p className="mt-1 text-[0.8125rem] text-muted">Members see the time converted to their own time zone.</p>
       </div>
       <div>
         <span className="label">Where</span>
@@ -227,7 +227,7 @@ export function EventForm({ edit, onSaved, onCancel }: { edit?: PsyEvent; onSave
       </div>
       <div><label className="label" htmlFor="ev-org">Organised by <span className="normal-case">(optional)</span></label><input id="ev-org" className="input" maxLength={120} value={f.organiser} onChange={(e) => set("organiser", e.target.value)} placeholder="e.g. Indian Association of Clinical Psychologists" /></div>
       <div><label className="label" htmlFor="ev-desc">About the event</label><textarea id="ev-desc" className="input min-h-28" maxLength={3000} value={f.description} onChange={(e) => set("description", e.target.value)} placeholder="Who it's for, speakers, what you'll learn" /></div>
-      <p className="text-[13px] text-muted">Only post real events that are relevant to people in psychology. Members can report spam.</p>
+      <p className="text-[0.8125rem] text-muted">Only post real events that are relevant to people in psychology. Members can report spam.</p>
       {err && <p className="rounded-2xl bg-danger/10 px-3 py-2 text-sm text-danger">{err}</p>}
       <div className="flex gap-2"><button type="button" className="btn-ghost flex-1" onClick={onCancel}>Cancel</button><button data-haptic="send" className="btn-primary flex-1" disabled={busy}>{busy ? "Saving…" : edit ? "Save changes" : "Post event"}</button></div>
     </form>
@@ -270,7 +270,7 @@ export function HostRow({ e }: { e: PsyEvent }) {
     <Link href={`/u/${p.username}`} className="flex min-w-0 items-center gap-3">
       <Avatar p={p} size={44} />
       <span className="min-w-0">
-        <span className="block text-[13px] text-muted">Posted by</span>
+        <span className="block text-[0.8125rem] text-muted">Posted by</span>
         <span className="flex flex-wrap items-center gap-1.5"><span className="font-bold">{displayName(p)}</span><Badge role={p.role} team={p.team_title} /></span>
       </span>
     </Link>

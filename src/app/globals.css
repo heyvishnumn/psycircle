@@ -28,6 +28,32 @@
   --danger: 200 40 40;
 }
 
+/* Dark: optional, for late-night use (Settings > Appearance). Deep forest background, soft off-white text,
+   the same lime and coral for fills. Text accents use lighter "ink" versions so they read on dark. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: 13 22 18;          /* #0D1612 */
+  --surface: 23 35 29;     /* #17231D cards */
+  --soft: 33 49 41;        /* #213129 */
+  --line: 47 66 56;        /* #2F4238 */
+  --nav: 23 35 29;
+  --ink: 236 243 232;      /* #ECF3E8 */
+  --ink2: 214 226 210;     /* #D6E2D2 */
+  --muted: 160 179 167;    /* #A0B3A7 */
+  --brand: 200 244 90;     /* lime stays the same for fills */
+  --brand2: 178 227 58;
+  --brandink: 190 238 110; /* light lime-green text #BEEE6E */
+  --onbrand: 15 61 46;
+  --accent: 255 122 102;   /* coral #FF7A66 */
+  --accentink: 255 160 142;/* #FFA08E */
+  --onaccent: 42 26 20;
+  --c1: 36 54 33;          /* dark lime tint */
+  --c2: 64 38 32;          /* dark coral tint */
+  --ok: 74 222 128;
+  --danger: 255 120 120;
+  --deep: 30 86 64;        /* forest, for the chips and buttons that are forest in the bright theme */
+}
+
 input[type=checkbox], input[type=radio] { accent-color: rgb(var(--ink)); width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
 /* On/off switches: <input type="checkbox" role="switch">. Forest track with a lime knob when on. */
 input[type=checkbox][role=switch] { appearance: none; -webkit-appearance: none; position: relative; width: 54px; height: 32px; border-radius: 999px;
@@ -45,7 +71,7 @@ select option { background: rgb(var(--surface)); color: rgb(var(--ink)); }
 ::selection { background: rgb(var(--brand) / 0.35); }
 /* iPhones zoom the page when you tap a text box smaller than 16px, and it stays zoomed. Keep typing boxes at 16px on phones. */
 @media (max-width: 767px) {
-  input:not([type=checkbox]):not([type=radio]), textarea, select { font-size: 16px !important; }
+  input:not([type=checkbox]):not([type=radio]), textarea, select { font-size: max(16px, 1rem) !important; }
 }
 /* Room for the notch / Dynamic Island and the home bar when installed on the home screen. */
 .pt-safe { padding-top: env(safe-area-inset-top); }
@@ -54,23 +80,23 @@ select option { background: rgb(var(--surface)); color: rgb(var(--ink)); }
 
 @layer components {
   .card { @apply bg-surface rounded-[26px] p-4 shadow-card; }
-  .btn { @apply whitespace-nowrap inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[15px] font-bold transition active:scale-[0.95] disabled:opacity-50 disabled:active:scale-100; }
+  .btn { @apply whitespace-nowrap inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[0.9375rem] font-bold transition active:scale-[0.95] disabled:opacity-50 disabled:active:scale-100; }
   .btn-primary { @apply btn bg-brand text-onbrand hover:brightness-95; }
   .btn-coral { @apply btn bg-accent text-onaccent hover:brightness-105; }
   .btn-ghost { @apply btn bg-soft text-ink hover:brightness-95; }
   .btn-dark { @apply btn bg-ink text-cream hover:brightness-110; }
   .input { @apply w-full rounded-2xl border-[1.5px] border-mist bg-surface px-4 py-3 text-base text-ink outline-none transition placeholder:text-muted focus:border-brandink focus:ring-4 focus:ring-brand/40; }
-  .label { @apply block text-[13px] font-bold uppercase tracking-wide text-muted mb-1.5; }
-  .h1 { @apply font-display text-[28px] font-extrabold leading-tight tracking-tight; }
+  .label { @apply block text-[0.8125rem] font-bold uppercase tracking-wide text-muted mb-1.5; }
+  .h1 { @apply font-display text-[1.75rem] font-extrabold leading-tight tracking-tight; }
   .muted { @apply text-sm text-muted; }
-  .chip { @apply inline-flex min-h-10 items-center rounded-full border-[1.5px] px-4 py-1.5 text-[15px] font-bold transition active:scale-95; }
+  .chip { @apply inline-flex min-h-10 items-center rounded-full border-[1.5px] px-4 py-1.5 text-[0.9375rem] font-bold transition active:scale-95; }
   .chip-on { @apply chip border-ink bg-ink text-brand; }
   .chip-off { @apply chip border-mist bg-surface text-ink hover:border-ink/40; }
   .brand-text { @apply text-brandink; }
   .sec { @apply flex items-center justify-between font-display text-xl font-extrabold tracking-tight; }
   .sec a, .sec button { @apply font-sans text-sm font-bold tracking-normal text-brandink; }
-  .tag { @apply inline-block rounded-full border-[1.5px] border-mist px-3 py-1 text-[13px] font-bold text-muted; }
-  .menu { @apply absolute right-0 z-10 mt-1 overflow-hidden rounded-2xl border border-mist bg-surface py-1 text-[15px] shadow-pop; }
+  .tag { @apply inline-block rounded-full border-[1.5px] border-mist px-3 py-1 text-[0.8125rem] font-bold text-muted; }
+  .menu { @apply absolute right-0 z-10 mt-1 overflow-hidden rounded-2xl border border-mist bg-surface py-1 text-[0.9375rem] shadow-pop; }
   .menu > button, .menu > a { @apply block w-full px-4 py-2.5 text-left hover:bg-soft; }
 }
 
@@ -188,3 +214,27 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 @keyframes sk { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 .sk { background-color: rgb(var(--soft)); background-image: linear-gradient(90deg, transparent 0, rgb(var(--surface) / .7) 50%, transparent 100%);
   background-size: 50% 100%; background-repeat: no-repeat; animation: sk 1.3s ease-in-out infinite; }
+
+/* ---------- Accessibility ---------- */
+/* Text size (Settings > Appearance). All text sizes are in rem, so this scales every page; it also follows the browser's own font size. */
+html[data-text="l"] { font-size: 112.5%; }
+html[data-text="xl"] { font-size: 125%; }
+/* A clear focus ring for keyboard users on every control. */
+:where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible { outline: 3px solid rgb(var(--brandink)); outline-offset: 2px; }
+
+/* ---------- Dark theme fix-ups ---------- */
+/* In the bright theme "ink" fills are forest with lime or cream text. In dark, ink turns light, so keep those fills forest. */
+[data-theme="dark"] .bg-ink, [data-theme="dark"] .btn-dark, [data-theme="dark"] .chip-on { background-color: rgb(var(--deep)); border-color: rgb(var(--deep)); }
+[data-theme="dark"] .text-cream, [data-theme="dark"] .btn-dark { color: rgb(var(--ink)); }
+[data-theme="dark"] [class*="bg-ink/"] { background-color: rgb(0 0 0 / .6); }
+[data-theme="dark"] .bg-white { background-color: rgb(var(--surface)); }
+[data-theme="dark"] .bg-white\/70 { background-color: rgb(255 255 255 / .12); }
+/* Badge and tag colours written as fixed values in the bright theme. */
+[data-theme="dark"] .bg-\[\#FFE7A3\] { background-color: #4A3B12; border-color: #4A3B12; }
+[data-theme="dark"] .text-\[\#5C4300\] { color: #FFE08A; }
+[data-theme="dark"] .bg-\[\#E3EBC9\] { background-color: #2C3A26; border-color: #2C3A26; }
+[data-theme="dark"] .text-\[\#7A2A14\] { color: #FFB8A6; }
+[data-theme="dark"] .shadow-card { box-shadow: 0 0 0 1px rgb(var(--line) / .6); }
+[data-theme="dark"] .shadow-pop { box-shadow: 0 18px 40px -12px rgb(0 0 0 / .7); }
+[data-theme="dark"] .doodle-wall { color: rgb(var(--ink) / .05); }
+[data-theme="dark"] .chat-wall { background-color: rgb(var(--c1) / .35); }

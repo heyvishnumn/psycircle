@@ -287,14 +287,14 @@ export function RoomMiniBar() {
       <button className="flex min-w-0 flex-1 items-center gap-2.5 text-left" onClick={() => router.push(`/rooms/${S.id}`)}>
         <span className="eq shrink-0 text-brand" aria-hidden><i /><i /><i /><i /></span>
         <span className="min-w-0">
-          <span className="block text-[11px] font-bold uppercase tracking-wide text-brand">You&apos;re in a live room</span>
+          <span className="block text-[0.75rem] font-bold uppercase tracking-wide text-brand">You&apos;re in a live room</span>
           <span className="block truncate text-sm font-semibold">{S.room.title}</span>
         </span>
       </button>
       {S.canSpeak && <button data-haptic="tick" className="tap min-h-10 rounded-full bg-cream/15 px-3 text-sm font-bold" onClick={S.toggleMic}>{S.micOn ? "Mute" : "Unmute"}</button>}
       <button data-haptic="tick" className="tap relative min-h-10 rounded-full bg-brand px-3.5 text-sm font-bold text-onbrand" onClick={() => router.push(`/rooms/${S.id}`)} aria-label={S.chatUnread ? `Open room, ${S.chatUnread} new chat messages` : "Open room"}>
         Open
-        {S.chatUnread > 0 && <span className="absolute -right-1.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-onaccent ring-2 ring-ink" aria-hidden>{S.chatUnread > 9 ? "9+" : S.chatUnread}</span>}
+        {S.chatUnread > 0 && <span className="absolute -right-1.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[0.75rem] font-bold text-onaccent ring-2 ring-ink" aria-hidden>{S.chatUnread > 9 ? "9+" : S.chatUnread}</span>}
       </button>
       {S.mine?.role === "host"
         ? <button data-haptic="thud" className="tap min-h-10 rounded-full bg-accent px-3 text-sm font-bold text-onaccent" onClick={() => { if (confirm("End this room for everyone?")) S.endRoom(); }}>End</button>

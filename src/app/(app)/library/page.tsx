@@ -156,8 +156,8 @@ export default function Library() {
             {KINDS.map(([k, , plural]) => <button key={k} data-haptic="tick" onClick={() => setKind(kind === k ? "" : k)} className={`shrink-0 gap-1.5 ${kind === k ? "chip-on" : "chip-off"}`}><LibIcon name={k} size={16} />{plural}</button>)}
           </div>
           <div className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-5 sm:px-5" aria-label="Topic">
-            <button data-haptic="tick" onClick={() => setTopic("")} className={`shrink-0 !min-h-9 !px-3 !text-sm ${!topic ? "chip-on" : "chip-off"}`}>All topics</button>
-            {topics.map((t) => <button key={t.slug} data-haptic="tick" onClick={() => setTopic(topic === t.slug ? "" : t.slug)} className={`shrink-0 !min-h-9 !px-3 !text-sm ${topic === t.slug ? "chip-on" : "chip-off"}`}>#{t.name}</button>)}
+            <button data-haptic="tick" onClick={() => setTopic("")} className={`shrink-0 !min-h-10 !px-3 !text-sm ${!topic ? "chip-on" : "chip-off"}`}>All topics</button>
+            {topics.map((t) => <button key={t.slug} data-haptic="tick" onClick={() => setTopic(topic === t.slug ? "" : t.slug)} className={`shrink-0 !min-h-10 !px-3 !text-sm ${topic === t.slug ? "chip-on" : "chip-off"}`}>#{t.name}</button>)}
           </div>
           <div className="flex items-center gap-2 text-sm">
             <span className="text-muted">{items ? `${list.length} ${list.length === 1 ? "resource" : "resources"}` : "Loading…"}</span>
@@ -198,12 +198,12 @@ export default function Library() {
             const mine = r.author.id === me!.id;
             return (
               <article key={r.id} id={r.id} className="rise card !rounded-[28px] !p-[18px]" style={{ "--i": i } as React.CSSProperties}>
-                {r.hidden && <div className="mb-3 rounded-2xl bg-c2 px-3 py-2 text-[13px] font-semibold text-accentink">Hidden from members after reports. {me!.is_admin ? "Review it in the Reports tab." : "An admin will review it."}</div>}
+                {r.hidden && <div className="mb-3 rounded-2xl bg-c2 px-3 py-2 text-[0.8125rem] font-semibold text-accentink">Hidden from members after reports. {me!.is_admin ? "Review it in the Reports tab." : "An admin will review it."}</div>}
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-c1 px-2.5 py-1 text-[13px] font-bold text-brandink"><LibIcon name={r.kind} size={15} />{kindLabel(r.kind)}</span>
-                  <span className="min-w-0 truncate text-[13px] text-muted">{domainOf(r.url)}</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-c1 px-2.5 py-1 text-[0.8125rem] font-bold text-brandink"><LibIcon name={r.kind} size={15} />{kindLabel(r.kind)}</span>
+                  <span className="min-w-0 truncate text-[0.8125rem] text-muted">{domainOf(r.url)}</span>
                   <div className="relative ml-auto -mr-1.5">
-                    <button className="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-soft hover:text-ink" aria-label="More" onClick={() => setMenu(menu === r.id ? "" : r.id)}><Icon name="more" size={20} /></button>
+                    <button className="grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-soft hover:text-ink" aria-label="More" onClick={() => setMenu(menu === r.id ? "" : r.id)}><Icon name="more" size={20} /></button>
                     {menu === r.id && (
                       <div className="menu w-44">
                         <button onClick={() => { setMenu(""); copyLink(r); }}>Share in PsyHuddle</button>
@@ -213,11 +213,11 @@ export default function Library() {
                     )}
                   </div>
                 </div>
-                <a href={r.url} target="_blank" rel="noopener noreferrer nofollow ugc" className="group mt-2 flex items-start gap-1.5 text-[17px] font-bold leading-snug text-ink hover:underline">
+                <a href={r.url} target="_blank" rel="noopener noreferrer nofollow ugc" className="group mt-2 flex items-start gap-1.5 text-[1.0625rem] font-bold leading-snug text-ink hover:underline">
                   <span className="min-w-0 break-words">{r.title}</span>
                   <LibIcon name="external" size={16} className="mt-1 text-muted group-hover:text-ink" />
                 </a>
-                {r.description && <p className="mt-1.5 line-clamp-4 whitespace-pre-wrap text-[15px] leading-relaxed text-ink2">{r.description}</p>}
+                {r.description && <p className="mt-1.5 line-clamp-4 whitespace-pre-wrap text-[0.9375rem] leading-relaxed text-ink2">{r.description}</p>}
                 {r.topics.length > 0 && (
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {r.topics.map((t) => <button key={t} className="tag hover:border-ink/40" onClick={() => { setOnly(""); setTopic(t); }}>#{topicName(t)}</button>)}

@@ -25,13 +25,13 @@ export function PushSetup() {
         <div className="space-y-3 text-sm">
           {[["NEXT_PUBLIC_VAPID_PUBLIC_KEY", keys.pub], ["VAPID_PRIVATE_KEY", keys.priv]].map(([name, v]) => (
             <div key={name} className="rounded-2xl bg-cream p-3">
-              <div className="text-xs font-bold text-ink/60">Key name</div>
+              <div className="text-xs font-bold text-muted">Key name</div>
               <div className="flex items-center gap-2"><code className="flex-1 break-all font-semibold">{name}</code><button className="btn-ghost !py-1 text-xs" onClick={() => copy(name + " name", name)}>{copied === name + " name" ? "Copied" : "Copy"}</button></div>
-              <div className="mt-2 text-xs font-bold text-ink/60">Value</div>
+              <div className="mt-2 text-xs font-bold text-muted">Value</div>
               <div className="flex items-center gap-2"><code className="flex-1 break-all text-xs">{v}</code><button className="btn-ghost !py-1 text-xs" onClick={() => copy(name, v)}>{copied === name ? "Copied" : "Copy"}</button></div>
             </div>
           ))}
-          <p className="text-xs text-ink/55">Keep this page open until both are saved in Vercel. If you leave, just create new keys.</p>
+          <p className="text-xs text-muted">Keep this page open until both are saved in Vercel. If you leave, just create new keys.</p>
         </div>
       )}
     </div>

@@ -67,7 +67,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
           <span aria-hidden className="morph absolute -bottom-20 -right-8 h-44 w-44 bg-accent" style={{ animationDelay: "-3s" }} />
           {!self && !blocked && (
             <div className="absolute right-3 top-3">
-              <button className="grid h-10 w-10 place-items-center rounded-full bg-surface/85 text-ink backdrop-blur hover:bg-surface" aria-label="More options" onClick={() => setMore(!more)}><Icon name="more" size={20} /></button>
+              <button className="grid h-11 w-11 place-items-center rounded-full bg-surface/85 text-ink backdrop-blur hover:bg-surface" aria-label="More options" onClick={() => setMore(!more)}><Icon name="more" size={20} /></button>
               {more && (
                 <div className="menu w-48">
                   {conn?.status === "accepted" && <button onClick={async () => { setMore(false); if (confirm("Remove this connection?")) { await sb().from("connections").delete().eq("id", conn.id); load(); } }}>Remove connection</button>}
@@ -98,19 +98,19 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
           <div className="rise" style={{ "--i": 1 } as React.CSSProperties}>
             <h1 className="mt-2.5 text-2xl font-bold tracking-tight">{displayName(p)} <Verified p={p} size={22} /></h1>
             <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-muted"><Badge role={p.role} team={p.team_title} /><span>@{p.username}{seen[p.id] && <span className={isOnline(seen[p.id]) ? "font-semibold text-ok" : ""}> · {lastSeenText(seen[p.id])}</span>}</span></div>
-            {p.headline && <p className="mt-2 text-[15px] text-ink2">{p.headline}</p>}
+            {p.headline && <p className="mt-2 text-[0.9375rem] text-ink2">{p.headline}</p>}
             <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-muted">
               {p.organisation && !p.hide_organisation && <span className="flex items-center gap-1"><Icon name="briefcase" size={15} />{p.organisation}</span>}
               {(p.city || p.country) && <span className="flex items-center gap-1"><Icon name="pin" size={15} />{[p.city, p.country].filter(Boolean).join(", ")}</span>}
               {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="flex items-center gap-1 hover:text-brandink"><Icon name="phone" size={15} />{phone}</a>}
             </div>
             {p.role === "registered" && (p.accepts_referrals
-              ? <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-accent/15 px-3 py-1.5 text-[13px] font-semibold text-accentink"><i className="blink h-2 w-2 rounded-full bg-accent" />Open to referrals</span>
-              : <span className="mt-3 inline-block rounded-full bg-soft px-3 py-1.5 text-[13px] font-semibold text-muted">Not accepting referrals</span>)}
+              ? <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-accent/15 px-3 py-1.5 text-[0.8125rem] font-semibold text-accentink"><i className="blink h-2 w-2 rounded-full bg-accent" />Open to referrals</span>
+              : <span className="mt-3 inline-block rounded-full bg-soft px-3 py-1.5 text-[0.8125rem] font-semibold text-muted">Not accepting referrals</span>)}
           </div>
           <div className={`rise mt-4 grid rounded-[18px] bg-surface px-1 py-3.5 ${exp ? "grid-cols-2" : "grid-cols-1"}`} style={{ "--i": 2 } as React.CSSProperties}>
-            <div><b className="block text-[22px] font-bold">{count}</b><small className="text-[13px] text-muted">Connections</small></div>
-            {exp && <div><b className="block text-[22px] font-bold">{exp}</b><small className="text-[13px] text-muted">Experience</small></div>}
+            <div><b className="block text-[1.375rem] font-bold">{count}</b><small className="text-[0.8125rem] text-muted">Connections</small></div>
+            {exp && <div><b className="block text-[1.375rem] font-bold">{exp}</b><small className="text-[0.8125rem] text-muted">Experience</small></div>}
           </div>
           {self && photo && <p className="mt-2 text-sm text-ink2">{photo}</p>}
           {self && !p.avatar_url && !photo && <p className="mt-2 text-sm text-muted">Tap your picture to add a photo.</p>}
@@ -162,11 +162,11 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
         <div className="card"><div className="label">Registration</div><p>{p.not_registered ? "Not registered with any body" : p.licence_number ? `${p.licence_body ? bodyLabel(p.licence_body) : "Registered"} · ${p.licence_number}` : "Not provided"}</p>
           {p.verified_at
             ? <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-brandink"><Verified p={p} size={14} />Checked by PsyHuddle on {new Date(p.verified_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
-            : <p className="mt-1 text-xs text-ink/50">Self-reported. Not yet checked by PsyHuddle.</p>}</div>
+            : <p className="mt-1 text-xs text-muted">Self-reported. Not yet checked by PsyHuddle.</p>}</div>
       )}
       {jobs.length > 0 && (
         <div className="card"><div className="label">Experience</div>
-          {jobs.map((j) => <div key={j.id} className="py-1.5"><div className="font-semibold">{j.title}</div><div className="text-sm text-ink/60">{j.organisation} {j.start_date && `· ${j.start_date.slice(0, 7)} to ${j.end_date ? j.end_date.slice(0, 7) : "present"}`}</div></div>)}
+          {jobs.map((j) => <div key={j.id} className="py-1.5"><div className="font-semibold">{j.title}</div><div className="text-sm text-muted">{j.organisation} {j.start_date && `· ${j.start_date.slice(0, 7)} to ${j.end_date ? j.end_date.slice(0, 7) : "present"}`}</div></div>)}
         </div>
       )}
       {report && <ReportDialog userId={p.id} onClose={() => setReport(false)} />}

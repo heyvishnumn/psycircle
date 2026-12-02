@@ -95,8 +95,8 @@ export function FirstRunTour({ userId, auto }: { userId: string; auto: boolean }
       <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-roledescription="carousel" onClick={(e) => e.stopPropagation()}
         className="slidein relative w-full max-w-md outline-none overflow-hidden rounded-t-[32px] bg-surface pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-pop md:rounded-[32px] md:pb-5">
         <div className="flex items-center justify-between px-5 pt-4">
-          <span id="tour-title" className="text-[13px] font-bold uppercase tracking-wide text-muted">Welcome to PsyHuddle · {at + 1} of {CARDS.length}</span>
-          <button type="button" className="min-h-11 rounded-full px-3 text-[15px] font-bold text-muted hover:bg-soft hover:text-ink" onClick={close}>Skip</button>
+          <span id="tour-title" className="text-[0.8125rem] font-bold uppercase tracking-wide text-muted">Welcome to PsyHuddle · {at + 1} of {CARDS.length}</span>
+          <button type="button" className="min-h-11 rounded-full px-3 text-[0.9375rem] font-bold text-muted hover:bg-soft hover:text-ink" onClick={close}>Skip</button>
         </div>
 
         <div ref={track} onScroll={onScroll} className="no-bar flex snap-x snap-mandatory overflow-x-auto" aria-live="polite">
@@ -109,9 +109,9 @@ export function FirstRunTour({ userId, auto }: { userId: string; auto: boolean }
                 <span className="bob absolute bottom-5 left-1 h-3 w-3 rounded-full border-2 border-ink/30" style={{ animationDelay: "-1.4s" }} />
                 <span className={`relative ${c.blob.split(" ").slice(1).join(" ")}`}><Icon name={c.icon} size={64} /></span>
               </div>
-              <h2 className="font-display text-[26px] font-extrabold leading-tight tracking-tight">{c.title}</h2>
+              <h2 className="font-display text-[1.625rem] font-extrabold leading-tight tracking-tight">{c.title}</h2>
               <p className="mx-auto mt-2 max-w-xs text-base leading-relaxed text-ink2">{c.body}</p>
-              <Link href={c.href} onClick={close} tabIndex={i === at ? 0 : -1} className="mt-3 inline-flex min-h-11 items-center gap-1 text-[15px] font-bold text-brandink hover:underline">{c.cta}<Icon name="arrow" size={16} /></Link>
+              <Link href={c.href} onClick={close} tabIndex={i === at ? 0 : -1} className="mt-3 inline-flex min-h-11 items-center gap-1 text-[0.9375rem] font-bold text-brandink hover:underline">{c.cta}<Icon name="arrow" size={16} /></Link>
             </section>
           ))}
         </div>

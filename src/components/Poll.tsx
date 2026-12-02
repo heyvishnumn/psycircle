@@ -65,7 +65,7 @@ export function Poll({ p, me, onChanged }: { p: Post; me: Profile; onChanged: ()
 
   return (
     <section className="mb-3 rounded-[22px] bg-cream p-3" aria-label="Poll">
-      <div className="mb-2 flex items-center gap-1.5 px-1 text-[13px] font-bold text-brandink">
+      <div className="mb-2 flex items-center gap-1.5 px-1 text-[0.8125rem] font-bold text-brandink">
         <Icon name="chart" size={15} /> Poll <span className="font-normal text-muted">· Votes are anonymous</span>
       </div>
       <div className="space-y-2">
@@ -76,13 +76,13 @@ export function Poll({ p, me, onChanged }: { p: Post; me: Profile; onChanged: ()
           if (!showResults) {
             return (
               <button key={o.id} data-haptic="tick" disabled={busy} onClick={() => vote(o.id)}
-                className="tap flex min-h-12 w-full items-center rounded-2xl border-[1.5px] border-brandink/40 bg-surface px-4 py-2 text-left text-[15px] font-semibold text-ink transition-colors hover:border-brandink hover:bg-soft disabled:opacity-60">
+                className="tap flex min-h-12 w-full items-center rounded-2xl border-[1.5px] border-brandink/40 bg-surface px-4 py-2 text-left text-[0.9375rem] font-semibold text-ink transition-colors hover:border-brandink hover:bg-soft disabled:opacity-60">
                 {o.label}
               </button>
             );
           }
           return (
-            <div key={o.id} className="relative flex min-h-12 items-center gap-2 overflow-hidden rounded-2xl bg-surface px-4 py-2 text-[15px]"
+            <div key={o.id} className="relative flex min-h-12 items-center gap-2 overflow-hidden rounded-2xl bg-surface px-4 py-2 text-[0.9375rem]"
               aria-label={`${o.label}: ${pct}%${chosen ? ", your vote" : ""}`}>
               <span aria-hidden className={`absolute inset-y-0 left-0 transition-[width] duration-500 ease-out ${chosen ? "bg-brand" : n === top && n > 0 ? "bg-brand/45" : "bg-soft"}`} style={{ width: `${pct}%` }} />
               <span className={`relative min-w-0 flex-1 ${chosen || (closed && n === top && n > 0) ? "font-bold" : "font-medium"}`}>
@@ -93,7 +93,7 @@ export function Poll({ p, me, onChanged }: { p: Post; me: Profile; onChanged: ()
           );
         })}
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-[13px] text-muted">
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-[0.8125rem] text-muted">
         <span>{total} {total === 1 ? "vote" : "votes"}</span>
         <span aria-hidden>·</span>
         <span className={closed ? "font-semibold text-ink2" : ""}>{timeLeft(p.poll_closes_at!)}</span>

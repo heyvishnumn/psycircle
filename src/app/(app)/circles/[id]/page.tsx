@@ -132,14 +132,14 @@ export default function CirclePage({ params }: { params: Promise<{ id: string }>
 
       <div className="card relative overflow-hidden">
         <span className="aura" aria-hidden />
-        <div className="relative flex flex-wrap items-center gap-2 text-[13px] font-bold">
+        <div className="relative flex flex-wrap items-center gap-2 text-[0.8125rem] font-bold">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1 text-brand"><Icon name="circle" size={15} />Supervision circle</span>
           <span className="tag">{STYLE[c.style].label}</span>
           {c.archived_at && <span className="rounded-full bg-danger/10 px-3 py-1 text-danger">Closed</span>}
         </div>
-        <h1 className="relative mt-3 font-display text-[28px] font-extrabold leading-tight tracking-tight">{c.name}</h1>
-        {at && !c.archived_at && <div className="relative mt-1 text-[16px] font-semibold text-brandink">{repeatLabel(c, at)} · {c.duration_min} min</div>}
-        {c.about && <p className="relative mt-3 whitespace-pre-wrap text-[15px] text-ink2">{c.about}</p>}
+        <h1 className="relative mt-3 font-display text-[1.75rem] font-extrabold leading-tight tracking-tight">{c.name}</h1>
+        {at && !c.archived_at && <div className="relative mt-1 text-[1rem] font-semibold text-brandink">{repeatLabel(c, at)} · {c.duration_min} min</div>}
+        {c.about && <p className="relative mt-3 whitespace-pre-wrap text-[0.9375rem] text-ink2">{c.about}</p>}
         {leadP && <Link href={`/u/${leadP.username}`} className="relative mt-4 flex items-center gap-2.5"><Avatar p={leadP} size={36} /><span className="text-sm"><span className="block font-semibold">{displayName(leadP)}</span><span className="text-muted">Lead · {ROLE_LABEL[leadP.role]}</span></span></Link>}
         {member && (
           <div className="relative mt-4 flex flex-wrap gap-2">
@@ -152,7 +152,7 @@ export default function CirclePage({ params }: { params: Promise<{ id: string }>
       {!member && !c.archived_at && (
         <div className="card slidein space-y-3">
           <h2 className="sec">Join this circle</h2>
-          <p className="text-[15px] text-ink2">You&apos;ll be added to the group chat and get a reminder before every meeting{at ? `. Next one: ${whenLabel(at)}` : ""}.</p>
+          <p className="text-[0.9375rem] text-ink2">You&apos;ll be added to the group chat and get a reminder before every meeting{at ? `. Next one: ${whenLabel(at)}` : ""}.</p>
           <PledgeBox checked={agree} onChange={setAgree} />
           <div className="flex flex-wrap gap-2">
             <button className="btn-primary" data-haptic="join" disabled={!agree || !!busy} onClick={join}>{busy === "join" ? "Joining…" : "Agree and join"}</button>
@@ -166,8 +166,8 @@ export default function CirclePage({ params }: { params: Promise<{ id: string }>
         <div className="card relative space-y-3 overflow-hidden">
           {live ? (
             <>
-              <div className="flex items-center gap-2"><span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-[13px] font-bold text-onaccent"><span className="eq" aria-hidden><i /><i /><i /><i /></span>Meeting now</span></div>
-              <p className="text-[15px] text-ink2">The circle is meeting in its private voice room.</p>
+              <div className="flex items-center gap-2"><span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-[0.8125rem] font-bold text-onaccent"><span className="eq" aria-hidden><i /><i /><i /><i /></span>Meeting now</span></div>
+              <p className="text-[0.9375rem] text-ink2">The circle is meeting in its private voice room.</p>
               <Link href={`/rooms/${live.room_id}`} data-haptic="join" className="btn-coral w-full"><Icon name="mic" size={18} />Join the meeting</Link>
             </>
           ) : next && at ? (
@@ -175,13 +175,13 @@ export default function CirclePage({ params }: { params: Promise<{ id: string }>
               <h2 className="sec">Next meeting</h2>
               <div className="flex items-center gap-3">
                 <span className="grid h-16 w-14 shrink-0 place-content-center rounded-2xl bg-brand text-center text-onbrand">
-                  <span className="text-[12px] font-extrabold uppercase tracking-wide">{new Date(at).toLocaleDateString(undefined, { month: "short" })}</span>
-                  <span className="font-display text-[24px] font-extrabold leading-none">{new Date(at).getDate()}</span>
+                  <span className="text-[0.75rem] font-extrabold uppercase tracking-wide">{new Date(at).toLocaleDateString(undefined, { month: "short" })}</span>
+                  <span className="font-display text-[1.5rem] font-extrabold leading-none">{new Date(at).getDate()}</span>
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-[17px] font-bold">{whenLabel(at)}</span>
-                  <span className="block text-[13px] text-muted">{untilLabel(at)} · your time ({tzName()})</span>
-                  <span className="block text-[13px] text-muted">{next.scheduled_room_rsvps.filter((r) => r.going).length + 1} going</span>
+                  <span className="block text-[1.0625rem] font-bold">{whenLabel(at)}</span>
+                  <span className="block text-[0.8125rem] text-muted">{untilLabel(at)} · your time ({tzName()})</span>
+                  <span className="block text-[0.8125rem] text-muted">{next.scheduled_room_rsvps.filter((r) => r.going).length + 1} going</span>
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -191,7 +191,7 @@ export default function CirclePage({ params }: { params: Promise<{ id: string }>
                   : <button className="btn-ghost" disabled={!!busy} onClick={() => rsvp(true)}><Icon name="check" size={16} />I&apos;ll be there</button>)}
                 {lead && <button className="btn-ghost" disabled={!!busy} onClick={skip}>Skip this one</button>}
               </div>
-              <p className="text-[13px] text-muted">Any member can start the room. Everyone gets a reminder 15 minutes before and an alert when it goes live.</p>
+              <p className="text-[0.8125rem] text-muted">Any member can start the room. Everyone gets a reminder 15 minutes before and an alert when it goes live.</p>
             </>
           ) : <p className="muted">Planning the next meeting…</p>}
           {err && <p className="rounded-2xl bg-danger/10 px-3 py-2 text-sm text-danger">{err}</p>}
@@ -213,9 +213,9 @@ export default function CirclePage({ params }: { params: Promise<{ id: string }>
               <Link href={`/u/${m.p.username}`} className="flex min-w-0 flex-1 items-center gap-3">
                 <Avatar p={m.p} size={40} />
                 <span className="min-w-0"><span className="block truncate font-semibold">{displayName(m.p)}{m.user_id === me.id && <span className="font-normal text-muted"> (you)</span>}</span>
-                  <span className="block truncate text-[13px] text-muted">{m.user_id === c.lead ? "Lead · " : ""}{ROLE_LABEL[m.p.role]}</span></span>
+                  <span className="block truncate text-[0.8125rem] text-muted">{m.user_id === c.lead ? "Lead · " : ""}{ROLE_LABEL[m.p.role]}</span></span>
               </Link>
-              {lead && m.user_id !== me.id && <button className="tap grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-soft hover:text-danger" aria-label={`Remove ${displayName(m.p)}`} disabled={!!busy} onClick={() => remove(m.user_id, displayName(m.p))}><Icon name="x" size={18} /></button>}
+              {lead && m.user_id !== me.id && <button className="tap grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-soft hover:text-danger" aria-label={`Remove ${displayName(m.p)}`} disabled={!!busy} onClick={() => remove(m.user_id, displayName(m.p))}><Icon name="x" size={18} /></button>}
             </div>
           ))}
         </div>

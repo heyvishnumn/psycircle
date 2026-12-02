@@ -65,7 +65,7 @@ export function ReferralDirectory({ me, f, setF, onChoose }: { me: Profile; f: D
         </div>
       )}
 
-      <div className="text-[13px] text-muted" aria-live="polite">
+      <div className="text-[0.8125rem] text-muted" aria-live="polite">
         {found === null ? "Searching…" : found.length === 0 ? "" : `${found.length === 30 ? "30+" : found.length} registered psycholog${found.length === 1 ? "ist" : "ists"} accepting referrals`}
       </div>
       {found && found.length === 0 && (
@@ -92,7 +92,7 @@ function DirRow({ p, f, onChoose }: { p: Profile; f: DirFilters; onChoose: () =>
       <Link href={`/u/${p.username}`} className="shrink-0"><Avatar p={p} /></Link>
       <div className="min-w-0 flex-1 space-y-1">
         <Link href={`/u/${p.username}`} className="block truncate font-semibold">{displayName(p)}</Link>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink/60">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
           <Badge role={p.role} team={p.team_title} />{place && <span>📍 {place}</span>}
         </div>
         {(modes.length > 0 || (p.languages || []).length > 0) && (
@@ -100,8 +100,8 @@ function DirRow({ p, f, onChoose }: { p: Profile; f: DirFilters; onChoose: () =>
         )}
         {specs.length > 0 && (
           <div className="flex flex-wrap gap-1">
-            {specs.map((s) => <span key={s} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${s === f.specialty ? "bg-brand/20 text-ink" : "bg-soft text-ink2"}`}>{s}</span>)}
-            {more > 0 && <span className="px-1 text-[11px] text-muted">+{more} more</span>}
+            {specs.map((s) => <span key={s} className={`rounded-full px-2 py-0.5 text-[0.75rem] font-semibold ${s === f.specialty ? "bg-brand/20 text-ink" : "bg-soft text-ink2"}`}>{s}</span>)}
+            {more > 0 && <span className="px-1 text-[0.75rem] text-muted">+{more} more</span>}
           </div>
         )}
       </div>

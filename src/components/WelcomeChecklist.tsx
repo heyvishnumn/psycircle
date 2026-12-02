@@ -104,16 +104,16 @@ export function WelcomeChecklist({ follows, onPickTopics, onShown }: { follows: 
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <h2 id="welcome-h" className="font-display text-xl font-extrabold tracking-tight">{allDone ? "You're all set" : "Welcome to the huddle"}</h2>
-          <p className="text-[13px] text-muted">{allDone ? "Thanks for settling in. The circle is better with you in it." : `Four quick steps to make PsyHuddle feel like yours.${open ? "" : " Here's the next one."}`}</p>
+          <p className="text-[0.8125rem] text-muted">{allDone ? "Thanks for settling in. The circle is better with you in it." : `Four quick steps to make PsyHuddle feel like yours.${open ? "" : " Here's the next one."}`}</p>
         </div>
-        <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted hover:bg-cream hover:text-ink" aria-label="Hide welcome steps" onClick={hide}><Icon name="x" size={18} /></button>
+        <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:bg-cream hover:text-ink" aria-label="Hide welcome steps" onClick={hide}><Icon name="x" size={18} /></button>
       </div>
 
       <div className="flex items-center gap-3" role="progressbar" aria-label="Welcome steps done" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={doneCount}>
         <div className="flex flex-1 gap-1.5" aria-hidden>
           {steps.map((s) => <span key={s.key} className={`h-2 flex-1 rounded-full transition-colors duration-500 ${s.done ? "bg-brand" : "bg-mist"}`} />)}
         </div>
-        <span className="shrink-0 text-[13px] font-bold">{doneCount} of {steps.length}</span>
+        <span className="shrink-0 text-[0.8125rem] font-bold">{doneCount} of {steps.length}</span>
       </div>
 
       {allDone ? (
@@ -127,10 +127,10 @@ export function WelcomeChecklist({ follows, onPickTopics, onShown }: { follows: 
                   <Icon name={s.done ? "check" : s.icon} size={18} />
                 </span>
                 <span className="min-w-0 flex-1 text-left">
-                  <span className={`block text-[15px] font-bold ${s.done ? "text-muted line-through decoration-2" : ""}`}>{s.title}</span>
-                  <span className="block text-[13px] leading-snug text-muted">{s.sub}</span>
+                  <span className={`block text-[0.9375rem] font-bold ${s.done ? "text-muted line-through decoration-2" : ""}`}>{s.title}</span>
+                  <span className="block text-[0.8125rem] leading-snug text-muted">{s.sub}</span>
                 </span>
-                {!s.done && <span className={`shrink-0 ${s.key === next ? "btn-primary" : "btn-ghost"} !min-h-9 !px-3.5 !py-1 text-sm`}>{s.cta}</span>}
+                {!s.done && <span className={`shrink-0 ${s.key === next ? "btn-primary" : "btn-ghost"} !min-h-10 !px-3.5 !py-1 text-sm`}>{s.cta}</span>}
               </>
             );
             const cls = "tap flex w-full items-center gap-3 rounded-2xl px-1 py-2 hover:bg-cream/60";

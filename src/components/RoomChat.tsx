@@ -27,7 +27,7 @@ export function RoomChatLine() {
               <span className="min-w-0 truncate text-ink/85">{m.body}</span>
             </span>
           ))}
-          {S.chatUnread > 0 && <span className="block pt-0.5 text-[11px] font-bold text-accentink">{S.chatUnread} new · tap to open chat</span>}
+          {S.chatUnread > 0 && <span className="block pt-0.5 text-[0.75rem] font-bold text-accentink">{S.chatUnread} new · tap to open chat</span>}
         </span>
       )}
     </button>
@@ -68,7 +68,7 @@ export function RoomChatSheet() {
               <span className="grid h-10 w-10 place-items-center rounded-full bg-brand text-onbrand"><Icon name="chat" size={18} /></span>
               <div className="min-w-0 flex-1">
                 <div className="font-bold">Room chat</div>
-                <div className="text-[13px] text-muted">{S.room?.is_private ? "Only people in this private room can see this." : "Everyone in the room can see this."} Cleared when the room ends.</div>
+                <div className="text-[0.8125rem] text-muted">{S.room?.is_private ? "Only people in this private room can see this." : "Everyone in the room can see this."} Cleared when the room ends.</div>
               </div>
               <button className="grid h-11 w-11 place-items-center rounded-full text-ink hover:bg-surface" aria-label="Close chat" onClick={close}><Icon name="x" size={18} /></button>
             </div>
@@ -89,7 +89,7 @@ export function RoomChatSheet() {
                       onClick={(e) => { e.stopPropagation(); setMenu(menu?.id === m.id ? null : m); }} aria-label={`Message from ${mine ? "you" : firstName(m)}. Tap for options`}>
                       {!mine && <span className="block text-xs font-bold text-brandink">{m.profiles ? displayName(m.profiles) : "Member"}</span>}
                       <span className="block whitespace-pre-wrap break-words">{m.body}</span>
-                      <span className={`mt-0.5 block text-right text-[10px] ${mine ? "text-onbrand/60" : "text-ink/40"}`}>{timeAgo(m.created_at)}</span>
+                      <span className={`mt-0.5 block text-right text-[0.75rem] ${mine ? "text-onbrand/80" : "text-muted"}`}>{timeAgo(m.created_at)}</span>
                     </button>
                     {menu?.id === m.id && (
                       <div className={`slidein absolute top-full z-10 mt-1 flex gap-1 rounded-2xl border border-mist bg-surface p-1 shadow-pop ${mine ? "right-0" : "left-9"}`} onClick={(e) => e.stopPropagation()}>

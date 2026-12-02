@@ -88,7 +88,7 @@ export function ModerationPanel({ onCount }: { onCount?: (n: number) => void }) 
   const count = (k: string) => flags.filter((f) => f.status === k).length;
   const shownFlags = flags.filter((f) => f.status === filter);
   const shownTerms = terms.filter((t) => !q || t.term.includes(q.toLowerCase()) || (t.note || "").toLowerCase().includes(q.toLowerCase()));
-  const chip = (on: boolean) => `${on ? "chip-on" : "chip-off"} !min-h-9 !px-3 text-sm`;
+  const chip = (on: boolean) => `${on ? "chip-on" : "chip-off"} !min-h-10 !px-3 text-sm`;
 
   return (
     <div className="space-y-3">
@@ -159,7 +159,7 @@ export function ModerationPanel({ onCount }: { onCount?: (n: number) => void }) 
                 <select className="rounded-full border-[1.5px] border-mist bg-surface px-2 py-1 text-sm" value={t.action} onChange={(e) => setTermAction(t, e.target.value as Term["action"])} aria-label={`What to do with ${t.term}`}>
                   <option value="block">Block</option><option value="flag">Flag</option>
                 </select>
-                <button className="grid h-9 w-9 place-items-center rounded-full text-muted hover:text-danger" aria-label={`Remove ${t.term}`} onClick={() => removeWord(t)}>×</button>
+                <button className="grid h-11 w-11 place-items-center rounded-full text-muted hover:text-danger" aria-label={`Remove ${t.term}`} onClick={() => removeWord(t)}>×</button>
               </div>
             ))}
             {shownTerms.length === 0 && <p className="py-3 text-sm text-muted">No words match.</p>}

@@ -45,9 +45,9 @@ export function TopicsSheet({ topics, follows, onToggle, onClose }: { topics: To
         <div className="flex items-center border-b border-mist px-5 py-3">
           <div>
             <h2 className="font-bold">Topics you follow</h2>
-            <p className="text-[13px] text-muted">{follows.length ? `${follows.length} followed. Their posts fill your Following feed.` : "Tap topics to follow them."}</p>
+            <p className="text-[0.8125rem] text-muted">{follows.length ? `${follows.length} followed. Their posts fill your Following feed.` : "Tap topics to follow them."}</p>
           </div>
-          <button className="ml-auto grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-cream" aria-label="Close" onClick={onClose}><Icon name="x" size={18} /></button>
+          <button className="ml-auto grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-cream" aria-label="Close" onClick={onClose}><Icon name="x" size={18} /></button>
         </div>
         <div className="flex max-h-[55vh] flex-wrap gap-2 overflow-y-auto p-5">
           {topics.map((t) => {

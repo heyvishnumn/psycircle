@@ -97,7 +97,7 @@ export default function Research() {
           <h2 className="sec">New research post</h2>
           <div><label className="label">What are you looking for?</label>
             <div className="flex flex-wrap gap-2">{(Object.keys(RESEARCH_KINDS) as ResearchKind[]).map((k) => (
-              <button type="button" key={k} data-haptic="tick" onClick={() => setForm({ ...form, kind: k })} className={`${form.kind === k ? "chip-on" : "chip-off"} !min-h-9 !px-3 !text-sm`}>{RESEARCH_KINDS[k].label}</button>
+              <button type="button" key={k} data-haptic="tick" onClick={() => setForm({ ...form, kind: k })} className={`${form.kind === k ? "chip-on" : "chip-off"} !min-h-10 !px-3 !text-sm`}>{RESEARCH_KINDS[k].label}</button>
             ))}</div></div>
           <div><label className="label">Title</label><input className="input" maxLength={140} placeholder={form.kind === "participants" ? "e.g. Survey on sleep and exam stress (18-25)" : "e.g. Co-author for a scoping review on screen time"} value={form.title} onChange={set("title")} /></div>
           <div><label className="label">Details</label><textarea className="input min-h-28" maxLength={3000} placeholder={form.kind === "participants" ? "Who can take part, what it involves, how long it takes, and your ethics approval if you have one." : "What the project is, what you need, and the time it may take."} value={form.body} onChange={set("body")} /></div>
@@ -108,7 +108,7 @@ export default function Research() {
             <div><label className="label">Closes on (optional)</label><input type="date" className="input" min={today} value={form.deadline} onChange={set("deadline")} /></div>
           </div>
           <div><label className="label">Link (optional, e.g. form or study page)</label><input className="input" type="url" maxLength={300} placeholder="https://" value={form.link} onChange={set("link")} /></div>
-          <p className="text-[13px] text-muted">Never include client or participant names or anything that could identify them.</p>
+          <p className="text-[0.8125rem] text-muted">Never include client or participant names or anything that could identify them.</p>
           {err && <p role="alert" className="rounded-2xl bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">{err}</p>}
           <div className="flex gap-2"><button type="button" className="btn-ghost flex-1" onClick={() => { setComposing(false); setErr(""); }}>Cancel</button><button data-haptic="send" className="btn-primary flex-1" disabled={busy}>{busy ? "Posting…" : "Post"}</button></div>
         </form>
@@ -116,9 +116,9 @@ export default function Research() {
 
       <div className="space-y-2">
         <div className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-5 sm:px-5">
-          <button data-haptic="tick" onClick={() => setKind("")} className={`${kind === "" ? "chip-on" : "chip-off"} !min-h-9 shrink-0 !px-3 !text-sm`}>All</button>
+          <button data-haptic="tick" onClick={() => setKind("")} className={`${kind === "" ? "chip-on" : "chip-off"} !min-h-10 shrink-0 !px-3 !text-sm`}>All</button>
           {(Object.keys(RESEARCH_KINDS) as ResearchKind[]).map((k) => (
-            <button key={k} data-haptic="tick" onClick={() => setKind(k)} className={`${kind === k ? "chip-on" : "chip-off"} !min-h-9 shrink-0 !px-3 !text-sm`}>{RESEARCH_KINDS[k].short}</button>
+            <button key={k} data-haptic="tick" onClick={() => setKind(k)} className={`${kind === k ? "chip-on" : "chip-off"} !min-h-10 shrink-0 !px-3 !text-sm`}>{RESEARCH_KINDS[k].short}</button>
           ))}
         </div>
         <div className="flex items-center gap-2">
@@ -146,7 +146,7 @@ export default function Research() {
                 {!p.open && <span className="rounded-full bg-soft px-2.5 py-1 text-xs font-bold text-ink2">Closed</span>}
               </div>
               <div className="relative">
-                <button className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-soft hover:text-ink" aria-label="More options" onClick={() => setMenu(menu === p.id ? "" : p.id)}><Icon name="more" size={20} /></button>
+                <button className="grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-soft hover:text-ink" aria-label="More options" onClick={() => setMenu(menu === p.id ? "" : p.id)}><Icon name="more" size={20} /></button>
                 {menu === p.id && (
                   <div className="menu w-44">
                     {own ? (

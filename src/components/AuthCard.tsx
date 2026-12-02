@@ -33,7 +33,7 @@ export function LinkedInButton({ label = "Continue with LinkedIn" }: { label?: s
   );
 }
 export function Divider() {
-  return <div className="my-4 flex items-center gap-3 text-xs text-ink/40"><div className="h-px flex-1 bg-mist" />or<div className="h-px flex-1 bg-mist" /></div>;
+  return <div className="my-4 flex items-center gap-3 text-xs text-muted"><div className="h-px flex-1 bg-mist" />or<div className="h-px flex-1 bg-mist" /></div>;
 }
 export function ErrorText({ msg }: { msg: string }) {
   return msg ? <p className="mt-3 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{msg}</p> : null;

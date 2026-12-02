@@ -17,7 +17,7 @@ export function PledgeBox({ checked, onChange }: { checked: boolean; onChange: (
   return (
     <label className={`flex cursor-pointer gap-3 rounded-2xl border-[1.5px] p-3.5 transition ${checked ? "border-brandink bg-brand/20" : "border-mist bg-surface"}`}>
       <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[rgb(var(--brandink))]" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span className="text-[15px] leading-snug"><b className="block">Keep clients anonymous</b>{PLEDGE}</span>
+      <span className="text-[0.9375rem] leading-snug"><b className="block">Keep clients anonymous</b>{PLEDGE}</span>
     </label>
   );
 }
@@ -26,7 +26,7 @@ export function PledgeBox({ checked, onChange }: { checked: boolean; onChange: (
 export function CircleRoomNote({ circleId }: { circleId: string }) {
   const [open, setOpen] = useState(true);
   if (!open) return (
-    <button onClick={() => setOpen(true)} className="mx-auto mt-3 flex items-center gap-1.5 rounded-full bg-c2 px-3 py-1.5 text-[13px] font-bold text-ink">
+    <button onClick={() => setOpen(true)} className="mx-auto mt-3 flex items-center gap-1.5 rounded-full bg-c2 px-3 py-1.5 text-[0.8125rem] font-bold text-ink">
       <Icon name="shield" size={15} />No client identifiers
     </button>
   );
@@ -62,7 +62,7 @@ export function InvitePicker({ exclude, picked, setPicked, room }: { exclude: Se
   if (friends.length === 0) return <p className="muted">You can invite your connections. Connect with people in <Link href="/network" className="font-bold text-brandink">Network</Link> first.</p>;
   return (
     <div className="space-y-2">
-      <p className="text-[13px] text-muted">{room > 0 ? `${room - picked.size} of ${room} seats left. ` : "The circle is full. "}Only your connections are listed. They&apos;ll get an invite to accept.</p>
+      <p className="text-[0.8125rem] text-muted">{room > 0 ? `${room - picked.size} of ${room} seats left. ` : "The circle is full. "}Only your connections are listed. They&apos;ll get an invite to accept.</p>
       {friends.length > 6 && <input className="input !py-2.5" placeholder="Search your connections" value={q} onChange={(e) => setQ(e.target.value)} />}
       <div className="max-h-72 space-y-0.5 overflow-y-auto">
         {list.map((f) => {
@@ -73,7 +73,7 @@ export function InvitePicker({ exclude, picked, setPicked, room }: { exclude: Se
               <input type="checkbox" disabled={full} className="h-5 w-5 shrink-0 accent-[rgb(var(--brandink))]" checked={on}
                 onChange={(e) => { const s = new Set(picked); if (e.target.checked) s.add(f.id); else s.delete(f.id); setPicked(s); }} />
               <Avatar p={f} size={34} />
-              <span className="min-w-0"><span className="block truncate text-sm font-semibold">{displayName(f)}</span><span className="block truncate text-[12px] text-muted">{ROLE_LABEL[f.role]}</span></span>
+              <span className="min-w-0"><span className="block truncate text-sm font-semibold">{displayName(f)}</span><span className="block truncate text-[0.75rem] text-muted">{ROLE_LABEL[f.role]}</span></span>
             </label>
           );
         })}
@@ -152,7 +152,7 @@ export function CircleForm({ circle, nextAt, onDone }: { circle?: Circle; nextAt
           {(Object.keys(STYLE) as CircleStyle[]).map((k) => (
             <button key={k} type="button" data-haptic="tick" onClick={() => setStyle(k)} aria-pressed={style === k}
               className={`rounded-2xl border p-3 text-left text-sm transition ${style === k ? "border-ink bg-brand text-onbrand" : "border-mist text-muted"}`}>
-              <b className="block text-[15px]">{STYLE[k].label}</b>{STYLE[k].hint}
+              <b className="block text-[0.9375rem]">{STYLE[k].label}</b>{STYLE[k].hint}
             </button>
           ))}
         </div>
@@ -160,7 +160,7 @@ export function CircleForm({ circle, nextAt, onDone }: { circle?: Circle; nextAt
       <div className="grid gap-3 sm:grid-cols-2">
         <div><label className="label" htmlFor="cw">{circle ? "Next meeting" : "First meeting"}</label>
           <input id="cw" type="datetime-local" className="input" required min={circle ? undefined : toLocalInput(new Date())} value={when} onChange={(e) => setWhen(e.target.value)} />
-          <p className="mt-1 text-[13px] text-muted">Your time ({tzName()}). Members see it in their own time.</p></div>
+          <p className="mt-1 text-[0.8125rem] text-muted">Your time ({tzName()}). Members see it in their own time.</p></div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-1">
           <div><label className="label" htmlFor="cr">Repeats</label>
             <select id="cr" className="input" value={every} onChange={(e) => setEvery(+e.target.value as 7 | 14 | 28)}>
@@ -175,7 +175,7 @@ export function CircleForm({ circle, nextAt, onDone }: { circle?: Circle; nextAt
       {!circle && (
         <div>
           <div className="label">Invite people ({picked.size})</div>
-          <p className="mb-2 text-[13px] text-muted">Circles work best with 4 to 8 people. You can also invite later.</p>
+          <p className="mb-2 text-[0.8125rem] text-muted">Circles work best with 4 to 8 people. You can also invite later.</p>
           <InvitePicker exclude={new Set()} picked={picked} setPicked={setPicked} room={MAX_SEATS - 1} />
         </div>
       )}
@@ -193,17 +193,17 @@ export function CircleTile({ c, i = 0 }: { c: CircleCard; i?: number }) {
     <Link href={`/circles/${c.id}`} data-haptic="tick" style={{ "--i": i } as React.CSSProperties}
       className="tap rise relative block overflow-hidden rounded-[26px] bg-surface p-4 shadow-card">
       <span className={`aura ${i % 2 ? "peach" : ""}`} aria-hidden />
-      <span className="relative flex flex-wrap items-center gap-1.5 text-[13px] font-bold">
+      <span className="relative flex flex-wrap items-center gap-1.5 text-[0.8125rem] font-bold">
         {c.archived_at ? <span className="tag !py-0.5">Closed</span>
           : c.live ? <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-0.5 text-onaccent"><span className="eq !h-2.5" aria-hidden><i /><i /><i /></span>Meeting now</span>
           : at ? <span className="rounded-full bg-brand px-2.5 py-0.5 text-onbrand">Next: {whenLabel(at)}</span> : null}
         <span className="tag !py-0.5">{STYLE[c.style].label}</span>
       </span>
-      <span className="relative mt-2 block font-display text-[20px] font-extrabold leading-snug tracking-tight">{c.name}</span>
-      {at && !c.archived_at && <span className="relative block text-[13px] text-muted">{repeatLabel(c, at)} · {untilLabel(at)}</span>}
+      <span className="relative mt-2 block font-display text-[1.25rem] font-extrabold leading-snug tracking-tight">{c.name}</span>
+      {at && !c.archived_at && <span className="relative block text-[0.8125rem] text-muted">{repeatLabel(c, at)} · {untilLabel(at)}</span>}
       <span className="relative mt-3 flex items-center gap-2">
         <span className="flex -space-x-2">{c.circle_members.slice(0, 6).map((m) => <Avatar key={m.user_id} p={m.p} size={30} className="ring-2 ring-surface" />)}</span>
-        <span className="text-[13px] font-semibold text-muted">{c.circle_members.length} of {MAX_SEATS}</span>
+        <span className="text-[0.8125rem] font-semibold text-muted">{c.circle_members.length} of {MAX_SEATS}</span>
       </span>
     </Link>
   );
@@ -228,10 +228,10 @@ export function CirclesEntry() {
     <Link href="/circles" data-haptic="tick" className="tap relative flex items-center gap-3.5 overflow-hidden rounded-[26px] bg-ink p-4 text-cream shadow-card">
       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand text-onbrand"><Icon name="circle" size={26} /></span>
       <span className="min-w-0 flex-1">
-        <span className="block font-display text-[18px] font-extrabold leading-tight tracking-tight text-brand">Supervision circles</span>
-        <span className="block text-[13px] leading-snug opacity-85">{sub}</span>
+        <span className="block font-display text-[1.125rem] font-extrabold leading-tight tracking-tight text-brand">Supervision circles</span>
+        <span className="block text-[0.8125rem] leading-snug opacity-85">{sub}</span>
       </span>
-      {info?.invites ? <span className="grid h-7 min-w-7 place-items-center rounded-full bg-accent px-2 text-[13px] font-extrabold text-onaccent">{info.invites}</span> : <Icon name="back" size={20} className="rotate-180 opacity-80" />}
+      {info?.invites ? <span className="grid h-7 min-w-7 place-items-center rounded-full bg-accent px-2 text-[0.8125rem] font-extrabold text-onaccent">{info.invites}</span> : <Icon name="back" size={20} className="rotate-180 opacity-80" />}
     </Link>
   );
 }
