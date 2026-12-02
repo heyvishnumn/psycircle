@@ -1,4 +1,5 @@
 "use client";
+import { TOUR_EVENT } from "@/components/Tour";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
@@ -82,6 +83,11 @@ export default function Settings() {
         <label className="flex items-center justify-between gap-3 text-[15px]"><span>Animations <span className="block text-[13px] text-muted">{reduced ? "Your device is set to reduce motion, so animations stay off." : "Moving and bouncing effects. Turn off for a calmer, still screen."}</span></span>
           <input type="checkbox" role="switch" checked={motion && !reduced} disabled={reduced} onChange={(e) => { setMotion(e.target.checked); setMotionState(e.target.checked); }} /></label>
       </div>
+      <button type="button" onClick={() => window.dispatchEvent(new Event(TOUR_EVENT))} className="card flex w-full items-center gap-3 text-left hover:brightness-[0.98]">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand text-onbrand"><Icon name="compass" size={20} /></span>
+        <span className="min-w-0 flex-1"><span className="block font-bold">Take the welcome tour again</span><span className="block text-[13px] text-muted">Three quick cards on Rooms, Referrals and Circles.</span></span>
+        <Icon name="back" size={18} className="rotate-180 text-muted" />
+      </button>
       <div className="card space-y-3">
         <div className="label">Password</div>
         <div className="flex gap-2"><input className="input" type="password" placeholder="New password (8+ characters)" value={pw} onChange={(e) => setPw(e.target.value)} />

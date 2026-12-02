@@ -1,4 +1,5 @@
 "use client";
+import { TOUR_DONE_EVENT } from "./Tour";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HuddleMark, Icon } from "@/components/Icon";
@@ -30,6 +31,7 @@ export function InstallPrompt() {
       const now = detect();
       setEnv(now);
       if (QUIET.some((re) => re.test(pathRef.current))) return;
+      if (document.documentElement.dataset.tour === "on") return; // the welcome tour is open; try again when it closes
       if (now.kind === "inapp" ? !inAppDismissed() : now.kind !== "none" && shouldAsk()) setOpen(true);
     };
     t = setTimeout(tryShow, e.kind === "inapp" ? 900 : DELAY_MS);
@@ -37,10 +39,12 @@ export function InstallPrompt() {
     const onBip = () => { setEnv(detect()); clearTimeout(t); t = setTimeout(tryShow, 600); };
     const onManual = () => { setEnv(detect()); setManual(true); setOpen(true); };
     const onInstalled = () => setOpen(false);
+    const onTourDone = () => { clearTimeout(t); t = setTimeout(tryShow, 1500); };
+    window.addEventListener(TOUR_DONE_EVENT, onTourDone);
     window.addEventListener("psy:bip", onBip);
     window.addEventListener("psy:install", onManual);
     window.addEventListener("appinstalled", onInstalled);
-    return () => { clearTimeout(t); window.removeEventListener("psy:bip", onBip); window.removeEventListener("psy:install", onManual); window.removeEventListener("appinstalled", onInstalled); };
+    return () => { clearTimeout(t); window.removeEventListener("psy:bip", onBip); window.removeEventListener("psy:install", onManual); window.removeEventListener("appinstalled", onInstalled); window.removeEventListener(TOUR_DONE_EVENT, onTourDone); };
   }, []);
 
   const close = useCallback(() => {

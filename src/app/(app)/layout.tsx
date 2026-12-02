@@ -1,4 +1,5 @@
 "use client";
+import { FirstRunTour } from "@/components/Tour";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -165,6 +166,8 @@ function Shell({ children }: { children: React.ReactNode }) {
 
       <RoomMiniBar />
       <Toaster />
+      {/* Three swipe cards about Rooms, Referrals and Circles, once per member, on Home. */}
+      <FirstRunTour userId={me.id} auto={path === "/feed"} />
 
       {/* Phone tab bar: a floating white pill, with a lime highlight that slides to the open tab */}
       <nav aria-label="Main" className="fixed inset-x-3 z-20 mx-auto h-16 max-w-md rounded-full border-[1.5px] border-mist bg-nav p-1.5 shadow-pop md:hidden" style={{ bottom: "calc(0.625rem + env(safe-area-inset-bottom))" }}>
