@@ -130,3 +130,78 @@ export function HuddleHint() {
     </div>
   );
 }
+
+/**
+ * A faint doodle wallpaper behind every signed-in page. It sits under the cards (which are white), so it only
+ * shows in the gaps: page edges, between cards, under menus and in short pages. Static, so no motion to switch off.
+ */
+export function DoodleWallpaper() {
+  return (
+    <svg className="doodle-wall pointer-events-none fixed inset-0 -z-10 h-full w-full" aria-hidden focusable="false">
+      <defs>
+        <pattern id="psy-doodles" width="420" height="400" patternUnits="userSpaceOnUse">
+          {/* soft colour blobs */}
+          <circle cx="78" cy="300" r="20" className="dw-lime" />
+          <circle cx="330" cy="70" r="14" className="dw-coral" />
+          <circle cx="250" cy="330" r="11" className="dw-lime" />
+          <g {...line} strokeWidth={1.8}>
+            {/* leaf sprig */}
+            <g transform="translate(30 40) rotate(-12)">
+              <path d="M10 60c4-20 10-36 22-50" />
+              <path d="M18 36c-12-2-18-10-18-20 10 2 16 10 18 20z" />
+              <path d="M24 24c8-6 12-14 12-24-8 6-12 14-12 24z" />
+            </g>
+            {/* talk bubble with lines */}
+            <g transform="translate(150 30) rotate(6)">
+              <path d="M0 18C0 8 9 0 26 0s28 8 28 18-11 18-26 18c-3 0-6 0-8-1l-11 8 3-10C4 30 0 24 0 18z" />
+              <path d="M14 15h24M14 22h14" />
+            </g>
+            {/* heart */}
+            <path d="M282 170c-9-6-15-11-15-17 0-6 7-9 11-5l4 4 4-4c4-4 11-1 11 5 0 6-6 11-15 17z" />
+            {/* brain-ish outline: two lobes and a centre line */}
+            <g transform="translate(60 160) rotate(-6)">
+              <path d="M24 4c-8-6-20 0-18 10-8 2-10 14-2 18-2 8 8 14 16 10 4 6 12 6 14 0" />
+              <path d="M34 4c8-6 20 0 18 10 8 2 10 14 2 18 2 8-8 14-16 10" />
+              <path d="M34 4v38" />
+              <path d="M14 18c4 0 8 2 8 6M46 18c-4 0-8 2-8 6" />
+            </g>
+            {/* two people side by side */}
+            <g transform="translate(180 220)">
+              <circle cx="12" cy="8" r="7" />
+              <path d="M0 40c0-14 5-22 12-22s12 8 12 22" />
+              <circle cx="40" cy="10" r="6" />
+              <path d="M30 40c0-12 4-18 10-18s10 6 10 18" />
+            </g>
+            {/* sparkle and plus */}
+            <path d="M360 230c6 0 10-4 10-10 0 6 4 10 10 10-6 0-10 4-10 10 0-6-4-10-10-10z" />
+            <path d="M120 110v12M114 116h12" />
+            <path d="M390 340v10M385 345h10" />
+            {/* squiggle */}
+            <path d="M300 280c8-8 14 8 22 0s14 8 22 0" />
+            {/* small open book */}
+            <g transform="translate(330 120) rotate(8)">
+              <path d="M0 6c8-4 16-4 22 2v26c-6-6-14-6-22-2z" />
+              <path d="M44 6c-8-4-16-4-22 2v26c6-6 14-6 22-2z" />
+            </g>
+            {/* tiny mic with a wave */}
+            <g transform="translate(20 340) rotate(-8)">
+              <rect x="0" y="0" width="12" height="20" rx="6" />
+              <path d="M-5 12c0 7 5 12 11 12s11-5 11-12M6 24v8" />
+              <path d="M22 6c3 3 3 9 0 12" />
+            </g>
+            {/* little cup of tea */}
+            <g transform="translate(120 330)">
+              <path d="M0 8h26v10c0 8-6 14-13 14S0 26 0 18z" />
+              <path d="M26 12c6 0 8 6 2 9" />
+              <path d="M9 0c-3 3 3 4 0 7M17 0c-3 3 3 4 0 7" />
+            </g>
+          </g>
+          <circle cx="215" cy="140" r="3" className="dw-dot" />
+          <circle cx="400" cy="190" r="2.5" className="dw-dot" />
+          <circle cx="40" cy="240" r="2.5" className="dw-ink" />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#psy-doodles)" />
+    </svg>
+  );
+}

@@ -144,7 +144,20 @@ select option { background: rgb(var(--surface)); color: rgb(var(--ink)); }
 @keyframes dd-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 /* A slot that fills leftover space and only shows its doodle when there is room for it. */
 .doodle-slot { container-type: size; }
-@container (max-height: 120px) { .doodle-slot > * { display: none; } }
+@container (max-height: 80px) { .doodle-slot > * { display: none; } }
+/* Page-wide wallpaper: fainter than the scenes, and a touch fainter again on phones where space is tight. */
+.doodle-wall { color: rgb(var(--ink) / .10); }
+.doodle-wall .dw-lime { fill: rgb(var(--brand) / .2); stroke: none; }
+.doodle-wall .dw-coral { fill: rgb(var(--accent) / .14); stroke: none; }
+.doodle-wall .dw-dot { fill: rgb(var(--accent) / .30); stroke: none; }
+.doodle-wall .dw-ink { fill: currentColor; stroke: none; }
+@media (max-width: 767px) { .doodle-wall { color: rgb(var(--ink) / .08); } .doodle-wall .dw-lime { fill: rgb(var(--brand) / .16); } }
+/* Empty-state cards (centred, roomy) get a leaf in one corner and a sparkle and heart in the other. */
+.card.py-10.text-center, .card.py-8.text-center {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' fill='none' stroke='%230F3D2E' stroke-opacity='.22' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='30' cy='62' r='18' fill='%23C8F45A' fill-opacity='.3' stroke='none'/%3E%3Cpath d='M14 86c4-22 12-40 26-56'/%3E%3Cpath d='M26 58c-12-2-18-12-18-22 10 2 16 10 18 22z'/%3E%3Cpath d='M34 44c10-6 14-16 14-28-10 6-14 16-14 28z'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='70' fill='none' stroke='%230F3D2E' stroke-opacity='.22' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M56 20c6 0 10-4 10-10 0 6 4 10 10 10-6 0-10 4-10 10 0-6-4-10-10-10z'/%3E%3Cpath d='M30 46c-7-5-12-9-12-14 0-5 6-7 9-4l3 3 3-3c3-3 9-1 9 4 0 5-5 9-12 14z' fill='%23FF6B57' fill-opacity='.3'/%3E%3Ccircle cx='70' cy='52' r='3' fill='%23FF6B57' fill-opacity='.4' stroke='none'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: left 6px bottom 4px, right 8px top 8px;
+}
 
 /* Motion off: the device asks for less motion, or the member turned animations off in Settings. */
 @media (prefers-reduced-motion: reduce) {
