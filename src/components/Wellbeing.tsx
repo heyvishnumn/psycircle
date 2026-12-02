@@ -7,7 +7,7 @@ import { Icon } from "./Icon";
 import { toast } from "@/lib/toast";
 import { MoodFace, CalmScene } from "./MoodArt";
 import {
-  FEELING_PHRASE, FIND_A_HELPLINE, HELPLINES, MAX_REASONS, REASONS, REPLY, SCALE, checkIn, dueTo, editCheckin, feelingLabel, greeting,
+  FEELING_PHRASE, FIND_A_HELPLINE, HELPLINES, MAX_REASONS, REASONS, REPLY, SCALE, checkIn, dueTo, editCheckin, feelingLabel,
   helpFor, isDue, isToday, loadWellbeing, savePrefs, smsHref, snoozeToday, telHref,
   type Checkin, type Feeling, type Helpline, type Prefs,
 } from "@/lib/wellbeing";
@@ -104,9 +104,6 @@ export function useWellbeing() {
 
 const firstName = (full: string) => (full || "").trim().split(/\s+/)[0] || "there";
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
-const CHEER: Record<Feeling, string> = {
-  good: "Keep up the good vibes", okay: "Steady does it", stretched: "Go gently today", low: "Be kind to yourself today", struggling: "You're not alone in this",
-};
 
 /** The row of five faces, hardest to best. Tapping one opens the full check-in with it chosen. */
 export function MoodRow({ onPick }: { onPick: (f: Feeling) => void }) {
@@ -294,7 +291,7 @@ export function WellbeingCard() {
 
   const menuEl = (
     <div className="relative">
-      <button className="grid h-10 w-10 place-items-center rounded-full bg-surface/70 text-ink backdrop-blur hover:bg-surface" aria-label="Check-in options" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="more" size={18} /></button>
+      <button className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-cream hover:text-ink" aria-label="Check-in options" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="more" size={18} /></button>
       {menu && (
         <div role="menu" className="absolute right-0 top-11 z-10 w-52 rounded-2xl border-[1.5px] border-mist bg-surface p-1.5 text-left shadow-pop">
           {showAsk
@@ -309,22 +306,40 @@ export function WellbeingCard() {
 
   return (
     <>
+      {/* Slim on purpose: one row on wide screens, two short rows on phones, so the feed stays the focus. */}
       {showAsk && (
-        <div className="rise" style={{ "--i": 0 } as React.CSSProperties}>
-          <MoodHeader sub={`${greeting()},`} title={firstName(me!.full_name)} menu={menuEl}>
-            <p className="mb-3 text-[13px] font-bold uppercase tracking-wide text-muted">How are you feeling?</p>
-            <MoodRow onPick={(f) => setSheet({ start: f, editing: null })} />
-            <p className="mt-3 text-[12px] text-muted">Private. Only you see your answers.</p>
-          </MoodHeader>
-        </div>
+        <section aria-label="Daily mood check-in" className="card rise flex flex-col gap-2 !py-3 sm:flex-row sm:items-center sm:gap-3" style={{ "--i": 0 } as React.CSSProperties}>
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-extrabold leading-tight">How are you feeling, {firstName(me!.full_name)}?</span>
+              <span className="block text-[12px] text-muted">Private. Only you see it.</span>
+            </span>
+            <span className="sm:hidden">{menuEl}</span>
+          </div>
+          <div role="group" aria-label="How are you feeling?" className="flex shrink-0 justify-between gap-1 sm:justify-end">
+            {SCALE.map((f) => (
+              <button key={f} type="button" data-haptic="tick" onClick={() => setSheet({ start: f, editing: null })} aria-label={feelingLabel(f)}
+                className="tap grid h-11 w-11 place-items-center rounded-full transition hover:scale-110 hover:bg-c1">
+                <MoodFace feeling={f} size={34} />
+              </button>
+            ))}
+          </div>
+          <span className="hidden sm:block">{menuEl}</span>
+        </section>
       )}
       {showSummary && today && (
-        <div className="rise" style={{ "--i": 0 } as React.CSSProperties}>
-          <MoodHeader sub={`Hey ${firstName(me!.full_name)},`} title={CHEER[today.feeling]} menu={menuEl}>
-            <TodaySummary c={today} onEdit={() => setSheet({ start: today.feeling, editing: today })} />
-            <Link href="/wellbeing" className="mt-3 inline-block text-[14px] font-bold text-brandink">Your past moods and support</Link>
-          </MoodHeader>
-        </div>
+        <section aria-label="Today's mood" className="card rise flex items-center gap-2.5 !py-2" style={{ "--i": 0 } as React.CSSProperties}>
+          <MoodFace feeling={today.feeling} size={32} />
+          <Link href="/wellbeing" className="min-w-0 flex-1 truncate text-[14px]">
+            <span className="font-bold">Feeling {FEELING_PHRASE[today.feeling]}</span>
+            {dueTo(today.reasons) && <span className="text-muted"> · {dueTo(today.reasons).replace(/^Due to /, "")}</span>}
+          </Link>
+          <button type="button" onClick={() => setSheet({ start: today.feeling, editing: today })} aria-label="Change today's check-in"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted hover:bg-cream hover:text-ink">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M14 6l4 4" /></svg>
+          </button>
+          {menuEl}
+        </section>
       )}
       {sheet && <MoodCheckinSheet start={sheet.start} editing={sheet.editing} onClose={() => setSheet(null)} onSaved={saved} />}
     </>
