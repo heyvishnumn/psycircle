@@ -100,9 +100,10 @@ function Shell({ children }: { children: React.ReactNode }) {
   const tab = NAV.findIndex((n) => on(n.href));
   const full = path.startsWith("/rooms/") || path.startsWith("/messages/");
   const chat = path.startsWith("/messages/");
+  const msgs = path === "/messages" || chat; // two-pane Messages on desktop: no right column, wider middle
 
   return (
-    <div className="mx-auto min-h-screen max-w-7xl md:grid md:grid-cols-[84px_1fr] lg:grid-cols-[250px_1fr] xl:grid-cols-[250px_1fr_320px]">
+    <div className={`mx-auto min-h-screen max-w-7xl md:grid md:grid-cols-[84px_1fr] lg:grid-cols-[250px_1fr] ${msgs ? "" : "xl:grid-cols-[250px_1fr_320px]"}`}>
       {/* Faint doodles behind every page; the live room screen draws its own scene, so it skips them. */}
       {!(full && !chat) && <DoodleWallpaper />}
       {/* Desktop side menu */}
@@ -139,10 +140,10 @@ function Shell({ children }: { children: React.ReactNode }) {
             <Link href={`/u/${me.username}`} aria-label="My profile" className="tap rounded-full"><Avatar p={me} size={40} /></Link>
           </div>
         </header>
-        <main className={`mx-auto w-full px-4 py-3 sm:px-5 md:py-5 md:pb-8 ${chat ? "pb-0" : "pb-[calc(7rem+env(safe-area-inset-bottom))]"} ${full ? "max-w-3xl" : "max-w-2xl"}`}>{children}</main>
+        <main className={`mx-auto w-full px-4 py-3 sm:px-5 md:py-5 md:pb-8 ${chat ? "pb-0" : "pb-[calc(7rem+env(safe-area-inset-bottom))]"} ${msgs ? "md:!pb-5 max-w-6xl" : full ? "max-w-3xl" : "max-w-2xl"}`}>{children}</main>
       </div>
 
-      <RightRail />
+      {!msgs && <RightRail />}
 
       {popup && (
         <div role="alertdialog" className="slidein fixed inset-x-4 top-20 z-50 mx-auto max-w-sm overflow-hidden rounded-[26px] border-[1.5px] border-mist bg-surface p-4 shadow-pop">

@@ -170,3 +170,15 @@ select option { background: rgb(var(--surface)); color: rgb(var(--ink)); }
 
 /* Search boxes draw their own clear button. */
 input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+
+/* ---------- Messages ---------- */
+/* Soft lime-tinted chat background with a faint hand-drawn doodle texture. */
+.chat-wall { background-color: rgb(var(--c1) / .5); background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxODAiIGhlaWdodD0iMTgwIiB2aWV3Qm94PSIwIDAgMTgwIDE4MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMEYzRDJFIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBvcGFjaXR5PSIuMDciPjxwYXRoIGQ9Ik0xOCAzMGMwLTggNy0xMyAxNi0xM3MxNiA1IDE2IDEzLTcgMTMtMTYgMTNjLTIgMC00IDAtNi0uN0wyMSA0NmwxLjUtNkMxOS43IDM3LjYgMTggMzQgMTggMzB6Ii8+PHBhdGggZD0iTTExOCAyMmMzLTQgOS00IDExIDAgMi00IDgtNCAxMSAwIDMgNCAwIDktMTEgMTYtMTEtNy0xNC0xMi0xMS0xNnoiLz48cGF0aCBkPSJNNzAgOTJjMTAtMTQgMjYtMTQgMzAgMC0xMiA0LTIyIDQtMzAgMHpNNzAgOTJjOCAyIDE2IDIgMjQtMSIvPjxwYXRoIGQ9Ik0xNTAgMTAwbDIuNSA3IDcgMi41LTcgMi41LTIuNSA3LTIuNS03LTctMi41IDctMi41eiIvPjxjaXJjbGUgY3g9IjM0IiBjeT0iMTI4IiByPSI5Ii8+PHBhdGggZD0iTTI4IDE1NmMwLTggMy0xMiA2LTEyczYgNCA2IDEyIi8+PHBhdGggZD0iTTExNiAxNTBjNC02IDEyLTYgMTYgME0xMTIgMTU4YzYtOSAxOC05IDI0IDAiLz48Y2lyY2xlIGN4PSI5MiIgY3k9IjQwIiByPSIyIi8+PGNpcmNsZSBjeD0iMTYwIiBjeT0iNTgiIHI9IjIiLz48Y2lyY2xlIGN4PSI2MiIgY3k9IjE1MCIgcj0iMiIvPjxwYXRoIGQ9Ik04IDgyaDEwTTEzIDc3djEwIi8+PC9zdmc+"); background-size: 180px 180px; }
+/* Bubble tails on the last bubble of a run, curving out from the bottom corner. They take the bubble's own colour. */
+.tail-out::after, .tail-in::after { content: ""; position: absolute; bottom: 0; width: 12px; height: 14px; background: inherit; }
+.tail-out::after { right: -7px; clip-path: path("M0 0C0 8 3 12 12 14H0Z"); }
+.tail-in::after { left: -7px; clip-path: path("M12 0C12 8 9 12 0 14H12Z"); }
+/* "… is typing" dots */
+@keyframes tdot { 0%, 60%, 100% { transform: translateY(0); opacity: .35; } 30% { transform: translateY(-4px); opacity: .9; } }
+.typing-dot { width: 7px; height: 7px; border-radius: 9999px; background: rgb(var(--ink)); animation: tdot 1.2s ease-in-out infinite; }
+.typing-dot:nth-child(2) { animation-delay: .15s; } .typing-dot:nth-child(3) { animation-delay: .3s; }
