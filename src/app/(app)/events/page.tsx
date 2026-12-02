@@ -1,4 +1,5 @@
 "use client";
+import { GrowNav } from "@/components/GrowNav";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { sb } from "@/lib/supabase";
@@ -83,6 +84,7 @@ export default function Events() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
+      <GrowNav at="events" />
       <div className="flex items-center gap-2">
         <h1 className="h1">Events</h1>
         <button className={`ml-auto ${show ? "btn-ghost" : "btn-primary"}`} onClick={() => setShow(!show)}>{show ? "Cancel" : <><Icon name="plus" size={18} />Post an event</>}</button>

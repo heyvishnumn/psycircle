@@ -93,9 +93,9 @@ export function PlanCard({ plan, i = 0, onChange }: { plan: Planned; i?: number;
 }
 
 /** Home feed strip: the next few planned rooms. Hidden when there are none. */
-export function UpcomingStrip() {
+export function UpcomingStrip({ max = 3 }: { max?: number }) {
   const { list, reload } = useUpcoming(6);
-  const items = (list || []).filter((p) => planState(p) !== "live").slice(0, 3);
+  const items = (list || []).filter((p) => planState(p) !== "live").slice(0, max);
   if (!items.length) return null;
   return (
     <section className="rise" style={{ "--i": 1 } as React.CSSProperties}>

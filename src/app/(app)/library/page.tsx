@@ -1,4 +1,5 @@
 "use client";
+import { GrowNav } from "@/components/GrowNav";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { sb } from "@/lib/supabase";
@@ -132,6 +133,7 @@ export default function Library() {
 
   return (
     <div className="space-y-4">
+      <GrowNav at="library" />
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <h1 className="h1">Library</h1>

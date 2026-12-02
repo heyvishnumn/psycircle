@@ -20,7 +20,7 @@ const PEOPLE_GOAL = 3;
  * join a room. Each step ticks itself off from real activity. Members can close it at any time, and it
  * says "You're all set" once every step is done.
  */
-export function WelcomeChecklist({ follows, onPickTopics }: { follows: string[] | null; onPickTopics: () => void }) {
+export function WelcomeChecklist({ follows, onPickTopics, onShown }: { follows: string[] | null; onPickTopics: () => void; onShown?: (shown: boolean) => void }) {
   const { me, reload } = useAuth();
   const p = me as Profile & WelcomeCols;
   const has025 = p.welcome_hidden_at !== undefined;
@@ -28,6 +28,8 @@ export function WelcomeChecklist({ follows, onPickTopics }: { follows: string[] 
   const [people, setPeople] = useState<{ connected: number; waiting: number } | null>(null);
   const [workCount, setWorkCount] = useState<number | undefined>(undefined);
   const [roomDone, setRoomDone] = useState<boolean | null>(null);
+  // Folded by default: just the next step, so Home stays about the feed. "See all" opens the full list.
+  const [open, setOpen] = useState(false);
 
   useEffect(() => { try { setLocalHidden(localStorage.getItem(`${HIDE_KEY}:${p.id}`) === "1"); } catch { setLocalHidden(false); } }, [p.id]);
 
@@ -53,6 +55,8 @@ export function WelcomeChecklist({ follows, onPickTopics }: { follows: string[] 
   useLive(load);
 
   const hidden = !!p.welcome_hidden_at || localHidden;
+  const shown = !(hidden || people === null || roomDone === null || follows === null);
+  useEffect(() => { onShown?.(shown); }, [shown, onShown]);
   if (hidden || people === null || roomDone === null || follows === null) return null;
 
   // Same rule as the profile meter, so the two always agree.
@@ -100,7 +104,7 @@ export function WelcomeChecklist({ follows, onPickTopics }: { follows: string[] 
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <h2 id="welcome-h" className="font-display text-xl font-extrabold tracking-tight">{allDone ? "You're all set" : "Welcome to the huddle"}</h2>
-          <p className="text-[13px] text-muted">{allDone ? "Thanks for settling in. The circle is better with you in it." : "Four quick steps to make PsyHuddle feel like yours."}</p>
+          <p className="text-[13px] text-muted">{allDone ? "Thanks for settling in. The circle is better with you in it." : `Four quick steps to make PsyHuddle feel like yours.${open ? "" : " Here's the next one."}`}</p>
         </div>
         <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted hover:bg-cream hover:text-ink" aria-label="Hide welcome steps" onClick={hide}><Icon name="x" size={18} /></button>
       </div>
@@ -116,7 +120,7 @@ export function WelcomeChecklist({ follows, onPickTopics }: { follows: string[] 
         <button data-haptic="soft" className="btn-primary w-full" onClick={hide}>Done</button>
       ) : (
         <ul className="space-y-1">
-          {steps.map((s) => {
+          {steps.filter((s) => open || s.key === next).map((s) => {
             const body = (
               <>
                 <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${s.done ? "bg-brand text-onbrand" : "border-2 border-mist text-ink"}`}>
@@ -139,6 +143,11 @@ export function WelcomeChecklist({ follows, onPickTopics }: { follows: string[] 
             );
           })}
         </ul>
+      )}
+      {!allDone && (
+        <button type="button" data-haptic="tick" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full text-sm font-bold text-brandink hover:bg-cream/60">
+          {open ? "Show only the next step" : `See all ${steps.length} steps`}<Icon name="back" size={16} className={open ? "rotate-90" : "-rotate-90"} />
+        </button>
       )}
     </section>
   );

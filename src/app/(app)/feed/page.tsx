@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useState, useRef } from "react";
+import { Fragment, useCallback, useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { sb } from "@/lib/supabase";
 import { useLive, useTablesLive } from "@/lib/useLive";
@@ -8,7 +8,6 @@ import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
 import { ReportDialog } from "@/components/ReportDialog";
 import { Icon } from "@/components/Icon";
-import { HuddleHint } from "@/components/Doodles";
 import { LikersSheet } from "@/components/LikersSheet";
 import { UpcomingStrip } from "@/components/ScheduledRooms";
 import { WelcomeChecklist } from "@/components/WelcomeChecklist";
@@ -70,6 +69,7 @@ export default function Feed() {
   const [likersOf, setLikersOf] = useState<{ id: string; kind: "likes" | "helpful" } | null>(null);
   const closeLikers = useCallback(() => setLikersOf(null), []);
   const [askPush, setAskPush] = useState(false);
+  const [welcomeOn, setWelcomeOn] = useState(false);
   const [pushMsg, setPushMsg] = useState("");
   useEffect(() => {
     let hidden = false; try { hidden = localStorage.getItem("psy_push_hide") === "1"; } catch { /* ignore */ }
@@ -118,24 +118,32 @@ export default function Feed() {
     try { if (navigator.share) await navigator.share({ title: "PsyHuddle", text: p.body.slice(0, 100), url }); else { await navigator.clipboard.writeText(url); showToast("Link copied"); } } catch { /* cancelled */ }
   };
 
+  // Push prompt waits until the welcome steps are closed, so new members see one ask at a time.
+  const pushCard = askPush && !welcomeOn && (
+    <div className="card flex items-center gap-3">
+      <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand text-onbrand"><Icon name="bell" size={20} /></div>
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-bold">Turn on notifications</div>
+        <div className="text-[13px] text-muted">{pushMsg || "Know right away when someone messages you, even with the app closed."}</div>
+      </div>
+      <button className="btn-primary !min-h-10 !px-4 !py-1.5 text-sm" onClick={async () => { const r = await enablePush(me!.id); if (r === "On") setAskPush(false); else setPushMsg(r); }}>Turn on</button>
+      <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted hover:text-ink" aria-label="Dismiss" onClick={() => { setAskPush(false); try { localStorage.setItem("psy_push_hide", "1"); } catch { /* ignore */ } }}><Icon name="x" size={18} /></button>
+    </div>
+  );
+
   const listening = (r: Room) => r.room_participants.filter((x) => Date.now() - new Date(x.last_seen).getTime() < 180000).length;
 
   return (
     <div className="space-y-4">
-      {/* Search: on wide screens it sits in the right column instead */}
-      <Link href="/search" data-haptic="tick" className="tap flex min-h-12 items-center gap-2.5 rounded-full bg-surface px-4 text-[15px] text-muted transition hover:text-ink xl:hidden">
-        <Icon name="search" size={18} /> Search people, topics, posts
-      </Link>
-
-      {/* New members: four first steps, ticked off as they go. Closable. */}
-      <WelcomeChecklist follows={follows} onPickTopics={() => setPicker(true)} />
+      {/* New members: four first steps, ticked off as they go. Shows the next step only, closable. */}
+      <WelcomeChecklist follows={follows} onPickTopics={() => setPicker(true)} onShown={setWelcomeOn} />
 
       {/* Once a day, from a member's second day: a private "How are you doing?" with support links. */}
       <WellbeingCard />
 
-      {/* Live rooms: floating bubbles with a turning lime-to-coral ring */}
-      <section className="rise" style={{ "--i": 0 } as React.CSSProperties}>
-        <h2 className="sec mb-1 mt-1">Live huddles {rooms.length > 0 && <Link href="/rooms">See all {rooms.length}</Link>}</h2>
+      {/* Live rooms: floating bubbles with a turning lime-to-coral ring. Only shown while someone is live; the Rooms tab covers the rest. */}
+      {rooms.length > 0 && <section className="rise" style={{ "--i": 0 } as React.CSSProperties}>
+        <h2 className="sec mb-1 mt-1">Live now <Link href="/rooms">See all {rooms.length}</Link></h2>
         <div className="no-bar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 pt-2 sm:-mx-5 sm:px-5">
           {rooms.map((r, i) => (
             <Link key={r.id} href={`/rooms/${r.id}`} data-haptic="join" aria-label={`${r.title}, ${listening(r)} listening. Join`} className="tap flex w-[84px] shrink-0 flex-col items-center gap-2 text-center">
@@ -149,25 +157,10 @@ export default function Feed() {
           ))}
           <Link href="/rooms" data-haptic="tick" className="tap flex w-[84px] shrink-0 flex-col items-center gap-2 text-center">
             <span className="grid h-[76px] w-[76px] place-items-center rounded-full border-2 border-dashed border-ink/30 bg-surface text-ink"><Icon name="plus" size={28} /></span>
-            <span className="text-[13px] font-semibold leading-tight">{rooms.length ? "Start a room" : "No one live. Start one"}</span>
+            <span className="text-[13px] font-semibold leading-tight">Start a room</span>
           </Link>
-          {rooms.length === 0 && <HuddleHint />}
         </div>
-      </section>
-
-      <UpcomingStrip />
-
-      {askPush && (
-        <div className="card rise flex items-center gap-3" style={{ "--i": 1 } as React.CSSProperties}>
-          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand text-onbrand"><Icon name="bell" size={20} /></div>
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-bold">Turn on notifications</div>
-            <div className="text-[13px] text-muted">{pushMsg || "Know right away when someone messages you, even with the app closed."}</div>
-          </div>
-          <button className="btn-primary !min-h-10 !px-4 !py-1.5 text-sm" onClick={async () => { const r = await enablePush(me!.id); if (r === "On") setAskPush(false); else setPushMsg(r); }}>Turn on</button>
-          <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted hover:text-ink" aria-label="Dismiss" onClick={() => { setAskPush(false); try { localStorage.setItem("psy_push_hide", "1"); } catch { /* ignore */ } }}><Icon name="x" size={18} /></button>
-        </div>
-      )}
+      </section>}
 
       {/* Composer */}
       <form id="compose" className="card rise space-y-3" style={{ "--i": 1 } as React.CSSProperties} onSubmit={async (e) => {
@@ -267,10 +260,15 @@ export default function Feed() {
       )}
       <div className="space-y-3">
         {posts.map((p, i) => (
-          <PostCard key={p.id} p={p} me={me!} index={i + 2} topicName={topicName} onChanged={load}
-            onTopic={(slug) => { setFilter(slug); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-            onReport={(user, post) => setReport({ user, post })} onShare={share}
-            onPeople={(id, kind) => setLikersOf({ id, kind })} onToast={showToast} />
+          <Fragment key={p.id}>
+            <PostCard p={p} me={me!} index={i + 2} topicName={topicName} onChanged={load}
+              onTopic={(slug) => { setFilter(slug); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+              onReport={(user, post) => setReport({ user, post })} onShare={share}
+              onPeople={(id, kind) => setLikersOf({ id, kind })} onToast={showToast} />
+            {/* One quiet card tucked into the feed at a time, so the top of Home stays about posts. */}
+            {i === Math.min(2, posts.length - 1) && !filter && rooms.length === 0 && <UpcomingStrip max={1} />}
+            {i === Math.min(5, posts.length - 1) && pushCard}
+          </Fragment>
         ))}
       </div>
       {picker && <TopicsSheet topics={topics} follows={follows || []} onToggle={(slug) => toggleFollow(slug).then((r) => r && showToast(r))} onClose={() => setPicker(false)} />}

@@ -1,4 +1,5 @@
 "use client";
+import { GrowNav } from "@/components/GrowNav";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -49,8 +50,8 @@ export default function Circles() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
+      <GrowNav at="circles" />
       <div className="flex items-center gap-2">
-        <Link href="/rooms" aria-label="Back to rooms" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface md:hidden"><Icon name="back" /></Link>
         <h1 className="h1">Supervision circles</h1>
         <Link href="/circles/new" className="btn-primary ml-auto shrink-0 !px-3.5 min-[420px]:!px-5"><Icon name="plus" size={18} /><span className="hidden min-[400px]:inline">New circle</span><span className="min-[400px]:hidden">New</span></Link>
       </div>
