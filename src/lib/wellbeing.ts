@@ -59,17 +59,45 @@ export const telHref = (n: string) => `tel:${n.replace(/[^\d+]/g, "")}`;
 export const smsHref = (n: string) => `sms:${n.replace(/[^\d+]/g, "")}`;
 
 export type Prefs = { prompts_on: boolean; snoozed_until: string | null };
-export type Checkin = { id: string; feeling: Feeling; created_at: string };
+export type Checkin = { id: string; feeling: Feeling; created_at: string; reasons?: string[] };
+
+/** Left to right on the mood row: hardest to best. Same five answers as before, so history carries over. */
+export const SCALE: Feeling[] = ["struggling", "low", "stretched", "okay", "good"];
+/** "I'm feeling ..." on the summary card. */
+export const FEELING_PHRASE: Record<Feeling, string> = {
+  struggling: "having a hard time", low: "low", stretched: "stretched", okay: "okay", good: "good",
+};
+
+/** "What is making you feel this way?" Fixed words only (fix 037), never free text. Up to 3. */
+export const REASONS: { key: string; label: string }[] = [
+  { key: "work", label: "Work" }, { key: "caseload", label: "Clients and caseload" }, { key: "studies", label: "Studies" },
+  { key: "family", label: "Family" }, { key: "friends", label: "Friends" }, { key: "relationships", label: "Relationships" },
+  { key: "health", label: "Health" }, { key: "sleep", label: "Sleep" }, { key: "thoughts", label: "Thoughts and mood" },
+  { key: "stress", label: "Stress and worry" }, { key: "self_care", label: "Self care" }, { key: "life_change", label: "Life change" },
+  { key: "loss", label: "Loss" }, { key: "other", label: "Something else" },
+];
+export const MAX_REASONS = 3;
+export const reasonLabel = (k: string) => REASONS.find((r) => r.key === k)?.label || k;
+export function dueTo(reasons?: string[]) {
+  const l = (reasons || []).map(reasonLabel);
+  if (!l.length) return "";
+  return "Due to " + l.join(" · ");
+}
+export const isToday = (iso: string) => sameDay(new Date(iso), new Date());
+export function greeting(d = new Date()) {
+  const h = d.getHours();
+  return h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+}
 const DAY = 864e5;
+const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 /** Start of the next day on this device, so "Not today" lasts until midnight. */
 const tomorrow = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return d; };
-const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 
 /** null = fix 033 not run yet (tables missing), so the feature stays out of the way. */
 export async function loadWellbeing(uid: string): Promise<{ prefs: Prefs; last: Checkin[] } | null> {
   const [p, c] = await Promise.all([
     sb().from("wellbeing_prefs").select("prompts_on, snoozed_until").eq("user_id", uid).maybeSingle(),
-    sb().from("wellbeing_checkins").select("id, feeling, created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(14),
+    sb().from("wellbeing_checkins").select("*").eq("user_id", uid).order("created_at", { ascending: false }).limit(14),
   ]);
   if (p.error || c.error) return null;
   return { prefs: (p.data as Prefs) || { prompts_on: true, snoozed_until: null }, last: (c.data || []) as Checkin[] };
@@ -88,8 +116,16 @@ export async function savePrefs(uid: string, patch: Partial<Prefs>) {
   return sb().from("wellbeing_prefs").upsert({ user_id: uid, ...patch }, { onConflict: "user_id" });
 }
 
-export async function checkIn(uid: string, feeling: Feeling) {
-  return sb().from("wellbeing_checkins").insert({ user_id: uid, feeling }).select("id, feeling, created_at").single();
+/** Saves a check-in. Before fix 037 there is no reasons column, so it saves the mood alone. */
+export async function checkIn(uid: string, feeling: Feeling, reasons: string[] = []) {
+  const res = await sb().from("wellbeing_checkins").insert({ user_id: uid, feeling, reasons }).select("*").single();
+  if (res.error && /reasons/.test(res.error.message)) return sb().from("wellbeing_checkins").insert({ user_id: uid, feeling }).select("*").single();
+  return res;
+}
+
+/** Changes today's check-in (fix 037). */
+export async function editCheckin(id: string, feeling: Feeling, reasons: string[]) {
+  return sb().from("wellbeing_checkins").update({ feeling, reasons }).eq("id", id).select("*").single();
 }
 
 export const snoozeToday = (uid: string) => savePrefs(uid, { snoozed_until: tomorrow().toISOString() });

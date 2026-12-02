@@ -101,7 +101,7 @@ export default function Settings() {
           // Private wellbeing check-ins (fix 033) live in their own tables only you can read: add them here.
           const [wbPrefs, wbCheckins] = await Promise.all([
             sb().from("wellbeing_prefs").select("prompts_on, snoozed_until, updated_at").eq("user_id", me!.id).maybeSingle(),
-            sb().from("wellbeing_checkins").select("feeling, created_at").eq("user_id", me!.id).order("created_at", { ascending: false }),
+            sb().from("wellbeing_checkins").select("*").eq("user_id", me!.id).order("created_at", { ascending: false }),
           ]);
           const out = { ...(data || {}), ...(wbCheckins.error ? {} : { wellbeing: { settings: wbPrefs.data, checkins: wbCheckins.data } }) };
           const a = document.createElement("a");

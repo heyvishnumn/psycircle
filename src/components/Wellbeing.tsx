@@ -1,27 +1,16 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useAuth } from "./Auth";
 import { Icon } from "./Icon";
 import { toast } from "@/lib/toast";
+import { MoodFace, CalmScene } from "./MoodArt";
 import {
-  FEELINGS, FIND_A_HELPLINE, HELPLINES, REPLY, checkIn, helpFor, isDue, loadWellbeing, savePrefs, smsHref, snoozeToday, telHref,
+  FEELING_PHRASE, FIND_A_HELPLINE, HELPLINES, MAX_REASONS, REASONS, REPLY, SCALE, checkIn, dueTo, editCheckin, feelingLabel, greeting,
+  helpFor, isDue, isToday, loadWellbeing, savePrefs, smsHref, snoozeToday, telHref,
   type Checkin, type Feeling, type Helpline, type Prefs,
 } from "@/lib/wellbeing";
-
-/** The five answers as large, easy-to-tap chips. */
-export function FeelingPicker({ onPick, busy }: { onPick: (f: Feeling) => void; busy?: boolean }) {
-  return (
-    <div role="group" aria-label="How are you doing?" className="flex flex-wrap gap-2">
-      {FEELINGS.map((f) => (
-        <button key={f.key} type="button" data-haptic="tick" disabled={busy} onClick={() => onPick(f.key)}
-          className="chip-off !min-h-11 gap-2 !px-3.5 !text-[15px]">
-          <span aria-hidden className={`h-3 w-3 shrink-0 rounded-full ${f.dot}`} />{f.label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function LineRow({ h }: { h: Helpline }) {
   return (
@@ -113,56 +102,231 @@ export function useWellbeing() {
   return { w, setW, reload: load };
 }
 
-/** Daily card on Home. Private: answers are never shown to anyone else, admins included. */
+const firstName = (full: string) => (full || "").trim().split(/\s+/)[0] || "there";
+const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+const CHEER: Record<Feeling, string> = {
+  good: "Keep up the good vibes", okay: "Steady does it", stretched: "Go gently today", low: "Be kind to yourself today", struggling: "You're not alone in this",
+};
+
+/** The row of five faces, hardest to best. Tapping one opens the full check-in with it chosen. */
+export function MoodRow({ onPick }: { onPick: (f: Feeling) => void }) {
+  return (
+    <div role="group" aria-label="How are you feeling?" className="flex justify-between gap-1.5">
+      {SCALE.map((f) => (
+        <button key={f} type="button" data-haptic="tick" onClick={() => onPick(f)} aria-label={feelingLabel(f)}
+          className="tap grid aspect-square w-full max-w-[64px] place-items-center rounded-full bg-cream transition hover:scale-105 hover:bg-c1">
+          <MoodFace feeling={f} size={46} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Scenic header with a greeting, and a white card that overlaps it (as on Home and the wellbeing page). */
+export function MoodHeader({ title, sub, children, menu }: { title: string; sub: string; children: React.ReactNode; menu?: React.ReactNode }) {
+  return (
+    <section className="relative overflow-hidden rounded-[26px] bg-surface shadow-card" aria-label="Mood check-in">
+      <CalmScene className="absolute inset-x-0 top-0 h-[150px] w-full" />
+      {menu && <div className="absolute right-2 top-2 z-10">{menu}</div>}
+      <div className="relative px-4 pb-4 pt-6 text-center">
+        <p className="text-[15px] font-semibold text-ink2">{sub}</p>
+        <h2 className="font-display text-[26px] font-extrabold leading-tight tracking-tight">{title}</h2>
+        <div className="mt-5 rounded-[22px] bg-surface p-4 shadow-pop">{children}</div>
+      </div>
+    </section>
+  );
+}
+
+/** Today's answer as a pill: face, "I'm feeling good", "Due to Work", time, and a pencil to change it. */
+export function TodaySummary({ c, onEdit }: { c: Checkin; onEdit?: () => void }) {
+  return (
+    <div className="relative pt-3">
+      <span className="absolute left-5 top-0 rounded-full bg-c1 px-3 py-0.5 text-[13px] font-bold text-ink">{timeOf(c.created_at)}</span>
+      <div className="flex items-center gap-3 rounded-full border-[1.5px] border-mist bg-surface py-2 pl-2 pr-2 text-left">
+        <MoodFace feeling={c.feeling} size={48} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[17px] font-extrabold leading-tight">I&apos;m feeling {FEELING_PHRASE[c.feeling]}</span>
+          {dueTo(c.reasons) && <span className="line-clamp-2 block text-[13px] leading-snug text-muted">{dueTo(c.reasons)}</span>}
+        </span>
+        {onEdit && <button type="button" onClick={onEdit} aria-label="Change today's check-in" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-[1.5px] border-mist text-ink hover:bg-cream">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M14 6l4 4" /></svg>
+        </button>}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Full-screen "Mood check-in": swipe or tap through the five faces, pick up to three reasons, Continue.
+ * Then a short, kind reply with peer support (and helplines first on harder days).
+ */
+export function MoodCheckinSheet({ start, editing, onClose, onSaved }: {
+  start: Feeling; editing?: Checkin | null; onClose: () => void; onSaved: (c: Checkin) => void;
+}) {
+  const { me } = useAuth();
+  const [idx, setIdx] = useState(Math.max(0, SCALE.indexOf(editing?.feeling || start)));
+  const [reasons, setReasons] = useState<string[]>(editing?.reasons || []);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<Checkin | null>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  const feeling = SCALE[idx];
+  const closeRef = useRef(onClose); closeRef.current = onClose;
+
+  useEffect(() => {
+    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") closeRef.current(); };
+    window.addEventListener("keydown", esc);
+    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", esc); };
+  }, []);
+  // Start centred on the chosen face.
+  useEffect(() => {
+    const el = strip.current?.children[idx] as HTMLElement | undefined;
+    el?.scrollIntoView({ inline: "center", block: "nearest", behavior: "instant" as ScrollBehavior });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const onScroll = () => {
+    const box = strip.current; if (!box) return;
+    const mid = box.scrollLeft + box.clientWidth / 2;
+    let best = 0, dist = Infinity;
+    Array.from(box.children).forEach((c, i) => { const el = c as HTMLElement; const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - mid); if (d < dist) { dist = d; best = i; } });
+    if (best !== idx) setIdx(best);
+  };
+  const go = (i: number) => {
+    setIdx(i);
+    (strip.current?.children[i] as HTMLElement | undefined)?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  };
+  const toggle = (k: string) => setReasons((r) => r.includes(k) ? r.filter((x) => x !== k) : r.length >= MAX_REASONS ? r : [...r, k]);
+
+  const save = async () => {
+    setBusy(true);
+    const { data, error } = editing ? await editCheckin(editing.id, feeling, reasons) : await checkIn(me!.id, feeling, reasons);
+    setBusy(false);
+    if (error) {
+      if (/a lot today/.test(error.message)) return toast.error(error.message);
+      return toast.error(editing ? "Couldn't change it. Please try again." : "Couldn't save that. Please try again.");
+    }
+    onSaved(data as Checkin);
+    setDone(data as Checkin);
+  };
+
+  return createPortal(
+    <div className="fixed inset-0 z-[70] flex flex-col bg-surface" role="dialog" aria-modal="true" aria-labelledby="mc-h"
+      style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
+      <div className="relative flex items-center justify-center px-4 pb-2 pt-4">
+        <h2 id="mc-h" className="font-display text-2xl font-extrabold tracking-tight">{done ? "Thanks for checking in" : "Mood check-in"}</h2>
+        <button type="button" onClick={onClose} aria-label="Close" className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full border-[1.5px] border-mist hover:bg-cream"><Icon name="x" size={18} /></button>
+      </div>
+
+      {done ? (
+        <div className="mx-auto w-full max-w-xl flex-1 space-y-4 overflow-y-auto px-4 pb-6">
+          <TodaySummary c={done} />
+          <CheckinReply feeling={done.feeling} country={me!.country} />
+          <button className="btn-primary w-full" onClick={onClose}>Done</button>
+        </div>
+      ) : (
+        <>
+          <div className="flex-1 overflow-y-auto pb-4">
+            <div ref={strip} onScroll={onScroll} className="no-bar flex snap-x snap-mandatory overflow-x-auto px-[calc(50%-80px)] py-4" aria-label="Swipe to choose a mood">
+              {SCALE.map((f, i) => (
+                <button key={f} type="button" onClick={() => go(i)} aria-pressed={i === idx} aria-label={feelingLabel(f)}
+                  className="flex w-[160px] shrink-0 snap-center flex-col items-center gap-2">
+                  <span className={`transition-transform duration-300 ${i === idx ? "scale-100" : "scale-[0.6] opacity-80"}`}><MoodFace feeling={f} size={140} /></span>
+                  <span className={`-mt-4 text-[14px] text-muted transition-opacity ${i === idx ? "opacity-0" : "opacity-100"}`}>{feelingLabel(f)}</span>
+                </button>
+              ))}
+            </div>
+            <div className="flex justify-center"><span className="rounded-full bg-soft px-5 py-2 text-[16px] font-extrabold" aria-live="polite">{feelingLabel(feeling)}</span></div>
+
+            <div className="mx-auto mt-8 max-w-xl px-4 text-center">
+              <h3 className="text-[19px] font-extrabold">What is making you feel this way?</h3>
+              <p className="text-[14px] text-muted">Pick up to {MAX_REASONS}, or skip. Only you will see this.</p>
+              <div className="mt-4 flex flex-wrap justify-center gap-2.5">
+                {REASONS.map((r) => {
+                  const on = reasons.includes(r.key);
+                  return (
+                    <button key={r.key} type="button" data-haptic="tick" aria-pressed={on} onClick={() => toggle(r.key)}
+                      disabled={!on && reasons.length >= MAX_REASONS}
+                      className={`min-h-11 rounded-full border-[1.5px] px-4 text-[15px] transition disabled:opacity-40 ${on ? "border-brandink bg-c1 font-bold text-brandink" : "border-mist bg-surface text-ink2 hover:border-ink/40"}`}>
+                      {r.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+          <div className="mx-auto w-full max-w-xl px-4 pb-4 pt-2">
+            <button type="button" data-haptic="soft" className="btn-primary w-full py-3.5 text-[17px]" disabled={busy} onClick={save}>{busy ? "Saving…" : editing ? "Save changes" : "Continue"}</button>
+          </div>
+        </>
+      )}
+    </div>,
+    document.body,
+  );
+}
+
+/**
+ * Daily check-in on Home. Before today's answer: greeting, calm scene and the five faces. After it: today's
+ * summary with a pencil to change it. Private: answers are never shown to anyone else, admins included.
+ */
 export function WellbeingCard() {
   const { me } = useAuth();
   const { w, setW } = useWellbeing();
-  const [answer, setAnswer] = useState<Feeling | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [sheet, setSheet] = useState<{ start: Feeling; editing: Checkin | null } | null>(null);
   const [menu, setMenu] = useState(false);
   const [gone, setGone] = useState(false);
+  const [hiddenToday, setHiddenToday] = useState(true);
+  const key = `psy_mood_hide:${me!.id}:${new Date().toDateString()}`;
+  useEffect(() => { try { setHiddenToday(localStorage.getItem(key) === "1"); } catch { setHiddenToday(false); } }, [key]);
 
   if (gone || !w) return null;
-  if (!answer && !isDue(me!.created_at, w)) return null;
+  const today = w.last[0] && isToday(w.last[0].created_at) ? w.last[0] : null;
+  const showAsk = !today && isDue(me!.created_at, w);
+  const showSummary = !!today && w.prefs.prompts_on && !hiddenToday;
 
-  const pick = async (f: Feeling) => {
-    setBusy(true);
-    const { data, error } = await checkIn(me!.id, f);
-    setBusy(false);
-    if (error) return toast.error("Couldn't save that. Please try again.");
-    setAnswer(f);
-    setW({ ...w, last: [data as Checkin, ...w.last] });
-  };
+  const saved = (c: Checkin) => setW({ ...w, last: [c, ...w.last.filter((x) => x.id !== c.id)] });
   const skip = async () => { setGone(true); await snoozeToday(me!.id); toast("We'll ask again tomorrow"); };
   const off = async () => {
     setGone(true);
     const { error } = await savePrefs(me!.id, { prompts_on: false });
     if (error) toast.error("Couldn't turn it off. Try again in Settings."); else toast("Check-ins off. Turn them back on in Settings.");
   };
+  const hideToday = () => { setHiddenToday(true); try { localStorage.setItem(key, "1"); } catch { /* ignore */ } };
+
+  const menuEl = (
+    <div className="relative">
+      <button className="grid h-10 w-10 place-items-center rounded-full bg-surface/70 text-ink backdrop-blur hover:bg-surface" aria-label="Check-in options" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="more" size={18} /></button>
+      {menu && (
+        <div role="menu" className="absolute right-0 top-11 z-10 w-52 rounded-2xl border-[1.5px] border-mist bg-surface p-1.5 text-left shadow-pop">
+          {showAsk
+            ? <button role="menuitem" className="block w-full rounded-xl px-3 py-2.5 text-left text-[15px] font-semibold hover:bg-cream" onClick={skip}>Not today</button>
+            : <button role="menuitem" className="block w-full rounded-xl px-3 py-2.5 text-left text-[15px] font-semibold hover:bg-cream" onClick={() => { setMenu(false); hideToday(); }}>Hide for today</button>}
+          <Link role="menuitem" href="/wellbeing" className="block w-full rounded-xl px-3 py-2.5 text-[15px] font-semibold hover:bg-cream">Past moods and support</Link>
+          <button role="menuitem" className="block w-full rounded-xl px-3 py-2.5 text-left text-[15px] font-semibold hover:bg-cream" onClick={off}>Turn off check-ins</button>
+        </div>
+      )}
+    </div>
+  );
 
   return (
-    <section aria-labelledby="wb-h" className="card rise space-y-3" style={{ "--i": 0 } as React.CSSProperties}>
-      <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-c2 text-[#7A2A14]"><Icon name="heart" size={20} /></span>
-        <div className="min-w-0 flex-1">
-          <h2 id="wb-h" className="font-display text-xl font-extrabold tracking-tight">{answer ? "Thanks for checking in" : "How are you doing today?"}</h2>
-          <p className="text-[13px] text-muted">Private. Only you see your answers, not admins or other members.</p>
+    <>
+      {showAsk && (
+        <div className="rise" style={{ "--i": 0 } as React.CSSProperties}>
+          <MoodHeader sub={`${greeting()},`} title={firstName(me!.full_name)} menu={menuEl}>
+            <p className="mb-3 text-[13px] font-bold uppercase tracking-wide text-muted">How are you feeling?</p>
+            <MoodRow onPick={(f) => setSheet({ start: f, editing: null })} />
+            <p className="mt-3 text-[12px] text-muted">Private. Only you see your answers.</p>
+          </MoodHeader>
         </div>
-        {!answer && (
-          <div className="relative">
-            <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted hover:bg-cream hover:text-ink" aria-label="Check-in options" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="more" size={18} /></button>
-            {menu && (
-              <div role="menu" className="absolute right-0 top-11 z-10 w-52 rounded-2xl border-[1.5px] border-mist bg-surface p-1.5 shadow-pop">
-                <button role="menuitem" className="block w-full rounded-xl px-3 py-2.5 text-left text-[15px] font-semibold hover:bg-cream" onClick={skip}>Not today</button>
-                <button role="menuitem" className="block w-full rounded-xl px-3 py-2.5 text-left text-[15px] font-semibold hover:bg-cream" onClick={off}>Turn off check-ins</button>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-      {answer
-        ? <><CheckinReply feeling={answer} country={me!.country} /><button className="btn-ghost w-full" onClick={() => setGone(true)}>Close</button></>
-        : <FeelingPicker onPick={pick} busy={busy} />}
-    </section>
+      )}
+      {showSummary && today && (
+        <div className="rise" style={{ "--i": 0 } as React.CSSProperties}>
+          <MoodHeader sub={`Hey ${firstName(me!.full_name)},`} title={CHEER[today.feeling]} menu={menuEl}>
+            <TodaySummary c={today} onEdit={() => setSheet({ start: today.feeling, editing: today })} />
+            <Link href="/wellbeing" className="mt-3 inline-block text-[14px] font-bold text-brandink">Your past moods and support</Link>
+          </MoodHeader>
+        </div>
+      )}
+      {sheet && <MoodCheckinSheet start={sheet.start} editing={sheet.editing} onClose={() => setSheet(null)} onSaved={saved} />}
+    </>
   );
 }
