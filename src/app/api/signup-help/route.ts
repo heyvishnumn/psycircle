@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { smtpReady } from "@/lib/digest";
 import { sendSignupHelp, type NudgeRow } from "@/lib/signupHelp";
+import { reportServerError } from "@/lib/serverErrors";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
   let sent = 0, failed = 0;
   for (const row of (data || []) as NudgeRow[]) {
     let ok = false;
-    try { if (row.email && row.step) { await sendSignupHelp(row, site); ok = true; sent++; } } catch { failed++; }
+    try { if (row.email && row.step) { await sendSignupHelp(row, site); ok = true; sent++; } } catch (e) { if (!failed) await reportServerError(e, "Sign-up help email failed", "/api/signup-help"); failed++; }
     await db.rpc("signup_nudge_done", { k: key, uid: row.user_id, ok });
   }
   return NextResponse.json({ sent, failed });

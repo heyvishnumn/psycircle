@@ -3,6 +3,7 @@ import { APPLY_APPEARANCE } from "@/lib/appearance";
 import localFont from "next/font/local";
 import "./globals.css";
 import { InstallPrompt } from "@/components/InstallPrompt";
+import { ErrorReporter } from "@/components/ErrorReporter";
 import { CATCH_INSTALL_EVENT } from "@/lib/install";
 
 // Fonts are stored in the repo (Latin, variable weight; both SIL Open Font License) so builds never depend on fetching from Google.
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={`${body.variable} ${display.variable} font-sans antialiased`}>
         {children}
         <InstallPrompt />
+        <ErrorReporter />
         <script dangerouslySetInnerHTML={{ __html: `if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js')}` }} />
       </body>
     </html>
