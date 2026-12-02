@@ -9,6 +9,7 @@ import { Avatar } from "@/components/Avatar";
 import { HuddleMark, Icon, Logo } from "@/components/Icon";
 import { LibIcon } from "@/components/Library";
 import { RightRail } from "@/components/RightRail";
+import { SideDoodle } from "@/components/Doodles";
 import { Toaster } from "@/components/Toaster";
 import { RoomMiniBar, RoomSessionProvider } from "@/components/RoomSession";
 import { sb } from "@/lib/supabase";
@@ -116,6 +117,8 @@ function Shell({ children }: { children: React.ReactNode }) {
         {side(feedbackHref, "Report a problem", <Icon name="flag" />)}
         {me.is_admin && side("/admin", "Admin", <Icon name="shield" />)}
         <Link href="/feed?compose=1" onClick={(e) => { if (path === "/feed") { e.preventDefault(); window.dispatchEvent(new Event("psy:compose")); } }} className="btn-dark mt-4 py-3"><Icon name="plus" size={20} /><span className="hidden lg:inline">New post</span></Link>
+        {/* Doodle in the space under the menu; it only shows when the screen is tall enough to have that space. */}
+        <div className="doodle-slot mt-2 hidden min-h-0 flex-1 items-end justify-center px-2 lg:flex"><SideDoodle /></div>
       </aside>
 
       <div className="min-w-0">

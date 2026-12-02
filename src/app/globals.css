@@ -127,6 +127,25 @@ select option { background: rgb(var(--surface)); color: rgb(var(--ink)); }
 /* Live room bubble: a slowly turning lime-to-coral ring. */
 .ring-live { background: conic-gradient(rgb(var(--brand)), rgb(var(--accent)), rgb(var(--brand))); }
 
+/* Doodles (src/components/Doodles.tsx): quiet hand-drawn lines for empty corners. Low strength so content always wins. */
+.doodle { color: rgb(var(--ink) / .32); pointer-events: none; user-select: none; }
+.doodle .dd-lime { fill: rgb(var(--brand) / .32); stroke: none; }
+.doodle .dd-coral { fill: rgb(var(--accent) / .16); stroke: none; }
+.doodle .dd-coral-solid { fill: rgb(var(--accent) / .55); stroke: none; }
+.doodle .dd-heart { fill: rgb(var(--accent) / .45); }
+.doodle .dd-dot { fill: rgb(var(--accent) / .5); }
+.doodle .dd-dot-ink { fill: currentColor; stroke: none; }
+.dd-sway { animation: dd-sway 7s ease-in-out infinite; }
+.dd-float { animation: dd-float 6s ease-in-out infinite; }
+.dd-late { animation-delay: -3s; }
+.dd-pulse { animation: dd-pulse 2.4s ease-in-out infinite; }
+@keyframes dd-sway { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+@keyframes dd-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes dd-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+/* A slot that fills leftover space and only shows its doodle when there is room for it. */
+.doodle-slot { container-type: size; }
+@container (max-height: 120px) { .doodle-slot > * { display: none; } }
+
 /* Motion off: the device asks for less motion, or the member turned animations off in Settings. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
