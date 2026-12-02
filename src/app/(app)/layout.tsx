@@ -97,8 +97,6 @@ function Shell({ children }: { children: React.ReactNode }) {
       <span className="hidden lg:inline">{label}</span>
     </Link>
   );
-  // The feedback form learns which page the tester was on.
-  const feedbackHref = path.startsWith("/feedback") ? "/feedback" : `/feedback?from=${encodeURIComponent(path)}`;
   const tab = NAV.findIndex((n) => on(n.href));
   const full = path.startsWith("/rooms/") || path.startsWith("/messages/");
   const chat = path.startsWith("/messages/");
@@ -117,11 +115,8 @@ function Shell({ children }: { children: React.ReactNode }) {
         {side("/circles", "Circles", <Icon name="circle" />)}
         {side("/events", "Events", <Icon name="calendar" />)}
         {side("/notifications", "Notifications", <Icon name="bell" />, unread)}
+        {/* Saved, Settings, Report a problem and Admin live on the Profile page. */}
         {side(`/u/${me.username}`, "Profile", <Avatar p={me} size={24} />)}
-        {side("/saved", "Saved", <Icon name="bookmark" />)}
-        {side("/settings", "Settings", <Icon name="settings" />)}
-        {side(feedbackHref, "Report a problem", <Icon name="flag" />)}
-        {me.is_admin && side("/admin", "Admin", <Icon name="shield" />)}
         <Link href="/feed?compose=1" onClick={(e) => { if (path === "/feed") { e.preventDefault(); window.dispatchEvent(new Event("psy:compose")); } }} className="btn-dark mt-4 py-3"><Icon name="plus" size={20} /><span className="hidden lg:inline">New post</span></Link>
         {/* Doodle in the space under the menu; it only shows when the screen is tall enough to have that space. */}
         <div className="doodle-slot mt-2 hidden min-h-0 flex-1 items-end justify-center px-2 lg:flex"><SideDoodle /></div>
