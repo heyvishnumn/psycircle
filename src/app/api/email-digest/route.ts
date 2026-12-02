@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { sendDigest, smtpReady, type DigestRow } from "@/lib/digest";
+import { reportServerError } from "@/lib/serverErrors";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
   let sent = 0, failed = 0;
   for (const row of (data || []) as (DigestRow & { user_id: string })[]) {
     try { await sendDigest(row, site); sent++; }
-    catch { failed++; await db.rpc("digest_send_failed", { k: key, uid: row.user_id }); }
+    catch (e) { if (!failed) await reportServerError(e, "Weekly digest email failed", "/api/email-digest"); failed++; await db.rpc("digest_send_failed", { k: key, uid: row.user_id }); }
   }
   return NextResponse.json({ sent, failed });
 }

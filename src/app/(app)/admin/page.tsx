@@ -13,6 +13,7 @@ import { WaitlistPanel, type Pilot } from "@/components/admin/Waitlist";
 import { bodyLabel } from "@/lib/registrationBodies";
 import { ModerationPanel } from "@/components/admin/Moderation";
 import { StuckSignupsPanel } from "@/components/admin/StuckSignups";
+import { ErrorsPanel } from "@/components/admin/ErrorsPanel";
 import { displayName, ROLE_LABEL, timeAgo, type Profile, type Role } from "@/lib/types";
 
 type Report = { id: string; reason: string; description: string; status: string; created_at: string; reporter: Profile; reported: Profile };
@@ -30,6 +31,7 @@ export default function Admin() {
   const [openFlags, setOpenFlags] = useState(0);
   const [pilot, setPilot] = useState<Pilot | null>(null);
   const [stuck, setStuck] = useState(0);
+  const [errors, setErrors] = useState(0);
   // Notifications can open a tab directly, e.g. /admin?tab=waitlist
   useEffect(() => { const t = new URLSearchParams(window.location.search).get("tab"); if (t) setTab(t); }, []);
 
@@ -55,6 +57,8 @@ export default function Admin() {
     if (!plErr) setPilot(pl as Pilot);
     const { data: st, error: stErr } = await sb().rpc("admin_stuck_signups");
     if (!stErr) setStuck((st || []).length);
+    const { count: er, error: erErr } = await sb().from("error_groups").select("id", { count: "exact", head: true }).eq("status", "open");
+    if (!erErr) setErrors(er || 0);
   }, []);
   useEffect(() => { if (me!.is_admin) load(); }, [me, load]);
   if (!me!.is_admin) return <div className="card">Admins only.</div>;
@@ -74,13 +78,14 @@ export default function Admin() {
           <div key={l as string} className="rounded-[18px] bg-surface p-3"><div className={`text-[1.625rem] font-bold leading-tight ${(l === "Open reports" || l === "Waiting list") && Number(n) > 0 ? "text-accentink" : ""}`}>{n ?? 0}</div><div className="text-xs leading-snug text-muted">{l}</div></div>
         ))}
       </div>
-      <Seg items={[["reports", "Reports"], ["flagged", openFlags ? `Flagged · ${openFlags}` : "Flagged"], ["appeals", "Appeals"], ["members", "Members"], ["waitlist", pilot?.waiting ? `Waiting list · ${pilot.waiting}` : "Waiting list"], ["signups", stuck ? `Sign-ups · ${stuck}` : "Sign-ups"], ["feedback", newFeedback ? `Feedback · ${newFeedback}` : "Feedback"], ["usage", "Usage"]]} value={tab} onChange={setTab} />
+      <Seg items={[["reports", "Reports"], ["flagged", openFlags ? `Flagged · ${openFlags}` : "Flagged"], ["appeals", "Appeals"], ["members", "Members"], ["waitlist", pilot?.waiting ? `Waiting list · ${pilot.waiting}` : "Waiting list"], ["signups", stuck ? `Sign-ups · ${stuck}` : "Sign-ups"], ["feedback", newFeedback ? `Feedback · ${newFeedback}` : "Feedback"], ["errors", errors ? `Errors · ${errors}` : "Errors"], ["usage", "Usage"]]} value={tab} onChange={setTab} />
 
       {tab === "feedback" && <FeedbackInbox onCount={setNewFeedback} />}
       {tab === "usage" && <UsageDashboard />}
       {tab === "flagged" && <ModerationPanel onCount={setOpenFlags} />}
       {tab === "waitlist" && <WaitlistPanel onChange={setPilot} />}
       {tab === "signups" && <StuckSignupsPanel onCount={setStuck} />}
+      {tab === "errors" && <ErrorsPanel onCount={setErrors} />}
 
       {tab === "reports" && (
         <div className="space-y-2">
