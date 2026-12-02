@@ -7,6 +7,7 @@ import { useAuth } from "./Auth";
 import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
 import { SearchBox } from "./SearchBox";
+import { RailDoodle } from "./Doodles";
 import { myConnections, other } from "@/lib/connections";
 import { displayName, type Profile } from "@/lib/types";
 
@@ -34,7 +35,7 @@ export function RightRail() {
 
   if (!me) return null;
   return (
-    <aside className="sticky top-0 hidden h-screen space-y-4 overflow-y-auto px-4 py-5 xl:block">
+    <aside className="sticky top-0 hidden h-screen space-y-4 overflow-y-auto px-4 py-5 xl:flex xl:flex-col">
       {/* The search page has its own box, so this one steps aside there. */}
       {!path.startsWith("/search") && <SearchBox meId={me.id} />}
       <div className="card">
@@ -75,6 +76,8 @@ export function RightRail() {
         <span className="relative mt-3 inline-block rounded-xl bg-accent px-3 py-1.5 text-xs font-bold text-onaccent">Get my link</span>
       </Link>
       <p className="px-2 text-xs text-muted"><Link href="/privacy" className="hover:underline">Privacy</Link> · <Link href="/terms" className="hover:underline">Terms</Link> · <Link href="/guidelines" className="hover:underline">Guidelines</Link> · PsyHuddle pilot</p>
+      {/* Doodle in the leftover space at the bottom; hidden when the column is already full. */}
+      <div className="doodle-slot flex min-h-0 flex-1 items-end justify-center"><RailDoodle /></div>
     </aside>
   );
 }

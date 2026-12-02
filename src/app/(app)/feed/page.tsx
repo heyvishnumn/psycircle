@@ -8,6 +8,7 @@ import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
 import { ReportDialog } from "@/components/ReportDialog";
 import { Icon } from "@/components/Icon";
+import { HuddleHint } from "@/components/Doodles";
 import { LikersSheet } from "@/components/LikersSheet";
 import { UpcomingStrip } from "@/components/ScheduledRooms";
 import { WelcomeChecklist } from "@/components/WelcomeChecklist";
@@ -150,6 +151,7 @@ export default function Feed() {
             <span className="grid h-[76px] w-[76px] place-items-center rounded-full border-2 border-dashed border-ink/30 bg-surface text-ink"><Icon name="plus" size={28} /></span>
             <span className="text-[13px] font-semibold leading-tight">{rooms.length ? "Start a room" : "No one live. Start one"}</span>
           </Link>
+          {rooms.length === 0 && <HuddleHint />}
         </div>
       </section>
 
