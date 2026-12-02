@@ -9,7 +9,7 @@ import { Avatar } from "@/components/Avatar";
 import { HuddleMark, Icon, Logo } from "@/components/Icon";
 import { LibIcon } from "@/components/Library";
 import { RightRail } from "@/components/RightRail";
-import { SideDoodle } from "@/components/Doodles";
+import { DoodleWallpaper, SideDoodle } from "@/components/Doodles";
 import { Toaster } from "@/components/Toaster";
 import { RoomMiniBar, RoomSessionProvider } from "@/components/RoomSession";
 import { sb } from "@/lib/supabase";
@@ -101,6 +101,8 @@ function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="mx-auto min-h-screen max-w-7xl md:grid md:grid-cols-[84px_1fr] lg:grid-cols-[250px_1fr] xl:grid-cols-[250px_1fr_320px]">
+      {/* Faint doodles behind every page; the live room screen draws its own scene, so it skips them. */}
+      {!(full && !chat) && <DoodleWallpaper />}
       {/* Desktop side menu */}
       <aside className="sticky top-0 hidden h-screen flex-col gap-1 border-r border-mist px-3 py-5 md:flex">
         <Link href="/feed" className="mb-5 px-2"><span className="lg:hidden"><Logo small /></span><span className="hidden lg:inline"><Logo /></span></Link>
