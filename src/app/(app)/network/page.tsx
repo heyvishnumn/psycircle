@@ -1,4 +1,5 @@
 "use client";
+import { EmptyState, RowsLoading } from "@/components/Skeleton";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { sb } from "@/lib/supabase";
@@ -16,13 +17,14 @@ function Network() {
   const router = useRouter();
   const [tab, setTab] = useState(useSearchParams().get("tab") || "connections");
   const [conns, setConns] = useState<Conn[]>([]);
-  const [people, setPeople] = useState<Profile[]>([]);
+  const [connsLoaded, setConnsLoaded] = useState(false);
+  const [people, setPeople] = useState<Profile[] | null>(null);
   const [q, setQ] = useState("");
   const [role, setRole] = useState<Role | "">("");
   const [invite, setInvite] = useState("");
   const [copied, setCopied] = useState(false);
 
-  const load = useCallback(async () => setConns(await myConnections(me!.id)), [me]);
+  const load = useCallback(async () => { setConns(await myConnections(me!.id)); setConnsLoaded(true); }, [me]);
   useEffect(() => { load(); }, [load]);
   useLive(load);
 
@@ -71,7 +73,7 @@ function Network() {
 
   // Suggestions leave out people you're already connected with (a search still finds everyone).
   const connectedIds = new Set(accepted.map((c) => other(c, me!.id).id));
-  const shown = q ? people : people.filter((p) => !connectedIds.has(p.id));
+  const shown = !people ? [] : q ? people : people.filter((p) => !connectedIds.has(p.id));
   const TABS = [["connections", `Connections (${accepted.length})`], ["requests", `Requests${incoming.length ? ` (${incoming.length})` : ""}`], ["find", <><span className="min-[400px]:hidden">Find</span><span className="hidden min-[400px]:inline">Find people</span></>], ["invite", "Invite"]];
   return (
     <div className="mx-auto max-w-2xl space-y-4">
@@ -79,8 +81,10 @@ function Network() {
       <Seg items={TABS as [string, React.ReactNode][]} value={tab} onChange={setTab} />
 
       {tab === "connections" && (
-        <div className="card divide-y divide-mist py-2">
-          {accepted.length === 0 && <p className="muted">No connections yet. Try <button className="underline" onClick={() => setTab("find")}>Find people</button>.</p>}
+        !connsLoaded ? <RowsLoading label="Loading connections" />
+        : accepted.length === 0 ? <EmptyState icon="users" title="No connections yet" text="Connect with 5 people to fill your feed and start messaging. Members near you are a good place to start."
+            action={{ label: "Find people", icon: "search", onClick: () => setTab("find") }} more={{ label: "Invite someone", onClick: () => setTab("invite") }} />
+        : <div className="card divide-y divide-mist py-2">
           {accepted.map((c) => { const p = other(c, me!.id); return <PersonRow key={c.id} p={p} last={seen[p.id]} right={connectBtn(p)} />; })}
         </div>
       )}
@@ -89,7 +93,8 @@ function Network() {
         <div className="space-y-4">
           <div className="card divide-y divide-mist py-2">
             <div className="label">Received</div>
-            {incoming.length === 0 && <p className="muted">No pending requests.</p>}
+            {!connsLoaded && <RowsLoading n={2} card={false} label="Loading requests" />}
+            {connsLoaded && incoming.length === 0 && <p className="muted py-2">No pending requests. <button className="font-semibold text-brandink underline" onClick={() => setTab("find")}>Find people to connect with</button></p>}
             {incoming.map((c) => (
               <div key={c.id}>
                 <PersonRow p={c.req} right={
@@ -117,10 +122,13 @@ function Network() {
             <select className="input w-44" value={role} onChange={(e) => setRole(e.target.value as Role | "")}><option value="">Everyone</option>{(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
           </div>
           {!q && <div className="label">People you may know</div>}
-          <div className="card divide-y divide-mist py-2">
-            {shown.length === 0 && <p className="muted">{q ? "Nobody matches that search." : "No new suggestions right now. Invite your Psy circle to join you here."}</p>}
+          {people === null ? <RowsLoading label="Finding people" />
+          : shown.length === 0 ? (q
+            ? <EmptyState icon="search" tone="soft" title="Nobody matches that search" text="Try a first name, a city or a speciality like “child” or “neuro”." action={{ label: "Clear search", onClick: () => setQ("") }} />
+            : <EmptyState icon="users" title="You've met everyone here so far" text="Bring in the people you study, practise or research with. Share your personal link and they can join you here." action={{ label: "Invite your Psy circle", icon: "send", onClick: () => setTab("invite") }} />)
+          : <div className="card divide-y divide-mist py-2">
             {shown.map((p) => <PersonRow key={p.id} p={p} right={connectBtn(p)} />)}
-          </div>
+          </div>}
         </div>
       )}
 

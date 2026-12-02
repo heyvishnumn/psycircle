@@ -1,4 +1,5 @@
 "use client";
+import { RowsLoading } from "./Skeleton";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
@@ -25,7 +26,7 @@ export function LikersSheet({ postId, kind = "likes", onClose }: { postId: strin
           <button className="ml-auto rounded-full px-2 text-xl text-ink/50 hover:bg-cream" aria-label="Close" onClick={onClose}>×</button>
         </div>
         <div className="max-h-[60vh] divide-y divide-mist/70 overflow-y-auto px-2">
-          {people === null && <p className="px-3 py-4 text-sm text-ink/50">Loading…</p>}
+          {people === null && <RowsLoading n={3} card={false} button={false} label="Loading" />}
           {people?.length === 0 && <p className="px-3 py-4 text-sm text-ink/50">No one yet.</p>}
           {people?.map((p) => (
             <Link key={p.id} href={`/u/${p.username}`} className="flex items-center gap-3 rounded-2xl px-3 py-2.5 hover:bg-cream" onClick={onClose}>

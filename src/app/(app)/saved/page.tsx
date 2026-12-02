@@ -1,4 +1,5 @@
 "use client";
+import { PostsLoading } from "@/components/Skeleton";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
@@ -45,7 +46,7 @@ export default function Saved() {
           <p className="text-[13px] text-muted">Only you can see what you save.</p>
         </div>
       </div>
-      {posts === null && <p className="muted px-1">Loading…</p>}
+      {posts === null && <PostsLoading n={2} />}
       {posts?.length === 0 && (
         <div className="card py-10 text-center">
           <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-brand text-onbrand"><Icon name="bookmark" size={26} /></div>

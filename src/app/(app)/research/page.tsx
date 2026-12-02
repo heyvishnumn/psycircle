@@ -1,4 +1,5 @@
 "use client";
+import { EmptyState, TilesLoading } from "@/components/Skeleton";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -23,6 +24,7 @@ export default function Research() {
   const { me } = useAuth();
   const router = useRouter();
   const [posts, setPosts] = useState<RPost[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [conns, setConns] = useState<Conn[]>([]);
   const [kind, setKind] = useState<ResearchKind | "">("");
   const [topic, setTopic] = useState("");
@@ -41,6 +43,7 @@ export default function Research() {
       sb().from("connections").select("id,requester,addressee,status").or(`requester.eq.${me!.id},addressee.eq.${me!.id}`),
     ]);
     setPosts((p || []) as RPost[]);
+    setLoaded(true);
     setConns((c || []) as Conn[]);
   }, [me]);
   useEffect(() => { load(); }, [load]);
@@ -124,7 +127,11 @@ export default function Research() {
         </div>
       </div>
 
-      {shown.length === 0 && <div className="card muted">{posts.length ? "Nothing matches those filters." : "No research posts yet. Be the first to post a call."}</div>}
+      {!loaded && <TilesLoading label="Loading research posts" />}
+      {loaded && shown.length === 0 && (posts.length
+        ? <EmptyState icon="search" tone="soft" title="Nothing matches those filters" text="Try another type or area." action={{ label: "Clear filters", onClick: () => { setKind(""); setTopic(""); setMineOnly(false); } }} />
+        : <EmptyState icon="bulb" title="No research posts yet" text="Looking for participants, a co-author or a supervisor? Post a call and the community can reply."
+            action={{ label: "Post a research call", icon: "plus", onClick: () => { setComposing(true); setErr(""); window.scrollTo({ top: 0, behavior: "smooth" }); } }} />)}
       {shown.map((p, i) => {
         const own = p.author === me!.id;
         const k = RESEARCH_KINDS[p.kind];

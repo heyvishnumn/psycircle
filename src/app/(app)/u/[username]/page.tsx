@@ -1,4 +1,5 @@
 "use client";
+import { DetailLoading, EmptyState } from "@/components/Skeleton";
 import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -53,8 +54,8 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
   useLive(load);
 
   const seen = usePresence(p && p.id !== me!.id ? [p.id] : []);
-  if (p === undefined) return <p className="muted">Loading…</p>;
-  if (p === null) return <div className="card">No member with that username.</div>;
+  if (p === undefined) return <DetailLoading label="Loading profile" />;
+  if (p === null) return <EmptyState icon="user" tone="soft" title="No member with that username" text="They may have changed it, or left PsyHuddle." action={{ label: "Search for them", icon: "search", href: "/search" }} />;
   const self = p.id === me!.id;
   const exp = [p.experience_years ? `${p.experience_years} yr` : "", p.experience_months ? `${p.experience_months} mo` : ""].filter(Boolean).join(" ");
 

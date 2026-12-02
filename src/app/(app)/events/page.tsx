@@ -1,4 +1,5 @@
 "use client";
+import { TilesLoading } from "@/components/Skeleton";
 import { GrowNav } from "@/components/GrowNav";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -109,12 +110,14 @@ export default function Events() {
 
       {tab === "review" && <p className="rounded-2xl bg-c2/60 px-3 py-2 text-sm">Events that members reported. An event is hidden after 3 reports from members who joined 7+ days ago. Open one to keep it (clears the reports) or remove it.</p>}
 
+      {!loaded && <TilesLoading label="Loading events" />}
       {loaded && list.length === 0 && (
         <div className="card py-10 text-center">
           <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-brand text-onbrand"><Icon name="calendar" size={26} /></div>
           <div className="font-bold">{tab === "going" ? "You haven't said you're going to anything yet" : tab === "mine" ? "You haven't posted an event yet" : tab === "review" ? "Nothing to review" : where !== "all" || topic || q ? "No events match these filters" : "No upcoming events yet"}</div>
           <p className="muted">{tab === "review" ? "" : "Know about a webinar or workshop colleagues would like? Post it."}</p>
-          {tab !== "review" && !show && <button className="btn-primary mt-4" onClick={() => setShow(true)}><Icon name="plus" size={18} />Post an event</button>}
+          {(where !== "all" || topic || q) && tab !== "review" ? <button className="btn-primary mt-4" onClick={() => { setWhere("all"); setTopic(""); setQ(""); }}>Clear filters</button>
+            : tab !== "review" && !show && <button className="btn-primary mt-4" onClick={() => setShow(true)}><Icon name="plus" size={18} />Post an event</button>}
         </div>
       )}
 

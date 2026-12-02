@@ -1,4 +1,5 @@
 "use client";
+import { AppLoading } from "./Skeleton";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { Session } from "@supabase/supabase-js";
@@ -43,7 +44,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   }, [load, router]);
 
   if (!ready || !me) {
-    return <div className="grid h-screen place-items-center muted">Loading PsyHuddle…</div>;
+    return <AppLoading />;
   }
   return <AuthCtx.Provider value={{ session, me, reload: load }}>{children}</AuthCtx.Provider>;
 }

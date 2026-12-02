@@ -238,7 +238,7 @@ export default function Chat({ params }: { params: Promise<{ id: string }> }) {
       {/* Messages */}
       <div className="chat-wall relative min-h-0 flex-1">
         <div ref={list} onScroll={onScroll} className="absolute inset-0 overflow-y-auto px-3 pb-3 pt-2 sm:px-4" onClick={(e) => { if (e.target === e.currentTarget) { setPicked(null); setEmoji(false); } }}>
-          {msgs === null && <div className="space-y-3 pt-6">{[60, 40, 70].map((w, i) => <div key={i} className={`h-12 animate-pulse rounded-[20px] bg-surface/70 ${i % 2 ? "ml-auto" : ""}`} style={{ width: `${w}%` }} />)}</div>}
+          {msgs === null && <div className="space-y-3 pt-6">{[60, 40, 70].map((w, i) => <div key={i} className={`sk h-12 rounded-[20px] ${i % 2 ? "ml-auto" : ""}`} style={{ width: `${w}%` }} />)}</div>}
           {msgs?.length === 0 && (
             <div className="pop mx-auto mt-8 max-w-sm rounded-[26px] bg-surface/95 px-6 py-7 text-center shadow-card">
               {isGroup ? <div className="mx-auto grid h-16 w-16 place-items-center rounded-[22px] bg-c2 text-2xl font-extrabold">{(conv!.title || "G")[0]}</div>

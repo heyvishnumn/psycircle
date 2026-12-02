@@ -1,4 +1,5 @@
 "use client";
+import { DetailLoading } from "@/components/Skeleton";
 import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -57,7 +58,7 @@ export default function CirclePage({ params }: { params: Promise<{ id: string }>
   }, [id, load]);
   useLive(load, 30000);
 
-  if (c === undefined || !me) return <div className="card h-40 animate-pulse" />;
+  if (c === undefined || !me) return <DetailLoading label="Loading the circle" />;
   if (c === null) return (
     <div className="card py-10 text-center"><div className="font-bold">This circle isn&apos;t available</div>
       <p className="muted">Circles are private. You can see one only when you&apos;re a member or have an invite.</p>

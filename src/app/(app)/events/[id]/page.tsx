@@ -1,4 +1,5 @@
 "use client";
+import { DetailLoading } from "@/components/Skeleton";
 import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -48,7 +49,7 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
   useEffect(() => { load(); }, [load]);
   useLive(load, 60000);
 
-  if (e === undefined) return <p className="muted">Loading…</p>;
+  if (e === undefined) return <DetailLoading label="Loading the event" />;
   if (e === null) return (
     <div className="card py-10 text-center">
       <div className="font-bold">This event isn&apos;t available</div>

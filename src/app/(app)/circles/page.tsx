@@ -1,4 +1,5 @@
 "use client";
+import { TilesLoading } from "@/components/Skeleton";
 import { GrowNav } from "@/components/GrowNav";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -80,7 +81,7 @@ export default function Circles() {
         </section>
       )}
 
-      {list === null && <div className="card h-32 animate-pulse" />}
+      {list === null && <TilesLoading n={2} label="Loading your circles" />}
       {list !== null && active.length === 0 && (
         <div className="card relative overflow-hidden py-8 text-center">
           <span className="aura" aria-hidden />

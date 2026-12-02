@@ -1,4 +1,5 @@
 "use client";
+import { EmptyState, RowsLoading } from "@/components/Skeleton";
 import Link from "next/link";
 import { useEffect, useState, useCallback } from "react";
 import { sb } from "@/lib/supabase";
@@ -12,7 +13,7 @@ const ICON: Record<string, [string, string]> = { connection: ["users", "bg-ok te
 
 export default function Notifications() {
   const { me } = useAuth();
-  const [list, setList] = useState<N[]>([]);
+  const [list, setList] = useState<N[] | null>(null);
   const load = useCallback(async () => {
     const { data } = await sb().from("notifications").select("*").eq("user_id", me!.id).order("created_at", { ascending: false }).limit(100);
     setList(data || []);
@@ -24,8 +25,10 @@ export default function Notifications() {
     <div className="mx-auto max-w-2xl space-y-4">
       <h1 className="h1">Notifications</h1>
       <div className="-mx-4 sm:-mx-5 md:mx-0">
-        {list.length === 0 && <div className="card mx-4 py-10 text-center sm:mx-5 md:mx-0"><div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-soft text-brandink"><Icon name="bell" size={26} /></div><div className="font-bold">You&apos;re all caught up</div></div>}
-        {list.map((n, i) => {
+        {list === null && <div className="mx-4 sm:mx-5 md:mx-0"><RowsLoading n={5} button={false} label="Loading notifications" /></div>}
+        {list?.length === 0 && <EmptyState className="mx-4 sm:mx-5 md:mx-0" icon="bell" tone="soft" title="You're all caught up"
+          text="Likes, comments, connection requests and room invites will show up here." action={{ label: "See what's new on Home", href: "/feed" }} />}
+        {(list || []).map((n, i) => {
           const [ic, tone] = ICON[n.kind] || ["bell", "bg-soft text-ink"];
           return (
             <Link key={n.id} href={n.link || "#"} style={{ "--i": i } as React.CSSProperties} className={`rise flex items-start gap-3 px-4 py-3 transition hover:bg-surface sm:px-5 md:rounded-2xl ${n.read ? "" : "bg-brand/[0.07]"}`}>

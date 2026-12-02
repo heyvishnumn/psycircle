@@ -1,4 +1,5 @@
 "use client";
+import { TilesLoading } from "@/components/Skeleton";
 import { GrowNav } from "@/components/GrowNav";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -177,12 +178,15 @@ export default function Library() {
         </div>
       )}
 
+      {tab !== "reports" && !items && <TilesLoading label="Loading the library" />}
       {tab !== "reports" && items && list.length === 0 && (
         <div className="card py-10 text-center">
           <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-brand text-onbrand"><LibIcon name={tab === "saved" ? "bookmark" : "book"} size={26} /></div>
           <div className="font-bold">{only ? "This resource isn't available" : filtersOn ? "Nothing matches" : tab === "saved" ? "Nothing saved yet" : tab === "mine" ? "You haven't shared anything yet" : "The library is empty"}</div>
           <p className="muted mx-auto max-w-xs">{only ? "It may have been deleted." : filtersOn ? "Try another word, type or topic." : tab === "saved" ? "Tap the bookmark on any resource to keep it here. Only you can see your Saved list." : "Share a paper, tool or reading list that helped you."}</p>
           {!filtersOn && tab !== "saved" && !only && <button className="btn-primary mt-4" onClick={() => setShare(true)}><Icon name="plus" size={18} />Share a resource</button>}
+          {filtersOn && !only && <button className="btn-primary mt-4" onClick={() => { setTopic(""); setKind(""); setQ(""); setQuery(""); }}>Clear filters</button>}
+          {!filtersOn && tab === "saved" && <button className="btn-primary mt-4" onClick={() => setTab("browse")}>Browse the library</button>}
         </div>
       )}
 

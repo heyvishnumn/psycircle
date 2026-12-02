@@ -58,7 +58,7 @@ export function InvitePicker({ exclude, picked, setPicked, room }: { exclude: Se
   }, [me]);
   const list = useMemo(() => (friends || []).filter((f) => !exclude.has(f.id))
     .filter((f) => !q.trim() || `${displayName(f)} ${f.username}`.toLowerCase().includes(q.trim().toLowerCase())), [friends, exclude, q]);
-  if (friends === null) return <div className="h-24 animate-pulse rounded-2xl bg-soft" />;
+  if (friends === null) return <div className="sk h-24 rounded-2xl" />;
   if (friends.length === 0) return <p className="muted">You can invite your connections. Connect with people in <Link href="/network" className="font-bold text-brandink">Network</Link> first.</p>;
   return (
     <div className="space-y-2">

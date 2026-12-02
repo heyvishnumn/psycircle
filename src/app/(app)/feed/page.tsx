@@ -1,4 +1,5 @@
 "use client";
+import { EmptyState, PostsLoading } from "@/components/Skeleton";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -244,19 +245,20 @@ export default function Feed() {
         <div className="slidein card space-y-3 py-6 text-center">
           <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-brand text-onbrand"><Icon name="plus" size={26} /></div>
           <div>
-            <div className="font-bold">Follow topics you care about</div>
+            <div className="font-bold">Follow 3 topics you care about</div>
             <p className="muted">Posts in those topics show up here, newest first.</p>
           </div>
           <button data-haptic="tick" className="btn-primary mx-auto px-6" onClick={() => setPicker(true)}>Choose topics</button>
         </div>
       )}
 
+      {!loaded && <PostsLoading />}
       {loaded && posts.length === 0 && !(mode === "following" && follows?.length === 0) && (
-        <div className="card py-10 text-center">
-          <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-brand text-onbrand"><Icon name="comment" size={26} /></div>
-          <div className="font-bold">{filter ? `Nothing in ${topicName(filter)} yet` : mode === "following" ? "Quiet in your topics" : "No posts yet"}</div>
-          <p className="muted">{mode === "following" && !filter ? <>No posts yet in the topics you follow. <button className="font-semibold text-brandink" onClick={() => setPicker(true)}>Follow more topics</button></> : "Be the first to start a conversation."}</p>
-        </div>
+        <EmptyState icon="comment"
+          title={filter ? `Nothing in ${topicName(filter)} yet` : mode === "following" ? "Quiet in your topics" : "No posts yet"}
+          text={mode === "following" && !filter ? "No posts yet in the topics you follow. Follow a few more, or start the conversation yourself." : "Be the first to start a conversation. A question, a reading tip or an event all work."}
+          action={{ label: "Write a post", icon: "edit", onClick: () => window.dispatchEvent(new Event("psy:compose")) }}
+          more={mode === "following" && !filter ? { label: "Follow more topics", onClick: () => setPicker(true) } : undefined} />
       )}
       <div className="space-y-3">
         {posts.map((p, i) => (

@@ -1,4 +1,5 @@
 "use client";
+import { DetailLoading } from "@/components/Skeleton";
 import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -43,7 +44,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
   }, [id, load]);
   useLive(load, 30000);
 
-  if (plan === undefined) return <div className="card h-40 animate-pulse" />;
+  if (plan === undefined) return <DetailLoading label="Loading the room" />;
   if (plan === null) return (
     <div className="card py-10 text-center"><div className="font-bold">This room isn&apos;t available</div>
       <p className="muted">It may be private, or the link is wrong.</p><Link href="/rooms/upcoming" className="btn-ghost mt-4">See upcoming rooms</Link></div>

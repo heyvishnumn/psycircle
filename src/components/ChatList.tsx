@@ -1,4 +1,5 @@
 "use client";
+import { RowsLoading } from "./Skeleton";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -112,7 +113,7 @@ export function ChatList() {
 
       <div className="-mx-0 min-h-0 flex-1 overflow-y-auto pb-4 md:px-2">
         {convs === null && [0, 1, 2, 3].map((i) => (
-          <div key={i} className="flex items-center gap-3 px-4 py-3"><div className="h-[52px] w-[52px] animate-pulse rounded-full bg-soft" /><div className="flex-1 space-y-2"><div className="h-3.5 w-1/3 animate-pulse rounded-full bg-soft" /><div className="h-3 w-2/3 animate-pulse rounded-full bg-soft" /></div></div>
+          <div key={i} className="flex items-center gap-3 px-4 py-3"><div className="h-[52px] w-[52px] sk rounded-full" /><div className="flex-1 space-y-2"><div className="h-3.5 w-1/3 sk rounded-full" /><div className="h-3 w-2/3 sk rounded-full" /></div></div>
         ))}
         {convs?.length === 0 && <EmptyChats onGroup={() => setCreating(true)} />}
         {convs && convs.length > 0 && shown.length === 0 && (
@@ -263,7 +264,7 @@ function NewGroupSheet({ onClose }: { onClose: () => void }) {
           </label>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
-          {friends === null && <p className="px-3 py-4 text-sm text-muted">Loading…</p>}
+          {friends === null && <RowsLoading n={3} card={false} button={false} label="Loading connections" />}
           {friends?.length === 0 && <p className="px-3 py-4 text-sm text-muted">Connect with people first to add them to a group.</p>}
           {list.map((f) => {
             const on = picked.includes(f.id);

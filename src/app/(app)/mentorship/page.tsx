@@ -1,4 +1,5 @@
 "use client";
+import { EmptyState, RowsLoading } from "@/components/Skeleton";
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -34,6 +35,7 @@ function Mentorship() {
   const canMentor = me!.role !== "student";
   const [tab, setTab] = useState(params.get("tab") || "find");
   const [offers, setOffers] = useState<Offer[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [reqs, setReqs] = useState<Req[]>([]);
   const [topic, setTopic] = useState("");
   const [q, setQ] = useState("");
@@ -59,6 +61,7 @@ function Mentorship() {
     const all = (o || []) as Offer[];
     setOffers(all);
     setReqs((r || []) as Req[]);
+    setLoaded(true);
     // Fill the "My offer" form once, from the saved offer, without overwriting edits on later refreshes.
     const own = all.find((x) => x.user_id === me!.id);
     if (!seeded.current) { seeded.current = true; if (own) { setMine({ topics: own.topics, note: own.note || "", open: own.open, saved: true }); setSavedOffer(offerKey(own.topics, own.note || "", own.open)); } }
@@ -157,12 +160,11 @@ function Mentorship() {
               <button key={t || "all"} data-haptic="tick" onClick={() => setTopic(t)} className={`${topic === t ? "chip-on" : "chip-off"} !min-h-9 shrink-0 !px-3 !text-sm`}>{t || "All topics"}</button>
             ))}
           </div>
-          {mentors.length === 0 && (
-            <div className="card muted">
-              {offers.some((o) => o.open && o.user_id !== me!.id) ? "No mentors match that yet. Try another topic." : "No mentors have signed up yet."}
-              {canMentor && !mine.saved && <> You could be the first: <button className="underline" onClick={() => setTab("offer")}>offer to mentor</button>.</>}
-            </div>
-          )}
+          {!loaded && <RowsLoading n={3} label="Loading mentors" />}
+          {loaded && mentors.length === 0 && (offers.some((o) => o.open && o.user_id !== me!.id)
+            ? <EmptyState icon="search" tone="soft" title="No mentors match that yet" text="Try another topic, or clear the search." action={{ label: "Show all mentors", onClick: () => { setTopic(""); setQ(""); } }} />
+            : <EmptyState icon="cap" title="No mentors have signed up yet" text={canMentor && !mine.saved ? "You could be the first. Offering takes a minute, and you choose how many people you can take on." : "Check back soon. Mentors are added as senior members sign up."}
+                action={canMentor && !mine.saved ? { label: "Offer to mentor", onClick: () => setTab("offer") } : { label: "Ask on the feed instead", href: "/feed?compose=1" }} />)}
           {mentors.map((o, i) => {
             const open = openWith(o.user_id);
             return (

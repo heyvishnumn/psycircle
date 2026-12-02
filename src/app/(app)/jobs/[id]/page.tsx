@@ -1,4 +1,5 @@
 "use client";
+import { DetailLoading } from "@/components/Skeleton";
 import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -42,7 +43,7 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
   useEffect(() => { load(); }, [load]);
   useLive(load, 60000);
 
-  if (j === undefined) return <p className="muted">Loading…</p>;
+  if (j === undefined) return <DetailLoading label="Loading the opening" />;
   if (j === null) return (
     <div className="card py-10 text-center">
       <div className="font-bold">This opening isn&apos;t available</div>

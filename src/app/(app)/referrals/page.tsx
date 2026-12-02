@@ -1,4 +1,5 @@
 "use client";
+import { EmptyState, TilesLoading } from "@/components/Skeleton";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { sb } from "@/lib/supabase";
@@ -28,7 +29,7 @@ function Referrals() {
   const [tab, setTab] = useState(preset ? "new" : params.get("tab") === "sent" && canSend ? "sent" : canReceive ? "received" : "sent");
   const [sheet, setSheet] = useState<{ id: string; mode: SheetMode; other: Profile } | null>(null);
   const [confirmWithdraw, setConfirmWithdraw] = useState<string | null>(null);
-  const [refs, setRefs] = useState<Ref[]>([]);
+  const [refs, setRefs] = useState<Ref[] | null>(null);
   const [dir, setDir] = useState<DirFilters>(NO_FILTERS);
   const [to, setTo] = useState<Profile | null>(null);
   const [form, setForm] = useState({ client_age_group: "Adult (18-64)", concern: "", urgency: "routine", mode: "either", language: "", city: "", notes: "" });
@@ -61,7 +62,7 @@ function Referrals() {
     try { router.push(`/messages/${await openChat(p.id)}`); }
     catch { toast.error(`Connect with ${displayName(p)} to message them.`); router.push(`/u/${p.username}`); }
   };
-  const list = refs.filter((r) => (tab === "received" ? r.recipient === me!.id : r.sender === me!.id));
+  const list = (refs || []).filter((r) => (tab === "received" ? r.recipient === me!.id : r.sender === me!.id));
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
@@ -101,7 +102,12 @@ function Referrals() {
 
       {(tab === "received" || tab === "sent") && (
         <div className="space-y-3">
-          {list.length === 0 && <div className="card muted">No referrals here yet.</div>}
+          {refs === null && <TilesLoading n={2} label="Loading referrals" />}
+          {refs && list.length === 0 && (tab === "received"
+            ? <EmptyState icon="send" tone="coral" title="No referrals received yet" text={me!.accepts_referrals ? "Colleagues find you by your specialisations, languages and city. A full profile helps the right clients reach you." : "Turn on “Accept referrals” in your profile so other members can send clients your way."}
+                action={{ label: me!.accepts_referrals ? "Improve my profile" : "Turn on referrals", href: "/profile/edit" }} />
+            : <EmptyState icon="send" tone="coral" title="You haven't sent a referral yet" text="Know a client who'd be better served by someone else? Find a registered psychologist by speciality, language and city."
+                action={canSend ? { label: "Make a referral", icon: "plus", onClick: () => setTab("new") } : undefined} />)}
           {list.map((r, i) => {
             const who = tab === "received" ? r.s : r.r;
             const step = STEPS.indexOf(r.status);

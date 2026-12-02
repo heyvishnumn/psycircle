@@ -1,4 +1,5 @@
 "use client";
+import { TilesLoading } from "@/components/Skeleton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { sb } from "@/lib/supabase";
@@ -94,12 +95,14 @@ export default function Jobs() {
 
       {tab === "review" && <p className="rounded-2xl bg-c2/60 px-3 py-2 text-sm">Openings that members reported. One is hidden after 3 reports from members who joined 7+ days ago. Open it to keep it (clears the reports) or remove it.</p>}
 
+      {!loaded && <TilesLoading label="Loading openings" />}
       {loaded && list.length === 0 && (
         <div className="card py-10 text-center">
           <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-brand text-onbrand"><Icon name="briefcase" size={26} /></div>
           <div className="font-bold">{tab === "mine" ? "You haven't posted an opening yet" : tab === "review" ? "Nothing to review" : filtered ? "No openings match these filters" : "No openings yet"}</div>
           <p className="muted">{tab === "review" ? "" : filtered && tab === "open" ? "Try fewer filters." : "Hiring at your clinic, school or lab? Post it here for the community."}</p>
           {tab !== "review" && !show && canPost && !(filtered && tab === "open") && <button className="btn-primary mt-4" onClick={() => setShow(true)}><Icon name="plus" size={18} />Post an opening</button>}
+          {filtered && tab === "open" && <button className="btn-primary mt-4" onClick={() => { setType(""); setWhere("all"); setForMe(false); setQ(""); }}>Clear filters</button>}
         </div>
       )}
 
