@@ -146,10 +146,11 @@ select option { background: rgb(var(--surface)); color: rgb(var(--ink)); }
 .doodle-slot { container-type: size; }
 @container (max-height: 80px) { .doodle-slot > * { display: none; } }
 /* Page-wide wallpaper: fainter than the scenes, and a touch fainter again on phones where space is tight. */
-.doodle-wall { color: rgb(var(--ink) / .10); }
-.doodle-wall .dw-lime { fill: rgb(var(--brand) / .2); stroke: none; }
-.doodle-wall .dw-coral { fill: rgb(var(--accent) / .14); stroke: none; }
-.doodle-wall .dw-dot { fill: rgb(var(--accent) / .30); stroke: none; }
+/* Kept quiet so the page doesn't feel packed: a faint texture, not a pattern that competes with the feed. */
+.doodle-wall { color: rgb(var(--ink) / .06); }
+.doodle-wall .dw-lime { fill: rgb(var(--brand) / .12); stroke: none; }
+.doodle-wall .dw-coral { fill: rgb(var(--accent) / .07); stroke: none; }
+.doodle-wall .dw-dot { fill: rgb(var(--accent) / .16); stroke: none; }
 .doodle-wall .dw-ink { fill: currentColor; stroke: none; }
 @media (max-width: 767px) { .doodle-wall { color: rgb(var(--ink) / .08); } .doodle-wall .dw-lime { fill: rgb(var(--brand) / .16); } }
 /* Empty-state cards (centred, roomy) get a leaf in one corner and a sparkle and heart in the other. */
