@@ -9,8 +9,9 @@ import { Avatar } from "@/components/Avatar";
 import { usePresence, OnlineDot } from "@/lib/presence";
 import { myConnections, other } from "@/lib/connections";
 import { displayName, timeAgo, type Profile } from "@/lib/types";
+import { Ticks, tickState, type Receipt } from "@/components/Ticks";
 
-type Conv = { id: string; is_group: boolean; title: string | null; last_message_at: string; conversation_members: { user_id: string; last_read_at: string; profiles: Profile }[]; messages: { body: string; created_at: string; sender: string }[] };
+type Conv = { id: string; is_group: boolean; title: string | null; members_visible?: boolean; last_message_at: string; conversation_members: { user_id: string; last_read_at: string; profiles: Profile }[]; messages: { body: string; created_at: string; sender: string }[] };
 
 export default function Messages() {
   const { me } = useAuth();
@@ -21,15 +22,18 @@ export default function Messages() {
   const [picked, setPicked] = useState<string[]>([]);
   const [title, setTitle] = useState("");
   const [err, setErr] = useState("");
+  const [receipts, setReceipts] = useState<Record<string, Receipt> | null>(null);
 
   useEffect(() => {
     const load = async () => {
       const { data } = await sb().from("conversations")
-        .select("id,is_group,title,last_message_at,conversation_members(user_id,last_read_at,profiles(*)),messages(body,created_at,sender)")
+        .select("*,conversation_members(user_id,last_read_at,profiles(*)),messages(body,created_at,sender)")
         .order("last_message_at", { ascending: false })
         .order("created_at", { referencedTable: "messages", ascending: false })
         .limit(1, { referencedTable: "messages" });
       setConvs((data || []) as Conv[]);
+      const { data: r, error } = await sb().rpc("my_chat_receipts");
+      setReceipts(error ? null : Object.fromEntries(((r || []) as (Receipt & { conversation_id: string })[]).map((x) => [x.conversation_id, x])));
     };
     load();
     const ch = sb().channel("inbox").on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, load).subscribe();
@@ -79,8 +83,8 @@ export default function Messages() {
             <Link key={c.id} href={`/messages/${c.id}`} style={{ "--i": i } as React.CSSProperties} className="rise flex items-center gap-3 px-4 py-3 transition hover:bg-surface sm:px-5 md:rounded-2xl">
               {c.is_group ? <div className="grid h-[50px] w-[50px] shrink-0 place-items-center rounded-2xl bg-c2 text-lg font-bold text-ink">{(c.title || "G")[0]}</div> : p ? <span className="relative shrink-0"><Avatar p={p} size={50} /><OnlineDot last={seen[p.id]} size={13} /></span> : null}
               <div className="min-w-0 flex-1">
-                <div className="flex items-baseline gap-2"><div className={`min-w-0 flex-1 truncate text-[15px] ${unread ? "font-bold" : "font-semibold"}`}>{name(c)}{c.is_group && <span className="ml-2 text-xs font-normal text-ink/50">{c.conversation_members.length} people</span>}</div>{last && <span className="shrink-0 text-xs text-muted">{timeAgo(last.created_at)}</span>}</div>
-                <div className="flex items-center gap-2"><div className={`min-w-0 flex-1 truncate text-sm ${unread ? "text-ink" : "text-muted"}`}>{last ? last.body : "No messages yet"}</div>{unread && <span className="pop h-2.5 w-2.5 shrink-0 rounded-full bg-brand" aria-label="Unread" />}</div>
+                <div className="flex items-baseline gap-2"><div className={`min-w-0 flex-1 truncate text-[15px] ${unread ? "font-bold" : "font-semibold"}`}>{name(c)}{c.is_group && (c.members_visible !== false || receipts?.[c.id]) && <span className="ml-2 text-xs font-normal text-ink/50">{receipts?.[c.id] ? receipts[c.id].others + 1 : c.conversation_members.length} people</span>}</div>{last && <span className="shrink-0 text-xs text-muted">{timeAgo(last.created_at)}</span>}</div>
+                <div className="flex items-center gap-2">{last && last.sender === me!.id && <Ticks state={tickState(last.created_at, receipts ? receipts[c.id] || { delivered_upto: null, read_upto: null, others: 0 } : null)} group={c.is_group} tone="text-muted" />}<div className={`min-w-0 flex-1 truncate text-sm ${unread ? "text-ink" : "text-muted"}`}>{last ? last.body : "No messages yet"}</div>{unread && <span className="pop h-2.5 w-2.5 shrink-0 rounded-full bg-brand" aria-label="Unread" />}</div>
               </div>
             </Link>
           );

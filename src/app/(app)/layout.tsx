@@ -36,11 +36,15 @@ function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!me) return;
     const count = () => sb().rpc("unread_chats").then(({ data, error }: { data: number | null; error: unknown }) => { if (!error) setChats(data || 0); });
+    // Tells senders their messages reached this device (the second tick). Fine if the database isn't updated yet.
+    const delivered = () => sb().rpc("mark_chats_delivered").then(() => {}, () => {});
+    delivered();
     count();
     const ch = sb().channel("dm-" + me.id)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, async (p: { new: { sender: string; body: string; conversation_id: string } }) => {
         const m = p.new;
         if (m.sender === me.id) return;
+        delivered();
         if (window.location.pathname === `/messages/${m.conversation_id}` && document.visibilityState === "visible") return;
         count();
         const { data: who } = await sb().from("profiles").select("full_name,salutation,avatar_url").eq("id", m.sender).single();
@@ -54,8 +58,8 @@ function Shell({ children }: { children: React.ReactNode }) {
         }
       })
       .subscribe();
-    const t = setInterval(count, 30000);
-    const onVis = () => { if (document.visibilityState === "visible") count(); };
+    const t = setInterval(() => { count(); delivered(); }, 30000);
+    const onVis = () => { if (document.visibilityState === "visible") { count(); delivered(); } };
     document.addEventListener("visibilitychange", onVis);
     return () => { sb().removeChannel(ch); clearInterval(t); document.removeEventListener("visibilitychange", onVis); };
   }, [me, path]);
