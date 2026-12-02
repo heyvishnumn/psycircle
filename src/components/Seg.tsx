@@ -20,7 +20,7 @@ export function Seg<K extends string>({ items, value, onChange, className = "" }
       {pos && <span aria-hidden className="absolute bottom-1 top-1 rounded-xl bg-soft transition-[transform,width] duration-300 ease-[cubic-bezier(.2,.8,.2,1)]" style={{ left: 0, width: pos.w, transform: `translateX(${pos.x}px)` }} />}
       {items.map(([k, l]) => (
         <button key={k} data-k={k} role="tab" aria-selected={value === k} onClick={() => onChange(k)}
-          className={`relative z-[1] flex-auto whitespace-nowrap rounded-xl px-1 py-2 text-[12.5px] font-semibold transition-colors min-[400px]:px-2.5 min-[400px]:text-sm ${value === k ? "text-ink" : "text-muted hover:text-ink"}`}>{l}</button>
+          className={`relative z-[1] flex-auto whitespace-nowrap rounded-xl px-1 py-2.5 text-[0.8125rem] font-semibold transition-colors min-[400px]:px-2.5 min-[400px]:text-sm ${value === k ? "text-ink" : "text-muted hover:text-ink"}`}>{l}</button>
       ))}
     </div>
   );

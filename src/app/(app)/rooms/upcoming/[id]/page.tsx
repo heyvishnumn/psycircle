@@ -1,4 +1,5 @@
 "use client";
+import { DetailLoading } from "@/components/Skeleton";
 import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -43,7 +44,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
   }, [id, load]);
   useLive(load, 30000);
 
-  if (plan === undefined) return <div className="card h-40 animate-pulse" />;
+  if (plan === undefined) return <DetailLoading label="Loading the room" />;
   if (plan === null) return (
     <div className="card py-10 text-center"><div className="font-bold">This room isn&apos;t available</div>
       <p className="muted">It may be private, or the link is wrong.</p><Link href="/rooms/upcoming" className="btn-ghost mt-4">See upcoming rooms</Link></div>
@@ -93,17 +94,17 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
       <Link href={circle ? `/circles/${plan.circle_id}` : "/rooms/upcoming"} className="inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-ink"><Icon name="back" size={18} />{circle ? "Circle page" : "Upcoming rooms"}</Link>
       <div className="card relative overflow-hidden">
         <span className="aura" aria-hidden />
-        <div className="relative flex flex-wrap items-center gap-2 text-[13px] font-bold">
+        <div className="relative flex flex-wrap items-center gap-2 text-[0.8125rem] font-bold">
           {st === "live" && <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-onaccent"><span className="eq" aria-hidden><i /><i /><i /><i /></span>Live now</span>}
           {st === "cancelled" && <span className="rounded-full bg-danger/10 px-3 py-1 text-danger">Cancelled</span>}
           {st === "ended" && <span className="tag">Ended</span>}
           {(st === "soon" || st === "later" || st === "due") && <span className="rounded-full bg-brand px-3 py-1 text-onbrand">{untilLabel(plan.starts_at)}</span>}
           <span className="tag">{circle ? "Supervision circle" : plan.is_private ? "Private" : "Public"}</span>
         </div>
-        <h1 className="relative mt-3 font-display text-[28px] font-extrabold leading-tight tracking-tight">{plan.title}</h1>
-        <div className="relative mt-2 text-[17px] font-semibold text-brandink">{whenLabel(plan.starts_at)} to {end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</div>
-        <div className="relative text-[13px] text-muted">Shown in your time ({tzName()})</div>
-        {plan.about && <p className="relative mt-3 whitespace-pre-wrap text-[15px] text-ink2">{plan.about}</p>}
+        <h1 className="relative mt-3 font-display text-[1.75rem] font-extrabold leading-tight tracking-tight">{plan.title}</h1>
+        <div className="relative mt-2 text-[1.0625rem] font-semibold text-brandink">{whenLabel(plan.starts_at)} to {end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</div>
+        <div className="relative text-[0.8125rem] text-muted">Shown in your time ({tzName()})</div>
+        {plan.about && <p className="relative mt-3 whitespace-pre-wrap text-[0.9375rem] text-ink2">{plan.about}</p>}
         <Link href={`/u/${plan.hostp.username}`} className="relative mt-4 flex items-center gap-2.5"><Avatar p={plan.hostp} size={36} /><span className="text-sm"><span className="block font-semibold">{displayName(plan.hostp)}</span><span className="text-muted">Host</span></span></Link>
 
         <div className="relative mt-4 flex flex-wrap gap-2">
@@ -130,7 +131,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
         <div className="flex flex-wrap gap-3">
           {going.map((p) => (
             <Link key={p.user_id} href={`/u/${p.user.username}`} className="flex w-16 flex-col items-center gap-1 text-center">
-              <Avatar p={p.user} size={48} /><span className="line-clamp-2 text-[12px] font-semibold leading-tight">{displayName(p.user)}</span>
+              <Avatar p={p.user} size={48} /><span className="line-clamp-2 text-[0.75rem] font-semibold leading-tight">{displayName(p.user)}</span>
             </Link>
           ))}
         </div>

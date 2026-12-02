@@ -49,7 +49,7 @@ export function GroupInfo({ conv, members, meId, total, circleId, onClose, onCha
       <div role="dialog" aria-label="Group info" className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-surface shadow-lg sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center border-b border-mist px-5 py-3">
           <h2 className="font-bold">Group info</h2>
-          <button className="ml-auto rounded-full px-2 text-xl text-ink/50 hover:bg-cream" aria-label="Close" onClick={onClose}>×</button>
+          <button className="ml-auto grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-cream hover:text-ink" aria-label="Close" onClick={onClose}><Icon name="x" size={20} /></button>
         </div>
         <div className="flex-1 overflow-y-auto">
           {!editing ? (
@@ -57,7 +57,7 @@ export function GroupInfo({ conv, members, meId, total, circleId, onClose, onCha
               <div className="mx-auto grid h-20 w-20 place-items-center rounded-[26px] bg-c2 text-3xl font-extrabold text-ink">{(conv.title || "G")[0]}</div>
               <h3 className="mt-3 font-display text-2xl font-extrabold tracking-tight">{conv.title || "Group"}</h3>
               <p className="text-sm text-muted">Group · {count} {count === 1 ? "member" : "members"}</p>
-              {conv.description ? <p className="mx-auto mt-3 max-w-sm whitespace-pre-wrap rounded-2xl bg-soft px-4 py-3 text-left text-[15px] leading-snug">{conv.description}</p>
+              {conv.description ? <p className="mx-auto mt-3 max-w-sm whitespace-pre-wrap rounded-2xl bg-soft px-4 py-3 text-left text-[0.9375rem] leading-snug">{conv.description}</p>
                 : iAmAdmin && !circleId ? <button className="mt-3 text-sm font-bold text-brandink" onClick={() => setEditing(true)}>+ Add a group description</button> : null}
               {iAmAdmin && !circleId && <button className="btn-ghost mt-4 min-h-10 py-2 text-sm" onClick={() => setEditing(true)}><Icon name="edit" size={16} /> Edit group info</button>}
               {circleId && <p className="mx-auto mt-3 max-w-sm rounded-2xl bg-soft px-4 py-3 text-left text-sm text-muted">This is a supervision circle&apos;s chat. Rename it and manage members from the <Link href={`/circles/${circleId}`} className="font-bold text-brandink">circle page</Link>.</p>}
@@ -82,8 +82,8 @@ export function GroupInfo({ conv, members, meId, total, circleId, onClose, onCha
           {err && <p className="px-5 pb-2 text-sm text-danger">{err}</p>}
 
           {iAmAdmin && (
-            <label className="mx-4 mb-2 flex items-center justify-between gap-3 rounded-2xl bg-soft px-4 py-3 text-[15px]">
-              <span><span className="font-bold">Members can see who&apos;s in the group</span><span className="block text-[13px] text-muted">When off, members see only you and other admins. Names still show on messages.</span></span>
+            <label className="mx-4 mb-2 flex items-center justify-between gap-3 rounded-2xl bg-soft px-4 py-3 text-[0.9375rem]">
+              <span><span className="font-bold">Members can see who&apos;s in the group</span><span className="block text-[0.8125rem] text-muted">When off, members see only you and other admins. Names still show on messages.</span></span>
               <input type="checkbox" role="switch" checked={show} disabled={busy} onChange={async (e) => {
                 const v = e.target.checked; setShow(v);
                 if (!(await save({ title: conv.title || "", about: conv.description || "", show: v }))) setShow(!v);
@@ -91,7 +91,7 @@ export function GroupInfo({ conv, members, meId, total, circleId, onClose, onCha
             </label>
           )}
 
-          <div className="px-5 pb-1 pt-3 text-[13px] font-bold uppercase tracking-wide text-muted">{visible || iAmAdmin ? `${count} members` : "Members"}</div>
+          <div className="px-5 pb-1 pt-3 text-[0.8125rem] font-bold uppercase tracking-wide text-muted">{visible || iAmAdmin ? `${count} members` : "Members"}</div>
           {!visible && !iAmAdmin && <p className="mx-5 mb-2 rounded-2xl bg-soft px-4 py-3 text-sm text-muted">The group admin has hidden the member list. You can see yourself and the admins.</p>}
           <div className="divide-y divide-mist/70 px-2 pb-2">
             {sorted.map((m) => (
@@ -100,7 +100,7 @@ export function GroupInfo({ conv, members, meId, total, circleId, onClose, onCha
                   <Avatar p={m.profiles} size={40} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 truncate text-sm font-semibold">{m.user_id === meId ? "You" : displayName(m.profiles)} <Badge role={m.profiles.role} team={m.profiles.team_title} /></div>
-                    {m.profiles.headline && <div className="truncate text-xs text-ink/50">{m.profiles.headline}</div>}
+                    {m.profiles.headline && <div className="truncate text-xs text-muted">{m.profiles.headline}</div>}
                   </div>
                 </Link>
                 {m.is_admin && <span className="shrink-0 rounded-full bg-soft px-2.5 py-1 text-xs font-bold text-brandink">Admin</span>}

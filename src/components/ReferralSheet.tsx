@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
+import { Icon } from "./Icon";
 import { friendlyError, toast } from "@/lib/toast";
 import { displayName, type Profile } from "@/lib/types";
 
@@ -63,7 +64,7 @@ export function ReferralSheet({ id, mode, other, onClose, onDone }: { id: string
       <div role="dialog" aria-label={t.title} className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface shadow-lg sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center border-b border-mist px-5 py-3">
           <h2 className="font-bold">{t.title}</h2>
-          <button className="ml-auto rounded-full px-2 text-xl text-ink/50 hover:bg-cream" aria-label="Close" onClick={onClose}>×</button>
+          <button className="ml-auto grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-cream hover:text-ink" aria-label="Close" onClick={onClose}><Icon name="x" size={20} /></button>
         </div>
         <div className="space-y-4 p-5">
           {mode === "thanks"
@@ -83,7 +84,7 @@ export function ReferralSheet({ id, mode, other, onClose, onDone }: { id: string
             <label className="label" htmlFor="ref-note">{t.label}</label>
             <div className="mb-2 flex flex-wrap gap-1.5">
               {IDEAS[mode].map((x) => (
-                <button key={x} type="button" className="rounded-2xl bg-soft px-3 py-1 text-left text-[13px] font-semibold text-ink2 hover:brightness-95" onClick={() => setNote(x)}>{x}</button>
+                <button key={x} type="button" className="rounded-2xl bg-soft px-3 py-1 text-left text-[0.8125rem] font-semibold text-ink2 hover:brightness-95" onClick={() => setNote(x)}>{x}</button>
               ))}
             </div>
             <textarea id="ref-note" className="input min-h-20" maxLength={MAX} value={note} onChange={(e) => setNote(e.target.value)}

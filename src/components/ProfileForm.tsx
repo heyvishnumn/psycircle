@@ -26,7 +26,7 @@ export function ProfileFields({ v, set }: { v: ProfileDraft; set: (p: ProfileDra
             </button>
           ))}
         </div>
-        <p className="mt-1 text-xs text-ink/50">Only registered psychologists can receive client referrals.</p>
+        <p className="mt-1 text-xs text-muted">Only registered psychologists can receive client referrals.</p>
       </div>
       <div className="grid grid-cols-[90px_1fr] gap-2">
         <div><label className="label">Title</label>
@@ -43,7 +43,7 @@ export function ProfileFields({ v, set }: { v: ProfileDraft; set: (p: ProfileDra
             onChange={(e) => { const local = e.target.value.replace(/[^\d\s-]/g, ""); const code = ph.option.slice(ph.option.lastIndexOf("+")); set({ ...v, phone_code: ph.option, phone: local.trim() ? `${code} ${local.trim()}` : "" }); }} />
         </div>
         <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={v.hide_phone ?? true} onChange={(e) => set({ ...v, hide_phone: e.target.checked })} /> Hide my phone number from other members</label>
-        <p className="mt-1 text-xs text-ink/50">You can also sign in with this number and your usual password. Hiding it does not affect sign-in.</p>
+        <p className="mt-1 text-xs text-muted">You can also sign in with this number and your usual password. Hiding it does not affect sign-in.</p>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div><label className="label">City</label><input className="input" value={v.city || ""} onChange={f("city")} /></div>
@@ -61,7 +61,7 @@ export function ProfileFields({ v, set }: { v: ProfileDraft; set: (p: ProfileDra
       {(v.role === "registered" || v.role === "unregistered") && (
         <div className="rounded-xl bg-cream p-3">
           <label className="label">Licence / registration {v.role === "registered" && <span className="text-accentink">*</span>}</label>
-          {v.role === "registered" && <p className="mb-2 text-xs text-ink/55">Required for registered psychologists.</p>}
+          {v.role === "registered" && <p className="mb-2 text-xs text-muted">Required for registered psychologists.</p>}
           {v.role !== "registered" && <label className="mb-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={!!v.not_registered} onChange={(e) => set({ ...v, not_registered: e.target.checked, ...(e.target.checked ? { licence_number: "", licence_body: "" } : {}) })} /> Not registered with any body</label>}
           {(v.role === "registered" || !v.not_registered) && (
             <div className="space-y-2">
@@ -99,7 +99,7 @@ function BodyPicker({ value, country, onChange }: { value: string; country?: str
       <SearchSelect ariaLabel="Registering body" value={shown} sections={bodySections(country)} placeholder="Choose registering body" menuClass="w-full min-w-72 max-w-[85vw]"
         onChange={(b) => { if (b === OTHER_BODY) { setTyping(true); if (isListedBody(value)) onChange(""); } else { setTyping(false); onChange(b); } }} />
       {typing && <input className="input" autoFocus placeholder="Type the name of your registering body" maxLength={120} value={value === "Other" ? "" : value} onChange={(e) => onChange(e.target.value)} />}
-      {!country && <p className="text-xs text-ink/50">Choose your country above to see the bodies there first.</p>}
+      {!country && <p className="text-xs text-muted">Choose your country above to see the bodies there first.</p>}
     </div>
   );
 }
@@ -125,7 +125,7 @@ function ChipPicker({ groups, value, onChange, addLabel }: { groups: [string, st
     <div className="space-y-2">
       {groups.map(([title, opts]) => (
         <div key={title || "all"}>
-          {title && <div className="text-xs text-ink/50 mb-1">{title}</div>}
+          {title && <div className="text-xs text-muted mb-1">{title}</div>}
           <div className="flex flex-wrap gap-2">{opts.map(chip)}</div>
         </div>
       ))}

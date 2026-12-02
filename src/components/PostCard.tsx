@@ -110,9 +110,9 @@ export function PostCard({ p, me, index = 0, topicName, onChanged, onTopic, onRe
             <Link href={`/u/${p.author.username}`} className="font-bold hover:underline">{displayName(p.author)}</Link>
             <Verified p={p.author} />
             <Badge role={p.author.role} team={p.author.team_title} />
-            <span className="text-[13px] text-muted">{timeAgo(p.created_at)}</span>
+            <span className="text-[0.8125rem] text-muted">{timeAgo(p.created_at)}</span>
           </div>
-          <div className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted">
+          <div className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] text-muted">
             {onTopic
               ? <button className="-my-1 shrink-0 py-1 font-bold text-brandink hover:underline" onClick={() => onTopic(p.topic)}>#{topicName(p.topic)}</button>
               : <span className="shrink-0 font-bold text-brandink">#{topicName(p.topic)}</span>}
@@ -120,7 +120,7 @@ export function PostCard({ p, me, index = 0, topicName, onChanged, onTopic, onRe
           </div>
         </div>
         <div className="relative -mr-1.5 -mt-1">
-          <button className="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-soft hover:text-ink" aria-label="More" onClick={() => setMenu(!menu)}><Icon name="more" size={20} /></button>
+          <button className="grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-soft hover:text-ink" aria-label="More" onClick={() => setMenu(!menu)}><Icon name="more" size={20} /></button>
           {menu && (
             <div className="menu w-44">
               <button onClick={() => { setMenu(false); save(); }}>{s.saved ? "Remove from Saved" : "Save post"}</button>
@@ -151,7 +151,7 @@ export function PostCard({ p, me, index = 0, topicName, onChanged, onTopic, onRe
           {s.helpful > 0 && <button className="min-h-8 hover:underline" aria-label={`${s.helpful} found this helpful. See who`} onClick={() => onPeople(p.id, "helpful")}>{s.helpful}</button>}
         </span>
         <button className="tap flex h-10 items-center gap-1.5 rounded-full bg-cream px-3.5" aria-label={`Comments${p.comments.length ? `, ${p.comments.length}` : ""}`} aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="comment" size={19} />{p.comments.length > 0 && p.comments.length}</button>
-        <button className="tap hidden h-10 w-10 place-items-center rounded-full bg-cream min-[420px]:grid" aria-label="Share" onClick={() => onShare(p)}><Icon name="share" size={19} /></button>
+        <button className="tap hidden h-11 w-11 place-items-center rounded-full bg-cream min-[420px]:grid" aria-label="Share" onClick={() => onShare(p)}><Icon name="share" size={19} /></button>
         <SaveButton saved={s.saved} onToggle={save} />
       </div>
       {picture && <ShareCardSheet target={postCard(p, me, topicName(p.topic))} onClose={() => setPicture(false)} />}
@@ -161,7 +161,7 @@ export function PostCard({ p, me, index = 0, topicName, onChanged, onTopic, onRe
             <div key={c.id} className="flex gap-2">
               <Link href={`/u/${c.author.username}`}><Avatar p={c.author} size={30} /></Link>
               <div className="min-w-0">
-                <div className="rounded-[18px] rounded-tl-md bg-cream px-3.5 py-2 text-[15px]">
+                <div className="rounded-[18px] rounded-tl-md bg-cream px-3.5 py-2 text-[0.9375rem]">
                   <Link href={`/u/${c.author.username}`} className="font-semibold">{displayName(c.author)}</Link>
                   <p className="whitespace-pre-wrap text-ink2">{c.body}</p>
                 </div>

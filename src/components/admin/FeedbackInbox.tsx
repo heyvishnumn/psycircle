@@ -49,7 +49,7 @@ export function FeedbackInbox({ onCount }: { onCount?: (n: number) => void }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        {FILTERS.map(([k, l]) => <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k} className={`${filter === k ? "chip-on" : "chip-off"} !min-h-9 !px-3 text-sm`}>{l} · {count(k)}</button>)}
+        {FILTERS.map(([k, l]) => <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k} className={`${filter === k ? "chip-on" : "chip-off"} !min-h-10 !px-3 text-sm`}>{l} · {count(k)}</button>)}
       </div>
       {err && <div className="card text-sm text-danger">{err}</div>}
       {loaded && !err && shown.length === 0 && <div className="card muted">{filter === "new" ? "Nothing new. Testers can send notes from the flag button or Settings." : "Nothing here."}</div>}
@@ -59,17 +59,17 @@ export function FeedbackInbox({ onCount }: { onCount?: (n: number) => void }) {
             {r.user ? <Avatar p={r.user} size={36} /> : <span className="h-9 w-9 rounded-full bg-soft" />}
             <div className="min-w-0 flex-1 text-sm">
               <div className="truncate">{r.user ? <Link href={`/u/${r.user.username}`} className="font-bold hover:underline">{displayName(r.user)}</Link> : <b>Member</b>} · {timeAgo(r.created_at)}</div>
-              <div className="text-[13px] font-semibold text-accentink">{FEEDBACK_LABEL[r.category] || r.category}</div>
+              <div className="text-[0.8125rem] font-semibold text-accentink">{FEEDBACK_LABEL[r.category] || r.category}</div>
             </div>
             <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${r.status === "new" ? "bg-accent text-onaccent" : r.status === "seen" ? "bg-c2 text-ink" : "bg-brand text-onbrand"}`}>{r.status === "new" ? "New" : r.status === "seen" ? "Seen" : "Resolved"}</span>
           </div>
-          <p className="whitespace-pre-wrap text-[15px]">{r.message}</p>
+          <p className="whitespace-pre-wrap text-[0.9375rem]">{r.message}</p>
           {r.screenshot_path && (shots[r.screenshot_path]
             ? <a href={shots[r.screenshot_path]} target="_blank" rel="noreferrer" className="block w-fit">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={shots[r.screenshot_path]} alt="Screenshot from the tester" className="max-h-56 rounded-xl border border-mist" /></a>
-            : <p className="text-[13px] text-muted">Screenshot attached (loading)</p>)}
-          <div className="rounded-2xl bg-soft px-3 py-2 text-[13px] text-muted">
+            : <p className="text-[0.8125rem] text-muted">Screenshot attached (loading)</p>)}
+          <div className="rounded-2xl bg-soft px-3 py-2 text-[0.8125rem] text-muted">
             <div><b className="text-ink">Page:</b> {r.page ? <Link href={r.page} className="underline">{r.page}</Link> : "not known"}</div>
             <div><b className="text-ink">Device:</b> {r.device || "not known"}</div>
           </div>

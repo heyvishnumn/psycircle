@@ -71,7 +71,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
       <div role="dialog" aria-label={title} className="slidein max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-[28px] bg-surface p-5 shadow-pop sm:rounded-[28px]" style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }} onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center">
           <h2 className="font-display text-xl font-extrabold tracking-tight">{title}</h2>
-          <button className="ml-auto grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-soft hover:text-ink" aria-label="Close" onClick={onClose}><Icon name="x" size={20} /></button>
+          <button className="ml-auto grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-soft hover:text-ink" aria-label="Close" onClick={onClose}><Icon name="x" size={20} /></button>
         </div>
         {children}
       </div>
@@ -110,16 +110,16 @@ export function ShareResourceSheet({ topics, onClose, onShared }: { topics: Topi
           <input id="res-title" className="input" maxLength={200} placeholder="e.g. PHQ-9 scoring guide" value={title} onChange={(e) => setTitle(e.target.value)} required /></div>
         <div><span className="label">Type</span>
           <div className="flex flex-wrap gap-2">
-            {KINDS.map(([k, l]) => <button type="button" key={k} data-haptic="tick" onClick={() => setKind(k)} className={`${kind === k ? "chip-on" : "chip-off"} gap-1.5 !min-h-9 !px-3 !text-sm`}><LibIcon name={k} size={16} />{l}</button>)}
+            {KINDS.map(([k, l]) => <button type="button" key={k} data-haptic="tick" onClick={() => setKind(k)} className={`${kind === k ? "chip-on" : "chip-off"} gap-1.5 !min-h-10 !px-3 !text-sm`}><LibIcon name={k} size={16} />{l}</button>)}
           </div></div>
         <div><span className="label">Topics <span className="font-semibold normal-case tracking-normal">(up to 3)</span></span>
           <div className="flex flex-wrap gap-2">
-            {topics.map((t) => <button type="button" key={t.slug} data-haptic="tick" aria-pressed={picked.includes(t.slug)} onClick={() => toggle(t.slug)} className={`${picked.includes(t.slug) ? "chip-on" : "chip-off"} !min-h-9 !px-3 !text-sm ${!picked.includes(t.slug) && picked.length >= 3 ? "opacity-40" : ""}`}>#{t.name}</button>)}
+            {topics.map((t) => <button type="button" key={t.slug} data-haptic="tick" aria-pressed={picked.includes(t.slug)} onClick={() => toggle(t.slug)} className={`${picked.includes(t.slug) ? "chip-on" : "chip-off"} !min-h-10 !px-3 !text-sm ${!picked.includes(t.slug) && picked.length >= 3 ? "opacity-40" : ""}`}>#{t.name}</button>)}
           </div></div>
         <div><label className="label" htmlFor="res-desc">Why is it useful? <span className="font-semibold normal-case tracking-normal">(optional)</span></label>
           <textarea id="res-desc" className="input min-h-24" maxLength={600} placeholder="One or two lines for the circle" value={desc} onChange={(e) => setDesc(e.target.value)} />
           <div className="mt-1 text-right text-xs text-muted">{desc.length}/600</div></div>
-        <p className="text-[13px] text-muted">Share links that are free or legally shared. No client details or anything that could identify a client.</p>
+        <p className="text-[0.8125rem] text-muted">Share links that are free or legally shared. No client details or anything that could identify a client.</p>
         {err && <p role="alert" className="text-sm font-semibold text-danger">{err}</p>}
         <div className="flex gap-2">
           <button type="button" className="btn-ghost flex-1" onClick={onClose}>Cancel</button>

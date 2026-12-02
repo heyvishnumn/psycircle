@@ -48,18 +48,18 @@ export default function EditProfile() {
             setPhotoBusy(false);
           }} /></label>
         </div>
-        {photoMsg && <p className="text-sm text-ink/70">{photoMsg}</p>}
+        {photoMsg && <p className="text-sm text-muted">{photoMsg}</p>}
         <div>
           <label className="label">Username</label>
-          <div className="flex items-center gap-1"><span className="text-ink/50">@</span><input className="input" disabled={!!locked} value={username} onChange={(e) => setUsername(e.target.value.toLowerCase())} /></div>
-          <p className="mt-1 text-xs text-ink/50">{locked ? `You can change it again on ${nextChange!.toLocaleDateString("en-IN")}.` : "You can change your username once every 14 days."}</p>
+          <div className="flex items-center gap-1"><span className="text-muted">@</span><input className="input" disabled={!!locked} value={username} onChange={(e) => setUsername(e.target.value.toLowerCase())} /></div>
+          <p className="mt-1 text-xs text-muted">{locked ? `You can change it again on ${nextChange!.toLocaleDateString("en-IN")}.` : "You can change your username once every 14 days."}</p>
         </div>
         <ProfileFields v={v} set={set} />
       </div>
       <div className="card space-y-3">
         <div className="flex items-center"><div className="label mb-0">Work history</div><button className="ml-auto text-sm underline" onClick={() => setNewJob({ title: "", organisation: "", start_date: "", end_date: "" })}>+ Add job</button></div>
         {jobs.map((j) => (
-          <div key={j.id} className="flex items-center gap-2 text-sm"><div className="flex-1"><b>{j.title}</b> · {j.organisation} <span className="text-ink/50">{j.start_date?.slice(0, 7)} to {j.end_date?.slice(0, 7) || "present"}</span></div>
+          <div key={j.id} className="flex items-center gap-2 text-sm"><div className="flex-1"><b>{j.title}</b> · {j.organisation} <span className="text-muted">{j.start_date?.slice(0, 7)} to {j.end_date?.slice(0, 7) || "present"}</span></div>
             <button className="text-xs text-danger" onClick={async () => { await sb().from("work_history").delete().eq("id", j.id); setJobs(jobs.filter((x) => x.id !== j.id)); }}>Remove</button></div>
         ))}
         {newJob && (

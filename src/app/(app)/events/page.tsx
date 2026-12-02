@@ -1,4 +1,6 @@
 "use client";
+import { TilesLoading } from "@/components/Skeleton";
+import { GrowNav } from "@/components/GrowNav";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { sb } from "@/lib/supabase";
@@ -83,6 +85,7 @@ export default function Events() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
+      <GrowNav at="events" />
       <div className="flex items-center gap-2">
         <h1 className="h1">Events</h1>
         <button className={`ml-auto ${show ? "btn-ghost" : "btn-primary"}`} onClick={() => setShow(!show)}>{show ? "Cancel" : <><Icon name="plus" size={18} />Post an event</>}</button>
@@ -93,26 +96,28 @@ export default function Events() {
       <Seg items={tabs} value={tab} onChange={setTab} />
       <div className="flex flex-wrap items-center gap-2">
         {([["all", "Anywhere"], ["online", "Online"], ["in_person", "In person"]] as [Where, string][]).map(([k, l]) => (
-          <button key={k} data-haptic="tick" onClick={() => setWhere(k)} className={`shrink-0 ${where === k ? "chip-on" : "chip-off"} !min-h-9 !px-3.5 !text-sm`}>{l}</button>
+          <button key={k} data-haptic="tick" onClick={() => setWhere(k)} className={`shrink-0 ${where === k ? "chip-on" : "chip-off"} !min-h-10 !px-3.5 !text-sm`}>{l}</button>
         ))}
         <label className="relative ml-auto min-w-[150px] flex-1 sm:max-w-[220px]">
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"><Icon name="search" size={16} /></span>
-          <input className="w-full rounded-full border-[1.5px] border-mist bg-surface py-2 pl-9 pr-3 text-[15px] outline-none focus:border-brandink" placeholder="Search title or city" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search events" />
+          <input className="w-full rounded-full border-[1.5px] border-mist bg-surface py-2 pl-9 pr-3 text-[0.9375rem] outline-none focus:border-brandink" placeholder="Search title or city" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search events" />
         </label>
       </div>
       <div className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-5 sm:px-5">
-        <button data-haptic="tick" onClick={() => setTopic("")} className={`shrink-0 ${!topic ? "chip-on" : "chip-off"} !min-h-9 !px-3.5 !text-sm`}>All topics</button>
-        {topics.map((t) => <button key={t.slug} data-haptic="tick" onClick={() => setTopic(topic === t.slug ? "" : t.slug)} className={`shrink-0 ${topic === t.slug ? "chip-on" : "chip-off"} !min-h-9 !px-3.5 !text-sm`}>{t.name}</button>)}
+        <button data-haptic="tick" onClick={() => setTopic("")} className={`shrink-0 ${!topic ? "chip-on" : "chip-off"} !min-h-10 !px-3.5 !text-sm`}>All topics</button>
+        {topics.map((t) => <button key={t.slug} data-haptic="tick" onClick={() => setTopic(topic === t.slug ? "" : t.slug)} className={`shrink-0 ${topic === t.slug ? "chip-on" : "chip-off"} !min-h-10 !px-3.5 !text-sm`}>{t.name}</button>)}
       </div>
 
       {tab === "review" && <p className="rounded-2xl bg-c2/60 px-3 py-2 text-sm">Events that members reported. An event is hidden after 3 reports from members who joined 7+ days ago. Open one to keep it (clears the reports) or remove it.</p>}
 
+      {!loaded && <TilesLoading label="Loading events" />}
       {loaded && list.length === 0 && (
         <div className="card py-10 text-center">
           <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-brand text-onbrand"><Icon name="calendar" size={26} /></div>
           <div className="font-bold">{tab === "going" ? "You haven't said you're going to anything yet" : tab === "mine" ? "You haven't posted an event yet" : tab === "review" ? "Nothing to review" : where !== "all" || topic || q ? "No events match these filters" : "No upcoming events yet"}</div>
           <p className="muted">{tab === "review" ? "" : "Know about a webinar or workshop colleagues would like? Post it."}</p>
-          {tab !== "review" && !show && <button className="btn-primary mt-4" onClick={() => setShow(true)}><Icon name="plus" size={18} />Post an event</button>}
+          {(where !== "all" || topic || q) && tab !== "review" ? <button className="btn-primary mt-4" onClick={() => { setWhere("all"); setTopic(""); setQ(""); }}>Clear filters</button>
+            : tab !== "review" && !show && <button className="btn-primary mt-4" onClick={() => setShow(true)}><Icon name="plus" size={18} />Post an event</button>}
         </div>
       )}
 

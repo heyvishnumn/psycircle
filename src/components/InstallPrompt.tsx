@@ -1,4 +1,5 @@
 "use client";
+import { TOUR_DONE_EVENT } from "./Tour";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HuddleMark, Icon } from "@/components/Icon";
@@ -30,6 +31,7 @@ export function InstallPrompt() {
       const now = detect();
       setEnv(now);
       if (QUIET.some((re) => re.test(pathRef.current))) return;
+      if (document.documentElement.dataset.tour === "on") return; // the welcome tour is open; try again when it closes
       if (now.kind === "inapp" ? !inAppDismissed() : now.kind !== "none" && shouldAsk()) setOpen(true);
     };
     t = setTimeout(tryShow, e.kind === "inapp" ? 900 : DELAY_MS);
@@ -37,10 +39,12 @@ export function InstallPrompt() {
     const onBip = () => { setEnv(detect()); clearTimeout(t); t = setTimeout(tryShow, 600); };
     const onManual = () => { setEnv(detect()); setManual(true); setOpen(true); };
     const onInstalled = () => setOpen(false);
+    const onTourDone = () => { clearTimeout(t); t = setTimeout(tryShow, 1500); };
+    window.addEventListener(TOUR_DONE_EVENT, onTourDone);
     window.addEventListener("psy:bip", onBip);
     window.addEventListener("psy:install", onManual);
     window.addEventListener("appinstalled", onInstalled);
-    return () => { clearTimeout(t); window.removeEventListener("psy:bip", onBip); window.removeEventListener("psy:install", onManual); window.removeEventListener("appinstalled", onInstalled); };
+    return () => { clearTimeout(t); window.removeEventListener("psy:bip", onBip); window.removeEventListener("psy:install", onManual); window.removeEventListener("appinstalled", onInstalled); window.removeEventListener(TOUR_DONE_EVENT, onTourDone); };
   }, []);
 
   const close = useCallback(() => {
@@ -81,7 +85,7 @@ export function InstallPrompt() {
       <div className="slidein pointer-events-auto relative w-full max-w-md rounded-t-[30px] bg-surface px-5 pt-3 shadow-pop md:m-6 md:rounded-[28px] md:pt-5"
         style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }}>
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-mist md:hidden" aria-hidden />
-        <button type="button" onClick={close} aria-label="Close" data-haptic="soft" className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-soft"><Icon name="x" size={20} /></button>
+        <button type="button" onClick={close} aria-label="Close" data-haptic="soft" className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-soft"><Icon name="x" size={20} /></button>
 
         <div className="flex items-center gap-3 pr-10">
           <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[18px] bg-brand text-onbrand shadow-card"><HuddleMark size={34} /></span>
@@ -89,7 +93,7 @@ export function InstallPrompt() {
             <h2 id="install-title" className="font-display text-xl font-extrabold leading-tight tracking-tight">
               {env.kind === "inapp" ? "Open PsyHuddle in your browser" : "Get the PsyHuddle app"}
             </h2>
-            <p className="text-[14px] text-muted">
+            <p className="text-[0.875rem] text-muted">
               {env.kind === "inapp"
                 ? `${env.app ? `${env.app}'s` : "This app's"} built-in browser can't install apps or keep you signed in.`
                 : "Free, quick to open from your home screen, with alerts for messages and rooms."}
@@ -126,7 +130,7 @@ export function InstallPrompt() {
               <Step n={2}>Tap <Key><AddIcon /> Add to Home screen</Key> or <Key><Icon name="download" size={16} /> Install app</Key>.</Step>
               <Step n={3}>Tap <Key>Install</Key>. PsyHuddle appears on your home screen.</Step>
             </ol>
-            <p className="mt-3 text-[13px] text-muted">Already installed? Open PsyHuddle from your home screen or app drawer.</p>
+            <p className="mt-3 text-[0.8125rem] text-muted">Already installed? Open PsyHuddle from your home screen or app drawer.</p>
             <button type="button" className="btn-ghost mt-4 w-full" onClick={close} data-haptic="soft">Got it</button>
           </>
         )}
@@ -165,20 +169,20 @@ export function InstallPrompt() {
               <button type="button" className="btn-ghost flex-1" onClick={copy} data-haptic="none"><Icon name={copied ? "check" : "link"} size={18} />{copied ? "Link copied" : "Copy link"}</button>
               <button type="button" className="btn-ghost" onClick={close} data-haptic="soft">Stay here</button>
             </div>
-            <p className="mt-3 text-[13px] text-muted">If copying, paste the link into {env.ios ? "Safari" : "Chrome"}, then install PsyHuddle from there.</p>
+            <p className="mt-3 text-[0.8125rem] text-muted">If copying, paste the link into {env.ios ? "Safari" : "Chrome"}, then install PsyHuddle from there.</p>
           </>
         )}
 
         {env.kind === "none" && (
           <>
-            <p className="mt-4 text-[15px]">This browser can&apos;t install apps. Open this page in {env.ios ? "Safari" : "Chrome or Edge"} to add PsyHuddle to your home screen or desktop.</p>
+            <p className="mt-4 text-[0.9375rem]">This browser can&apos;t install apps. Open this page in {env.ios ? "Safari" : "Chrome or Edge"} to add PsyHuddle to your home screen or desktop.</p>
             <button type="button" className="btn-ghost mt-4 w-full" onClick={close} data-haptic="soft">OK</button>
           </>
         )}
 
         {env.kind === "installed" && (
           <>
-            <p className="mt-4 text-[15px]">You&apos;re already using the installed app. Nice!</p>
+            <p className="mt-4 text-[0.9375rem]">You&apos;re already using the installed app. Nice!</p>
             <button type="button" className="btn-ghost mt-4 w-full" onClick={close} data-haptic="soft">OK</button>
           </>
         )}
@@ -189,14 +193,14 @@ export function InstallPrompt() {
 
 function Step({ n, children }: { n: number; children: React.ReactNode }) {
   return (
-    <li className="flex items-start gap-3 text-[15px] leading-snug">
-      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand text-[14px] font-extrabold text-onbrand">{n}</span>
+    <li className="flex items-start gap-3 text-[0.9375rem] leading-snug">
+      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand text-[0.875rem] font-extrabold text-onbrand">{n}</span>
       <span className="pt-0.5">{children}</span>
     </li>
   );
 }
 function Key({ children }: { children: React.ReactNode }) {
-  return <span className="mx-0.5 inline-flex items-center gap-1 whitespace-nowrap rounded-lg border-[1.5px] border-mist bg-soft px-1.5 py-px align-middle text-[14px] font-bold">{children}</span>;
+  return <span className="mx-0.5 inline-flex items-center gap-1 whitespace-nowrap rounded-lg border-[1.5px] border-mist bg-soft px-1.5 py-px align-middle text-[0.875rem] font-bold">{children}</span>;
 }
 function AddIcon() {
   return (

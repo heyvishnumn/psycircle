@@ -33,16 +33,16 @@ export default function Wellbeing() {
     <div className="mx-auto max-w-xl space-y-4">
       <div>
         <h1 className="h1">Your wellbeing</h1>
-        <p className="text-[15px] text-muted">Caring for others all day is heavy work. This is a private space to pause, notice how you are, and find support.</p>
+        <p className="text-[0.9375rem] text-muted">Caring for others all day is heavy work. This is a private space to pause, notice how you are, and find support.</p>
       </div>
 
       {w !== false && (
         today
           ? <MoodHeader sub={`Hey ${first},`} title="Today's check-in"><TodaySummary c={today} onEdit={() => setSheet({ start: today.feeling, editing: today })} /></MoodHeader>
           : <MoodHeader sub={`${greeting()},`} title={first}>
-              <p className="mb-3 text-[13px] font-bold uppercase tracking-wide text-muted">How are you feeling?</p>
+              <p className="mb-3 text-[0.8125rem] font-bold uppercase tracking-wide text-muted">How are you feeling?</p>
               <MoodRow onPick={(f) => setSheet({ start: f, editing: null })} />
-              <p className="mt-3 text-[12px] text-muted">Private. Only you see your answers, not admins or other members.</p>
+              <p className="mt-3 text-[0.75rem] text-muted">Private. Only you see your answers, not admins or other members.</p>
             </MoodHeader>
       )}
       {sheet && <MoodCheckinSheet start={sheet.start} editing={sheet.editing} onClose={() => setSheet(null)} onSaved={saved} />}
@@ -54,7 +54,7 @@ export default function Wellbeing() {
 
       <section className="card space-y-2" aria-labelledby="help-h">
         <h2 id="help-h" className="sec">Talk to someone now</h2>
-        <p className="text-[13px] text-muted">Free and confidential. You don&apos;t need to be in crisis to call.</p>
+        <p className="text-[0.8125rem] text-muted">Free and confidential. You don&apos;t need to be in crisis to call.</p>
         <Helplines country={me!.country} allCountries />
       </section>
 
@@ -67,24 +67,24 @@ export default function Wellbeing() {
                 <li key={c.id} className="flex items-center gap-3 rounded-full border-[1.5px] border-mist py-1.5 pl-1.5 pr-4">
                   <MoodFace feeling={c.feeling} size={36} />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-bold leading-tight">{feelingLabel(c.feeling)}</span>
-                    {dueTo(c.reasons) && <span className="block truncate text-[13px] text-muted">{dueTo(c.reasons)}</span>}
+                    <span className="block text-[0.9375rem] font-bold leading-tight">{feelingLabel(c.feeling)}</span>
+                    {dueTo(c.reasons) && <span className="block truncate text-[0.8125rem] text-muted">{dueTo(c.reasons)}</span>}
                   </span>
-                  <span className="shrink-0 text-right text-[12px] leading-tight text-muted">{new Date(c.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}<br />{new Date(c.created_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span>
+                  <span className="shrink-0 text-right text-[0.75rem] leading-tight text-muted">{new Date(c.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}<br />{new Date(c.created_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span>
                 </li>
               ))}
             </ul>
           )}
-          <label className="flex items-center justify-between gap-3 border-t border-mist pt-3 text-[15px]">
-            <span>Daily check-in on Home <span className="block text-[13px] text-muted">A gentle &quot;How are you doing?&quot; once a day. You can skip any day.</span></span>
+          <label className="flex items-center justify-between gap-3 border-t border-mist pt-3 text-[0.9375rem]">
+            <span>Daily check-in on Home <span className="block text-[0.8125rem] text-muted">A gentle &quot;How are you doing?&quot; once a day. You can skip any day.</span></span>
             <input type="checkbox" role="switch" checked={w.prefs.prompts_on} onChange={(e) => toggle(e.target.checked)} />
           </label>
           {w.last.length > 0 && <button className="btn-ghost text-danger" onClick={clear}>Delete my check-in history</button>}
-          <p className="text-[13px] text-muted">Answers older than a year are deleted automatically. They&apos;re included in <Link href="/settings" className="underline">Download my data</Link>.</p>
+          <p className="text-[0.8125rem] text-muted">Answers older than a year are deleted automatically. They&apos;re included in <Link href="/settings" className="underline">Download my data</Link>.</p>
         </section>
       )}
 
-      <p className="px-1 text-[13px] text-muted">This check-in is not a clinical tool and doesn&apos;t give scores or advice. It only points you to support.</p>
+      <p className="px-1 text-[0.8125rem] text-muted">This check-in is not a clinical tool and doesn&apos;t give scores or advice. It only points you to support.</p>
     </div>
   );
 }

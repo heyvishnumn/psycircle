@@ -1,4 +1,5 @@
 "use client";
+import { EmptyState, RowsLoading } from "@/components/Skeleton";
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -34,6 +35,7 @@ function Mentorship() {
   const canMentor = me!.role !== "student";
   const [tab, setTab] = useState(params.get("tab") || "find");
   const [offers, setOffers] = useState<Offer[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [reqs, setReqs] = useState<Req[]>([]);
   const [topic, setTopic] = useState("");
   const [q, setQ] = useState("");
@@ -59,6 +61,7 @@ function Mentorship() {
     const all = (o || []) as Offer[];
     setOffers(all);
     setReqs((r || []) as Req[]);
+    setLoaded(true);
     // Fill the "My offer" form once, from the saved offer, without overwriting edits on later refreshes.
     const own = all.find((x) => x.user_id === me!.id);
     if (!seeded.current) { seeded.current = true; if (own) { setMine({ topics: own.topics, note: own.note || "", open: own.open, saved: true }); setSavedOffer(offerKey(own.topics, own.note || "", own.open)); } }
@@ -110,7 +113,7 @@ function Mentorship() {
           <Link href={`/u/${who.username}`}><Avatar p={who} size={42} /></Link>
           <div className="min-w-0 flex-1">
             <Link href={`/u/${who.username}`} className="block truncate font-semibold">{asMentor ? "From" : "To"} {displayName(who)}</Link>
-            <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted"><Badge role={who.role} team={who.team_title} /> {timeAgo(r.created_at)}</div>
+            <div className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-muted"><Badge role={who.role} team={who.team_title} /> {timeAgo(r.created_at)}</div>
           </div>
           <span className={`pop whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}>{asMentor && r.status === "pending" ? "New" : label}</span>
         </div>
@@ -124,7 +127,7 @@ function Mentorship() {
           </div>
         ) : (
           <>
-            <p className="text-[13px] text-muted">Accepting connects you both, so you can message each other.</p>
+            <p className="text-[0.8125rem] text-muted">Accepting connects you both, so you can message each other.</p>
             <div className="flex gap-2"><button className="btn-ghost flex-1" onClick={() => { setDeclining(r.id); setDeclineNote(""); }}>Decline</button><button data-haptic="send" className="btn-primary flex-1" onClick={() => setStatus(r, "accepted")}>Accept</button></div>
           </>
         ))}
@@ -135,7 +138,7 @@ function Mentorship() {
             <button className="btn-ghost" onClick={() => { if (confirm("End this mentorship? You'll stay connected.")) setStatus(r, "ended"); }}>End</button>
           </div>
         )}
-        <button className="text-[13px] font-semibold text-muted underline-offset-2 hover:text-danger hover:underline" onClick={() => setReport({ user: who.id, text: `Mentorship request about "${r.topic}": ` })}>Report</button>
+        <button className="text-[0.8125rem] font-semibold text-muted underline-offset-2 hover:text-danger hover:underline" onClick={() => setReport({ user: who.id, text: `Mentorship request about "${r.topic}": ` })}>Report</button>
       </div>
     );
   };
@@ -154,15 +157,14 @@ function Mentorship() {
           <input className="input" placeholder="Search mentors by name, city or speciality" value={q} onChange={(e) => setQ(e.target.value)} />
           <div className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-5 sm:px-5">
             {["", ...MENTOR_TOPICS].map((t) => (
-              <button key={t || "all"} data-haptic="tick" onClick={() => setTopic(t)} className={`${topic === t ? "chip-on" : "chip-off"} !min-h-9 shrink-0 !px-3 !text-sm`}>{t || "All topics"}</button>
+              <button key={t || "all"} data-haptic="tick" onClick={() => setTopic(t)} className={`${topic === t ? "chip-on" : "chip-off"} !min-h-10 shrink-0 !px-3 !text-sm`}>{t || "All topics"}</button>
             ))}
           </div>
-          {mentors.length === 0 && (
-            <div className="card muted">
-              {offers.some((o) => o.open && o.user_id !== me!.id) ? "No mentors match that yet. Try another topic." : "No mentors have signed up yet."}
-              {canMentor && !mine.saved && <> You could be the first: <button className="underline" onClick={() => setTab("offer")}>offer to mentor</button>.</>}
-            </div>
-          )}
+          {!loaded && <RowsLoading n={3} label="Loading mentors" />}
+          {loaded && mentors.length === 0 && (offers.some((o) => o.open && o.user_id !== me!.id)
+            ? <EmptyState icon="search" tone="soft" title="No mentors match that yet" text="Try another topic, or clear the search." action={{ label: "Show all mentors", onClick: () => { setTopic(""); setQ(""); } }} />
+            : <EmptyState icon="cap" title="No mentors have signed up yet" text={canMentor && !mine.saved ? "You could be the first. Offering takes a minute, and you choose how many people you can take on." : "Check back soon. Mentors are added as senior members sign up."}
+                action={canMentor && !mine.saved ? { label: "Offer to mentor", onClick: () => setTab("offer") } : { label: "Ask on the feed instead", href: "/feed?compose=1" }} />)}
           {mentors.map((o, i) => {
             const open = openWith(o.user_id);
             return (
@@ -171,7 +173,7 @@ function Mentorship() {
                   <Avatar p={o.p} size={48} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-semibold">{displayName(o.p)}</div>
-                    <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted"><Badge role={o.p.role} team={o.p.team_title} /><span className="truncate">{[o.p.headline, expText(o.p), o.p.city].filter(Boolean).join(" · ")}</span></div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-muted"><Badge role={o.p.role} team={o.p.team_title} /><span className="truncate">{[o.p.headline, expText(o.p), o.p.city].filter(Boolean).join(" · ")}</span></div>
                   </div>
                 </Link>
                 <div className="flex flex-wrap gap-1.5">{o.topics.map((t) => <span key={t} className={`tag ${t === topic ? "!border-ink !text-ink" : ""}`}>{t}</span>)}</div>
@@ -244,7 +246,7 @@ function Mentorship() {
             <div className="flex flex-wrap gap-2">
               {MENTOR_TOPICS.map((t) => {
                 const on = mine.topics.includes(t);
-                return <button type="button" key={t} data-haptic="tick" onClick={() => setMine({ ...mine, topics: on ? mine.topics.filter((x) => x !== t) : [...mine.topics, t] })} className={`${on ? "chip-on" : "chip-off"} !min-h-9 !px-3 !text-sm`}>{t}</button>;
+                return <button type="button" key={t} data-haptic="tick" onClick={() => setMine({ ...mine, topics: on ? mine.topics.filter((x) => x !== t) : [...mine.topics, t] })} className={`${on ? "chip-on" : "chip-off"} !min-h-10 !px-3 !text-sm`}>{t}</button>;
               })}
             </div>
           </div>
@@ -252,7 +254,7 @@ function Mentorship() {
             <label className="label">A note for mentees (optional)</label>
             <textarea className="input min-h-20" maxLength={600} placeholder="e.g. Happy to do a 30 minute call once a month. Best for students in Bengaluru or online." value={mine.note} onChange={(e) => setMine({ ...mine, note: e.target.value })} />
           </div>
-          <label className="flex items-center gap-2.5 text-[15px] font-semibold"><input type="checkbox" className="h-5 w-5 accent-[rgb(var(--brand))]" checked={mine.open} onChange={(e) => setMine({ ...mine, open: e.target.checked })} /> Taking new requests</label>
+          <label className="flex items-center gap-2.5 text-[0.9375rem] font-semibold"><input type="checkbox" className="h-5 w-5 accent-[rgb(var(--brand))]" checked={mine.open} onChange={(e) => setMine({ ...mine, open: e.target.checked })} /> Taking new requests</label>
           {offerMsg && <p role="alert" className="rounded-2xl bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">{offerMsg}</p>}
           <div className="flex gap-2">
             {mine.saved && <button type="button" className="btn-ghost" onClick={async () => { if (!confirm("Stop offering mentoring? Existing mentorships stay as they are.")) return; const { error } = await sb().from("mentor_offers").delete().eq("user_id", me!.id); if (error) { toast.error(friendlyError(error, "remove your offer")); return; } setMine({ topics: [], note: "", open: true, saved: false }); setSavedOffer(""); toast.ok("You're no longer listed as a mentor", "Existing mentorships stay as they are."); load(); }}>Stop offering</button>}
@@ -262,7 +264,7 @@ function Mentorship() {
           </div>
         </form>
       )}
-      {!canMentor && tab === "find" && <p className="muted text-center text-[13px]">Mentoring is offered by professionals and researchers. Students can ask.</p>}
+      {!canMentor && tab === "find" && <p className="muted text-center text-[0.8125rem]">Mentoring is offered by professionals and researchers. Students can ask.</p>}
 
       {report && <ReportDialog userId={report.user} initialText={report.text} onClose={() => setReport(null)} />}
     </div>

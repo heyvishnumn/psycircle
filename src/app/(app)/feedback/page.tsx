@@ -102,9 +102,9 @@ function FeedbackForm() {
               <label className="btn-ghost cursor-pointer"><Icon name="camera" size={18} />Add a screenshot
                 <input type="file" accept="image/*" className="sr-only" onChange={(e) => pick(e.target.files?.[0] || null)} /></label>
             )}
-            <p className="mt-1.5 text-[13px] text-muted">Only the PsyHuddle team can see it.</p>
+            <p className="mt-1.5 text-[0.8125rem] text-muted">Only the PsyHuddle team can see it.</p>
           </div>
-          <details className="rounded-2xl bg-soft px-4 py-3 text-[13px] text-muted">
+          <details className="rounded-2xl bg-soft px-4 py-3 text-[0.8125rem] text-muted">
             <summary className="cursor-pointer font-semibold text-ink">Sent along automatically</summary>
             <div className="mt-2 space-y-1"><div>Page: {page || "not known"}</div><div>Device: {device || "not known"}</div>
               <div>Plus your name, so we can follow up. Nothing else from your account is attached.</div></div>
@@ -118,7 +118,7 @@ function FeedbackForm() {
           <div className="sec">Your earlier notes</div>
           {mine.map((f) => (
             <div key={f.id} className="card space-y-1 py-3">
-              <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted"><b className="text-ink">{FEEDBACK_LABEL[f.category]}</b> · {timeAgo(f.created_at)}
+              <div className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted"><b className="text-ink">{FEEDBACK_LABEL[f.category]}</b> · {timeAgo(f.created_at)}
                 <span className={`ml-auto rounded-full px-2.5 py-0.5 text-xs font-bold ${f.status === "resolved" ? "bg-brand text-onbrand" : f.status === "seen" ? "bg-c2 text-ink" : "bg-soft text-ink"}`}>{STATUS_TEXT[f.status]}</span></div>
               <p className="line-clamp-3 whitespace-pre-wrap text-sm">{f.message}</p>
             </div>

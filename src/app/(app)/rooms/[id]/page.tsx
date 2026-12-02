@@ -56,11 +56,11 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
       <span aria-hidden className="morph pointer-events-none absolute -left-20 top-72 -z-10 h-44 w-44 bg-c2/70" style={{ animationDelay: "-3s" }} />
       <div className="flex items-center justify-between px-4 pt-3">
         <button className="tap grid h-11 w-11 place-items-center rounded-2xl bg-cream text-ink" aria-label="All rooms" onClick={() => router.push("/rooms")}><Icon name="back" /></button>
-        <span className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-extrabold tracking-wide ${live ? "bg-accent text-onaccent" : "bg-soft text-muted"}`}>{live && <span className="blink h-2 w-2 rounded-full bg-onaccent" aria-hidden />}{live ? "LIVE" : "ENDED"} · {room?.is_private ? "PRIVATE" : "PUBLIC"}</span>
+        <span className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-[0.8125rem] font-extrabold tracking-wide ${live ? "bg-accent text-onaccent" : "bg-soft text-muted"}`}>{live && <span className="blink h-2 w-2 rounded-full bg-onaccent" aria-hidden />}{live ? "LIVE" : "ENDED"} · {room?.is_private ? "PRIVATE" : "PUBLIC"}</span>
         <span className="w-11" />
       </div>
       <div className="px-6 pt-1 text-center">
-        <h1 className="font-display text-[28px] font-extrabold leading-[1.05] tracking-tight">{room?.title}</h1>
+        <h1 className="font-display text-[1.75rem] font-extrabold leading-[1.05] tracking-tight">{room?.title}</h1>
         <p className="mt-1.5 text-sm text-muted">{live ? `${audience.length} listening · ` : ""}Not recorded.{status ? ` ${status}` : ""}</p>
       </div>
 
@@ -102,7 +102,7 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
               <div key={p.user_id} className="absolute -translate-x-1/2 -translate-y-1/2 text-center" style={{ left: `${50 + Math.cos(a) * 44}%`, top: `${50 + Math.sin(a) * 44}%` }} {...tap(p)}>
                 <div className="rise" style={{ "--i": i } as React.CSSProperties}>
                   {face(p, orbit.length > 6 ? 48 : 56)}
-                  <small className="mt-1.5 block max-w-[80px] truncate text-[13px] font-semibold text-ink">{first(p)}{p.role === "moderator" ? " · mod" : ""}</small>
+                  <small className="mt-1.5 block max-w-[80px] truncate text-[0.8125rem] font-semibold text-ink">{first(p)}{p.role === "moderator" ? " · mod" : ""}</small>
                 </div>
               </div>
             );
@@ -117,7 +117,7 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
 
       {audience.length > 0 && (
         <div className="mx-4 mt-8">
-          <div className="mb-3 text-[13px] font-bold uppercase tracking-wide text-muted">Listening ({audience.length}){isMod && !room?.is_private && " · tap someone to invite them up"}</div>
+          <div className="mb-3 text-[0.8125rem] font-bold uppercase tracking-wide text-muted">Listening ({audience.length}){isMod && !room?.is_private && " · tap someone to invite them up"}</div>
           <div className="grid grid-cols-5 gap-3 sm:grid-cols-8">
             {audience.map((p, i) => (
               <div key={p.user_id} className="rise text-center" style={{ "--i": i } as React.CSSProperties} {...tap(p)}>
@@ -138,7 +138,7 @@ export default function RoomPage({ params }: { params: Promise<{ id: string }> }
               <span className="grid h-10 w-10 place-items-center rounded-full bg-brand text-onbrand"><Icon name="plus" size={18} /></span>
               <div className="min-w-0 flex-1">
                 <div className="font-bold">Invite people</div>
-                <div className="text-[13px] text-muted">Your connections get a pop-up to join.</div>
+                <div className="text-[0.8125rem] text-muted">Your connections get a pop-up to join.</div>
               </div>
               <button className="grid h-11 w-11 place-items-center rounded-full text-ink hover:bg-soft" aria-label="Close" onClick={() => setInviting(false)}><Icon name="x" size={18} /></button>
             </div>
@@ -205,7 +205,7 @@ function Dock({ children, label, onClick, big, badge = 0, tone = "soft", haptic 
     <div className="flex w-[56px] flex-col items-center gap-1.5 min-[360px]:w-[60px] sm:w-[74px]">
       <button data-haptic={haptic} aria-label={badge ? `${label}, ${badge} new` : label} onClick={onClick} className={`tap relative grid place-items-center rounded-full ${big ? "-mt-2.5 h-16 w-16 min-[360px]:h-[74px] min-[360px]:w-[74px]" : "h-12 w-12 min-[360px]:h-[54px] min-[360px]:w-[54px]"} ${look}`}>
         {children}
-        {badge > 0 && <span key={badge} className="pop absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold text-onaccent ring-2 ring-surface" aria-hidden>{badge > 9 ? "9+" : badge}</span>}
+        {badge > 0 && <span key={badge} className="pop absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[0.75rem] font-bold text-onaccent ring-2 ring-surface" aria-hidden>{badge > 9 ? "9+" : badge}</span>}
       </button>
       <span className="text-center text-xs font-bold leading-tight text-ink">{label}</span>
     </div>

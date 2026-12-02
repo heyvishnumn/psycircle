@@ -1,4 +1,5 @@
 "use client";
+import { DetailLoading } from "@/components/Skeleton";
 import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -42,7 +43,7 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
   useEffect(() => { load(); }, [load]);
   useLive(load, 60000);
 
-  if (j === undefined) return <p className="muted">Loading…</p>;
+  if (j === undefined) return <DetailLoading label="Loading the opening" />;
   if (j === null) return (
     <div className="card py-10 text-center">
       <div className="font-bold">This opening isn&apos;t available</div>
@@ -80,7 +81,7 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
   const row = (icon: string, label: string, value: React.ReactNode) => (
     <div className="flex gap-3">
       <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-soft text-ink2"><Icon name={icon} size={17} /></span>
-      <div className="min-w-0"><dt className="text-[13px] text-muted">{label}</dt><dd className="font-semibold">{value}</dd></div>
+      <div className="min-w-0"><dt className="text-[0.8125rem] text-muted">{label}</dt><dd className="font-semibold">{value}</dd></div>
     </div>
   );
 
@@ -115,13 +116,13 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
         <div className="relative flex gap-4">
           <OrgTile name={j.organisation} big />
           <div className="min-w-0 flex-1">
-            <h1 className="font-display text-[24px] font-extrabold leading-tight tracking-tight">{j.title}</h1>
-            <div className="mt-0.5 text-[15px] font-semibold text-ink2">{j.organisation}</div>
+            <h1 className="font-display text-[1.5rem] font-extrabold leading-tight tracking-tight">{j.title}</h1>
+            <div className="mt-0.5 text-[0.9375rem] font-semibold text-ink2">{j.organisation}</div>
           </div>
         </div>
         <div className="relative mt-3"><JobTags j={j} /></div>
 
-        <dl className="relative mt-5 space-y-3 text-[15px]">
+        <dl className="relative mt-5 space-y-3 text-[0.9375rem]">
           {row("pin", "Location", placeText(j))}
           {j.pay && row("ticket", "Pay", j.pay)}
           {j.experience && row("briefcase", "Experience", j.experience)}
@@ -142,11 +143,11 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
             <button className="btn-ghost !min-h-10 !px-4 text-sm" onClick={() => setPicture(true)}><Icon name="camera" size={18} />Share as picture</button>
           </div>
         )}
-        {own && !closed && <p className="relative mt-3 text-center text-[13px] text-muted">Found someone? Use the ⋯ menu to mark it as filled.</p>}
+        {own && !closed && <p className="relative mt-3 text-center text-[0.8125rem] text-muted">Found someone? Use the ⋯ menu to mark it as filled.</p>}
       </article>
 
       <div className="card"><PosterRow j={j} /></div>
-      {!own && <p className="px-1 text-[13px] text-muted">PsyHuddle doesn&apos;t check openings. Never pay a fee to apply, and report anything that looks wrong.</p>}
+      {!own && <p className="px-1 text-[0.8125rem] text-muted">PsyHuddle doesn&apos;t check openings. Never pay a fee to apply, and report anything that looks wrong.</p>}
 
       {me!.is_admin && (reports.length > 0 || j.hidden) && (
         <section className="card space-y-3">

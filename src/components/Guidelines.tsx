@@ -16,7 +16,7 @@ export function GuidelinesSummary() {
       {GUIDELINE_POINTS.map(([title, body], i) => (
         <li key={title} className="flex gap-3">
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-onbrand">{i + 1}</span>
-          <span className="text-sm leading-relaxed"><b className="block text-[15px]">{title}</b>{body}</span>
+          <span className="text-sm leading-relaxed"><b className="block text-[0.9375rem]">{title}</b>{body}</span>
         </li>
       ))}
     </ol>

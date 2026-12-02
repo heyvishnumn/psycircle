@@ -1,4 +1,5 @@
 "use client";
+import { TilesLoading } from "@/components/Skeleton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { sb } from "@/lib/supabase";
@@ -76,30 +77,32 @@ export default function Jobs() {
 
       <Seg items={tabs} value={tab} onChange={setTab} />
       <div className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-5 sm:px-5">
-        <button data-haptic="tick" onClick={() => setType("")} className={`shrink-0 ${!type ? "chip-on" : "chip-off"} !min-h-9 !px-3.5 !text-sm`}>All types</button>
-        {(Object.keys(TYPE_SHORT) as JobType[]).map((k) => <button key={k} data-haptic="tick" onClick={() => setType(type === k ? "" : k)} className={`shrink-0 ${type === k ? "chip-on" : "chip-off"} !min-h-9 !px-3.5 !text-sm`}>{TYPE_SHORT[k]}</button>)}
+        <button data-haptic="tick" onClick={() => setType("")} className={`shrink-0 ${!type ? "chip-on" : "chip-off"} !min-h-10 !px-3.5 !text-sm`}>All types</button>
+        {(Object.keys(TYPE_SHORT) as JobType[]).map((k) => <button key={k} data-haptic="tick" onClick={() => setType(type === k ? "" : k)} className={`shrink-0 ${type === k ? "chip-on" : "chip-off"} !min-h-10 !px-3.5 !text-sm`}>{TYPE_SHORT[k]}</button>)}
       </div>
       <div className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-5 sm:px-5">
         {([["all", "Anywhere"], ["remote", "Remote or hybrid"], ...(me!.city ? [["near", `Near ${me!.city}`]] : [])] as [Where, string][]).map(([k, l]) => (
-          <button key={k} data-haptic="tick" onClick={() => setWhere(k)} className={`shrink-0 ${where === k ? "chip-on" : "chip-off"} !min-h-9 !px-3.5 !text-sm`}>{l}</button>
+          <button key={k} data-haptic="tick" onClick={() => setWhere(k)} className={`shrink-0 ${where === k ? "chip-on" : "chip-off"} !min-h-10 !px-3.5 !text-sm`}>{l}</button>
         ))}
-        <button data-haptic="tick" aria-pressed={forMe} onClick={() => setForMe(!forMe)} className={`shrink-0 ${forMe ? "chip-on" : "chip-off"} !min-h-9 !px-3.5 !text-sm`}>{forMe && <Icon name="check" size={15} />} Suits me</button>
+        <button data-haptic="tick" aria-pressed={forMe} onClick={() => setForMe(!forMe)} className={`shrink-0 ${forMe ? "chip-on" : "chip-off"} !min-h-10 !px-3.5 !text-sm`}>{forMe && <Icon name="check" size={15} />} Suits me</button>
       </div>
       <div>
         <label className="relative block">
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted"><Icon name="search" size={16} /></span>
-          <input className="w-full rounded-full border-[1.5px] border-mist bg-surface py-2 pl-9 pr-3 text-[15px] outline-none focus:border-brandink" placeholder="Search role, organisation or city" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search jobs" />
+          <input className="w-full rounded-full border-[1.5px] border-mist bg-surface py-2 pl-9 pr-3 text-[0.9375rem] outline-none focus:border-brandink" placeholder="Search role, organisation or city" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search jobs" />
         </label>
       </div>
 
       {tab === "review" && <p className="rounded-2xl bg-c2/60 px-3 py-2 text-sm">Openings that members reported. One is hidden after 3 reports from members who joined 7+ days ago. Open it to keep it (clears the reports) or remove it.</p>}
 
+      {!loaded && <TilesLoading label="Loading openings" />}
       {loaded && list.length === 0 && (
         <div className="card py-10 text-center">
           <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-brand text-onbrand"><Icon name="briefcase" size={26} /></div>
           <div className="font-bold">{tab === "mine" ? "You haven't posted an opening yet" : tab === "review" ? "Nothing to review" : filtered ? "No openings match these filters" : "No openings yet"}</div>
           <p className="muted">{tab === "review" ? "" : filtered && tab === "open" ? "Try fewer filters." : "Hiring at your clinic, school or lab? Post it here for the community."}</p>
           {tab !== "review" && !show && canPost && !(filtered && tab === "open") && <button className="btn-primary mt-4" onClick={() => setShow(true)}><Icon name="plus" size={18} />Post an opening</button>}
+          {filtered && tab === "open" && <button className="btn-primary mt-4" onClick={() => { setType(""); setWhere("all"); setForMe(false); setQ(""); }}>Clear filters</button>}
         </div>
       )}
 

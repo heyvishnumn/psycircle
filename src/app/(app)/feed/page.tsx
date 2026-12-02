@@ -1,6 +1,7 @@
 "use client";
+import { EmptyState, PostsLoading } from "@/components/Skeleton";
 import Link from "next/link";
-import { useCallback, useEffect, useState, useRef } from "react";
+import { Fragment, useCallback, useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { sb } from "@/lib/supabase";
 import { useLive, useTablesLive } from "@/lib/useLive";
@@ -8,7 +9,6 @@ import { useAuth } from "@/components/Auth";
 import { Avatar } from "@/components/Avatar";
 import { ReportDialog } from "@/components/ReportDialog";
 import { Icon } from "@/components/Icon";
-import { HuddleHint } from "@/components/Doodles";
 import { LikersSheet } from "@/components/LikersSheet";
 import { UpcomingStrip } from "@/components/ScheduledRooms";
 import { WelcomeChecklist } from "@/components/WelcomeChecklist";
@@ -70,6 +70,7 @@ export default function Feed() {
   const [likersOf, setLikersOf] = useState<{ id: string; kind: "likes" | "helpful" } | null>(null);
   const closeLikers = useCallback(() => setLikersOf(null), []);
   const [askPush, setAskPush] = useState(false);
+  const [welcomeOn, setWelcomeOn] = useState(false);
   const [pushMsg, setPushMsg] = useState("");
   useEffect(() => {
     let hidden = false; try { hidden = localStorage.getItem("psy_push_hide") === "1"; } catch { /* ignore */ }
@@ -118,56 +119,49 @@ export default function Feed() {
     try { if (navigator.share) await navigator.share({ title: "PsyHuddle", text: p.body.slice(0, 100), url }); else { await navigator.clipboard.writeText(url); showToast("Link copied"); } } catch { /* cancelled */ }
   };
 
+  // Push prompt waits until the welcome steps are closed, so new members see one ask at a time.
+  const pushCard = askPush && !welcomeOn && (
+    <div className="card flex items-center gap-3">
+      <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand text-onbrand"><Icon name="bell" size={20} /></div>
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-bold">Turn on notifications</div>
+        <div className="text-[0.8125rem] text-muted">{pushMsg || "Know right away when someone messages you, even with the app closed."}</div>
+      </div>
+      <button className="btn-primary !min-h-10 !px-4 !py-1.5 text-sm" onClick={async () => { const r = await enablePush(me!.id); if (r === "On") setAskPush(false); else setPushMsg(r); }}>Turn on</button>
+      <button className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:text-ink" aria-label="Dismiss" onClick={() => { setAskPush(false); try { localStorage.setItem("psy_push_hide", "1"); } catch { /* ignore */ } }}><Icon name="x" size={18} /></button>
+    </div>
+  );
+
   const listening = (r: Room) => r.room_participants.filter((x) => Date.now() - new Date(x.last_seen).getTime() < 180000).length;
 
   return (
     <div className="space-y-4">
-      {/* Search: on wide screens it sits in the right column instead */}
-      <Link href="/search" data-haptic="tick" className="tap flex min-h-12 items-center gap-2.5 rounded-full bg-surface px-4 text-[15px] text-muted transition hover:text-ink xl:hidden">
-        <Icon name="search" size={18} /> Search people, topics, posts
-      </Link>
-
-      {/* New members: four first steps, ticked off as they go. Closable. */}
-      <WelcomeChecklist follows={follows} onPickTopics={() => setPicker(true)} />
+      {/* New members: four first steps, ticked off as they go. Shows the next step only, closable. */}
+      <WelcomeChecklist follows={follows} onPickTopics={() => setPicker(true)} onShown={setWelcomeOn} />
 
       {/* Once a day, from a member's second day: a private "How are you doing?" with support links. */}
       <WellbeingCard />
 
-      {/* Live rooms: floating bubbles with a turning lime-to-coral ring */}
-      <section className="rise" style={{ "--i": 0 } as React.CSSProperties}>
-        <h2 className="sec mb-1 mt-1">Live huddles {rooms.length > 0 && <Link href="/rooms">See all {rooms.length}</Link>}</h2>
+      {/* Live rooms: floating bubbles with a turning lime-to-coral ring. Only shown while someone is live; the Rooms tab covers the rest. */}
+      {rooms.length > 0 && <section className="rise" style={{ "--i": 0 } as React.CSSProperties}>
+        <h2 className="sec mb-1 mt-1">Live now <Link href="/rooms">See all {rooms.length}</Link></h2>
         <div className="no-bar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 pt-2 sm:-mx-5 sm:px-5">
           {rooms.map((r, i) => (
             <Link key={r.id} href={`/rooms/${r.id}`} data-haptic="join" aria-label={`${r.title}, ${listening(r)} listening. Join`} className="tap flex w-[84px] shrink-0 flex-col items-center gap-2 text-center">
               <span className="bob relative grid h-[76px] w-[76px] place-items-center" style={{ animationDelay: `${-i * 0.8}s` }}>
                 <span className="spin ring-live absolute inset-0 rounded-full" aria-hidden />
                 <span className="relative rounded-full border-[3px] border-cream"><Avatar p={r.host} size={64} /></span>
-                <span className="absolute -bottom-1.5 flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-extrabold text-onaccent"><span className="eq !h-2.5" aria-hidden><i className="!h-2.5 !w-[2px]" /><i className="!h-2.5 !w-[2px]" /><i className="!h-2.5 !w-[2px]" /></span>{listening(r)}</span>
+                <span className="absolute -bottom-1.5 flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[0.75rem] font-extrabold text-onaccent"><span className="eq !h-2.5" aria-hidden><i className="!h-2.5 !w-[2px]" /><i className="!h-2.5 !w-[2px]" /><i className="!h-2.5 !w-[2px]" /></span>{listening(r)}</span>
               </span>
-              <span className="line-clamp-2 text-[13px] font-semibold leading-tight">{r.title}</span>
+              <span className="line-clamp-2 text-[0.8125rem] font-semibold leading-tight">{r.title}</span>
             </Link>
           ))}
           <Link href="/rooms" data-haptic="tick" className="tap flex w-[84px] shrink-0 flex-col items-center gap-2 text-center">
             <span className="grid h-[76px] w-[76px] place-items-center rounded-full border-2 border-dashed border-ink/30 bg-surface text-ink"><Icon name="plus" size={28} /></span>
-            <span className="text-[13px] font-semibold leading-tight">{rooms.length ? "Start a room" : "No one live. Start one"}</span>
+            <span className="text-[0.8125rem] font-semibold leading-tight">Start a room</span>
           </Link>
-          {rooms.length === 0 && <HuddleHint />}
         </div>
-      </section>
-
-      <UpcomingStrip />
-
-      {askPush && (
-        <div className="card rise flex items-center gap-3" style={{ "--i": 1 } as React.CSSProperties}>
-          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand text-onbrand"><Icon name="bell" size={20} /></div>
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-bold">Turn on notifications</div>
-            <div className="text-[13px] text-muted">{pushMsg || "Know right away when someone messages you, even with the app closed."}</div>
-          </div>
-          <button className="btn-primary !min-h-10 !px-4 !py-1.5 text-sm" onClick={async () => { const r = await enablePush(me!.id); if (r === "On") setAskPush(false); else setPushMsg(r); }}>Turn on</button>
-          <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted hover:text-ink" aria-label="Dismiss" onClick={() => { setAskPush(false); try { localStorage.setItem("psy_push_hide", "1"); } catch { /* ignore */ } }}><Icon name="x" size={18} /></button>
-        </div>
-      )}
+      </section>}
 
       {/* Composer */}
       <form id="compose" className="card rise space-y-3" style={{ "--i": 1 } as React.CSSProperties} onSubmit={async (e) => {
@@ -188,31 +182,31 @@ export default function Feed() {
             {poll && (
               <fieldset className="slidein min-w-0 space-y-2 rounded-[22px] bg-cream p-3">
                 <legend className="sr-only">Poll choices</legend>
-                <div className="flex items-center gap-1.5 px-1 text-[13px] font-bold text-brandink"><Icon name="chart" size={15} /> Poll choices <span className="font-normal text-muted">· 2 to {POLL_MAX}</span></div>
+                <div className="flex items-center gap-1.5 px-1 text-[0.8125rem] font-bold text-brandink"><Icon name="chart" size={15} /> Poll choices <span className="font-normal text-muted">· 2 to {POLL_MAX}</span></div>
                 {poll.map((o, i) => (
                   <div key={i} className="flex items-center gap-2">
                     <input className="min-h-11 min-w-0 flex-1 rounded-2xl border-[1.5px] border-mist bg-surface px-4 py-2 text-base text-ink outline-none placeholder:text-muted focus:border-brandink"
                       placeholder={`Choice ${i + 1}${i >= 2 ? " (optional)" : ""}`} value={o} maxLength={POLL_LABEL_MAX} aria-label={`Choice ${i + 1}`}
                       onChange={(e) => setPoll(poll.map((x, k) => (k === i ? e.target.value : x)))} />
-                    {poll.length > 2 && <button type="button" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted hover:bg-soft hover:text-ink" aria-label={`Remove choice ${i + 1}`} onClick={() => setPoll(poll.filter((_, k) => k !== i))}><Icon name="x" size={18} /></button>}
+                    {poll.length > 2 && <button type="button" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:bg-soft hover:text-ink" aria-label={`Remove choice ${i + 1}`} onClick={() => setPoll(poll.filter((_, k) => k !== i))}><Icon name="x" size={18} /></button>}
                   </div>
                 ))}
                 {poll.length < POLL_MAX && <button type="button" data-haptic="tick" className="flex min-h-10 items-center gap-1.5 px-1 text-sm font-bold text-brandink hover:underline" onClick={() => setPoll([...poll, ""])}><Icon name="plus" size={16} /> Add a choice</button>}
-                {pollDupe && <p className="px-1 text-[13px] font-semibold text-accentink">Two choices are the same. Make each one different.</p>}
-                <div className="px-1 pt-1 text-[13px] font-bold text-ink">Poll runs for</div>
+                {pollDupe && <p className="px-1 text-[0.8125rem] font-semibold text-accentink">Two choices are the same. Make each one different.</p>}
+                <div className="px-1 pt-1 text-[0.8125rem] font-bold text-ink">Poll runs for</div>
                 <div className="flex flex-wrap gap-2">
-                  {POLL_DAYS.map(([d, l]) => <button type="button" key={d} data-haptic="tick" aria-pressed={pollDays === d} onClick={() => setPollDays(d)} className={pollDays === d ? "chip-on !min-h-9 !px-3 !text-sm" : "chip-off !min-h-9 !px-3 !text-sm"}>{l}</button>)}
+                  {POLL_DAYS.map(([d, l]) => <button type="button" key={d} data-haptic="tick" aria-pressed={pollDays === d} onClick={() => setPollDays(d)} className={pollDays === d ? "chip-on !min-h-10 !px-3 !text-sm" : "chip-off !min-h-10 !px-3 !text-sm"}>{l}</button>)}
                 </div>
-                <p className="px-1 text-[13px] text-muted">Votes are anonymous. Members see only the totals.</p>
+                <p className="px-1 text-[0.8125rem] text-muted">Votes are anonymous. Members see only the totals.</p>
               </fieldset>
             )}
             <div className="flex flex-wrap gap-2">
-              {topics.map((t) => <button type="button" key={t.slug} onClick={() => setTopic(t.slug)} data-haptic="tick" className={topic === t.slug ? "chip-on !min-h-9 !px-3 !text-sm" : "chip-off !min-h-9 !px-3 !text-sm"}>#{t.name}</button>)}
+              {topics.map((t) => <button type="button" key={t.slug} onClick={() => setTopic(t.slug)} data-haptic="tick" className={topic === t.slug ? "chip-on !min-h-10 !px-3 !text-sm" : "chip-off !min-h-10 !px-3 !text-sm"}>#{t.name}</button>)}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" data-haptic="tick" aria-pressed={!!poll} onClick={() => setPoll(poll ? null : ["", ""])}
                 className={`${poll ? "chip-on" : "chip-off"} !min-h-10 shrink-0 !px-3.5 !text-sm`}><Icon name="chart" size={16} />{poll ? "Remove poll" : "Add a poll"}</button>
-              <p className="min-w-0 flex-1 basis-40 text-[13px] text-muted">No case details or anything that could identify a client.</p>
+              <p className="min-w-0 flex-1 basis-40 text-[0.8125rem] text-muted">No case details or anything that could identify a client.</p>
               <div className="ml-auto flex gap-2">
                 <button type="button" className="btn-ghost" onClick={() => { if ((!body.trim() && !pollChoices.length) || confirm("Discard this post?")) { resetComposer(); composer.current?.blur(); } }}>Cancel</button>
                 <button data-haptic="send" className="btn-primary px-6" disabled={!body.trim() || !pollOk}>Post</button>
@@ -240,7 +234,7 @@ export default function Feed() {
           <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand font-display text-xl font-extrabold text-onbrand" aria-hidden>#</div>
           <div className="min-w-0 flex-1">
             <div className="truncate font-bold">{topicName(filter)}</div>
-            <div className="text-[13px] text-muted">{following(filter) ? "In your Following feed" : "Follow to see it in Following"}</div>
+            <div className="text-[0.8125rem] text-muted">{following(filter) ? "In your Following feed" : "Follow to see it in Following"}</div>
           </div>
           <FollowButton on={following(filter)} onClick={() => toggleFollow(filter).then((r) => r && showToast(r))} />
         </div>
@@ -251,26 +245,32 @@ export default function Feed() {
         <div className="slidein card space-y-3 py-6 text-center">
           <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-brand text-onbrand"><Icon name="plus" size={26} /></div>
           <div>
-            <div className="font-bold">Follow topics you care about</div>
+            <div className="font-bold">Follow 3 topics you care about</div>
             <p className="muted">Posts in those topics show up here, newest first.</p>
           </div>
           <button data-haptic="tick" className="btn-primary mx-auto px-6" onClick={() => setPicker(true)}>Choose topics</button>
         </div>
       )}
 
+      {!loaded && <PostsLoading />}
       {loaded && posts.length === 0 && !(mode === "following" && follows?.length === 0) && (
-        <div className="card py-10 text-center">
-          <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-brand text-onbrand"><Icon name="comment" size={26} /></div>
-          <div className="font-bold">{filter ? `Nothing in ${topicName(filter)} yet` : mode === "following" ? "Quiet in your topics" : "No posts yet"}</div>
-          <p className="muted">{mode === "following" && !filter ? <>No posts yet in the topics you follow. <button className="font-semibold text-brandink" onClick={() => setPicker(true)}>Follow more topics</button></> : "Be the first to start a conversation."}</p>
-        </div>
+        <EmptyState icon="comment"
+          title={filter ? `Nothing in ${topicName(filter)} yet` : mode === "following" ? "Quiet in your topics" : "No posts yet"}
+          text={mode === "following" && !filter ? "No posts yet in the topics you follow. Follow a few more, or start the conversation yourself." : "Be the first to start a conversation. A question, a reading tip or an event all work."}
+          action={{ label: "Write a post", icon: "edit", onClick: () => window.dispatchEvent(new Event("psy:compose")) }}
+          more={mode === "following" && !filter ? { label: "Follow more topics", onClick: () => setPicker(true) } : undefined} />
       )}
       <div className="space-y-3">
         {posts.map((p, i) => (
-          <PostCard key={p.id} p={p} me={me!} index={i + 2} topicName={topicName} onChanged={load}
-            onTopic={(slug) => { setFilter(slug); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-            onReport={(user, post) => setReport({ user, post })} onShare={share}
-            onPeople={(id, kind) => setLikersOf({ id, kind })} onToast={showToast} />
+          <Fragment key={p.id}>
+            <PostCard p={p} me={me!} index={i + 2} topicName={topicName} onChanged={load}
+              onTopic={(slug) => { setFilter(slug); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+              onReport={(user, post) => setReport({ user, post })} onShare={share}
+              onPeople={(id, kind) => setLikersOf({ id, kind })} onToast={showToast} />
+            {/* One quiet card tucked into the feed at a time, so the top of Home stays about posts. */}
+            {i === Math.min(2, posts.length - 1) && !filter && rooms.length === 0 && <UpcomingStrip max={1} />}
+            {i === Math.min(5, posts.length - 1) && pushCard}
+          </Fragment>
         ))}
       </div>
       {picker && <TopicsSheet topics={topics} follows={follows || []} onToggle={(slug) => toggleFollow(slug).then((r) => r && showToast(r))} onClose={() => setPicker(false)} />}

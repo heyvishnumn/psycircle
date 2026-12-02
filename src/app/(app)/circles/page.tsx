@@ -1,4 +1,6 @@
 "use client";
+import { TilesLoading } from "@/components/Skeleton";
+import { GrowNav } from "@/components/GrowNav";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -49,8 +51,8 @@ export default function Circles() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
+      <GrowNav at="circles" />
       <div className="flex items-center gap-2">
-        <Link href="/rooms" aria-label="Back to rooms" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface md:hidden"><Icon name="back" /></Link>
         <h1 className="h1">Supervision circles</h1>
         <Link href="/circles/new" className="btn-primary ml-auto shrink-0 !px-3.5 min-[420px]:!px-5"><Icon name="plus" size={18} /><span className="hidden min-[400px]:inline">New circle</span><span className="min-[400px]:hidden">New</span></Link>
       </div>
@@ -66,8 +68,8 @@ export default function Circles() {
                 {inv.by && <Avatar p={inv.by} size={42} />}
                 <div className="min-w-0 flex-1">
                   <div className="text-sm text-muted">{inv.by ? displayName(inv.by) : "A member"} invited you to</div>
-                  <div className="font-display text-[19px] font-extrabold leading-snug tracking-tight">{inv.circle.name}</div>
-                  <div className="text-[13px] text-muted">{STYLE[inv.circle.style].label} · {inv.circle.circle_members.length} of {MAX_SEATS} members</div>
+                  <div className="font-display text-[1.1875rem] font-extrabold leading-snug tracking-tight">{inv.circle.name}</div>
+                  <div className="text-[0.8125rem] text-muted">{STYLE[inv.circle.style].label} · {inv.circle.circle_members.length} of {MAX_SEATS} members</div>
                 </div>
               </div>
               <div className="relative mt-3 flex flex-wrap gap-2">
@@ -79,7 +81,7 @@ export default function Circles() {
         </section>
       )}
 
-      {list === null && <div className="card h-32 animate-pulse" />}
+      {list === null && <TilesLoading n={2} label="Loading your circles" />}
       {list !== null && active.length === 0 && (
         <div className="card relative overflow-hidden py-8 text-center">
           <span className="aura" aria-hidden />
@@ -94,7 +96,7 @@ export default function Circles() {
       {list !== null && (
         <div className="card space-y-2.5">
           <h2 className="font-bold">How circles work</h2>
-          <ul className="space-y-2 text-[15px] text-ink2">
+          <ul className="space-y-2 text-[0.9375rem] text-ink2">
             <li className="flex gap-2.5"><Icon name="calendar" size={20} className="mt-0.5 text-brandink" />The next meeting is always planned. Everyone gets a reminder 15 minutes before, and any member can start the room.</li>
             <li className="flex gap-2.5"><Icon name="chat" size={20} className="mt-0.5 text-brandink" />Each circle has its own group chat in Messages for notes and follow-ups.</li>
             <li className="flex gap-2.5"><Icon name="shield" size={20} className="mt-0.5 text-brandink" />Members agree to share no client names or identifying details, and the room reminds everyone when it opens.</li>

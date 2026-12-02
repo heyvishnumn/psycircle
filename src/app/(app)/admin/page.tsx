@@ -71,7 +71,7 @@ export default function Admin() {
       <PushSetup />
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[["Members", pilot ? (pilot.cap ? `${pilot.members}/${pilot.cap}` : pilot.members) : stats.total], ["Registered", stats.registered], ["Posts", stats.posts], ["Referrals", stats.referrals], ["Open reports", openReports.length], ["On hold", stats.on_hold], ["Pending appeals", appeals.filter((a) => a.status === "pending").length], pilot ? ["Waiting list", pilot.waiting] : ["Students", stats.student]].map(([l, n]) => (
-          <div key={l as string} className="rounded-[18px] bg-surface p-3"><div className={`text-[26px] font-bold leading-tight ${(l === "Open reports" || l === "Waiting list") && Number(n) > 0 ? "text-accentink" : ""}`}>{n ?? 0}</div><div className="text-xs leading-snug text-muted">{l}</div></div>
+          <div key={l as string} className="rounded-[18px] bg-surface p-3"><div className={`text-[1.625rem] font-bold leading-tight ${(l === "Open reports" || l === "Waiting list") && Number(n) > 0 ? "text-accentink" : ""}`}>{n ?? 0}</div><div className="text-xs leading-snug text-muted">{l}</div></div>
         ))}
       </div>
       <Seg items={[["reports", "Reports"], ["flagged", openFlags ? `Flagged · ${openFlags}` : "Flagged"], ["appeals", "Appeals"], ["members", "Members"], ["waitlist", pilot?.waiting ? `Waiting list · ${pilot.waiting}` : "Waiting list"], ["signups", stuck ? `Sign-ups · ${stuck}` : "Sign-ups"], ["feedback", newFeedback ? `Feedback · ${newFeedback}` : "Feedback"], ["usage", "Usage"]]} value={tab} onChange={setTab} />
@@ -124,7 +124,7 @@ export default function Admin() {
           <div className="card divide-y divide-mist p-0">
             {shown.map((m) => (
               <div key={m.id} className="flex flex-wrap items-center gap-2 px-4 py-2 text-sm">
-                <Link href={`/u/${m.username}`} className="min-w-40 flex-1 font-semibold hover:underline">{displayName(m)} <Verified p={m} /> <span className="font-normal text-ink/40">@{m.username}</span></Link>
+                <Link href={`/u/${m.username}`} className="min-w-40 flex-1 font-semibold hover:underline">{displayName(m)} <Verified p={m} /> <span className="font-normal text-muted">@{m.username}</span></Link>
                 <Badge role={m.role} team={m.team_title} />
                 <button className={`rounded-full border px-2.5 py-1 text-xs font-bold ${m.verified_at ? "border-mist text-muted" : "border-brandink text-brandink"}`} onClick={async () => {
                   const on = !m.verified_at;
@@ -144,8 +144,8 @@ export default function Admin() {
                 <select className="input w-auto py-1 text-xs" value={m.role} onChange={async (e) => { await sb().from("profiles").update({ role: e.target.value }).eq("id", m.id); load(); }}>
                   {(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
                 </select>
-                {(m.licence_number || m.not_registered) && <span className="text-xs text-ink/60">{m.not_registered ? "Not registered" : `${m.licence_body ? bodyLabel(m.licence_body) : ""} ${m.licence_number}`}</span>}
-                <span className="text-xs text-ink/50">{m.signup_method === "linkedin_oidc" ? "LinkedIn" : "Email"} · joined {timeAgo(m.created_at)}</span>
+                {(m.licence_number || m.not_registered) && <span className="text-xs text-muted">{m.not_registered ? "Not registered" : `${m.licence_body ? bodyLabel(m.licence_body) : ""} ${m.licence_number}`}</span>}
+                <span className="text-xs text-muted">{m.signup_method === "linkedin_oidc" ? "LinkedIn" : "Email"} · joined {timeAgo(m.created_at)}</span>
                 {m.status === "active"
                   ? m.id !== me!.id && <button className="text-xs text-danger underline" onClick={async () => { await setStatus(m.id, "on_hold", "Paused by admin"); await notify(m.id, "Your account was put on hold by an admin."); load(); }}>Put on hold</button>
                   : <button className="text-xs underline" onClick={async () => { await setStatus(m.id, "active", null); load(); }}>Restore ({m.status})</button>}

@@ -130,7 +130,7 @@ export function ShareCardSheet({ target, onClose }: { target: ShareTarget; onClo
       <div role="dialog" aria-label="Share as a picture" className="slidein max-h-[94vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-lg sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2">
           <h2 className="font-display text-xl font-extrabold tracking-tight">Share as a picture</h2>
-          <button className="ml-auto grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-cream hover:text-ink" aria-label="Close" onClick={onClose}><Icon name="x" size={20} /></button>
+          <button className="ml-auto grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-cream hover:text-ink" aria-label="Close" onClick={onClose}><Icon name="x" size={20} /></button>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-cream p-1 text-sm font-bold" role="tablist" aria-label="Picture size">
           {(["square", "story"] as const).map((f) => (
@@ -139,7 +139,7 @@ export function ShareCardSheet({ target, onClose }: { target: ShareTarget; onClo
             </button>
           ))}
         </div>
-        <p className="mt-2 text-center text-[13px] text-muted">{format === "square" ? "For feed posts and WhatsApp chats" : "For Instagram stories and WhatsApp status"}</p>
+        <p className="mt-2 text-center text-[0.8125rem] text-muted">{format === "square" ? "For feed posts and WhatsApp chats" : "For Instagram stories and WhatsApp status"}</p>
         <div className="mt-2 grid place-items-center rounded-3xl bg-soft p-3">
           <div className={`grid w-full place-items-center ${format === "story" ? "max-w-[190px]" : "max-w-[300px]"}`} style={{ aspectRatio: format === "story" ? "9 / 16" : "1 / 1" }}>
             {ready
@@ -157,7 +157,7 @@ export function ShareCardSheet({ target, onClose }: { target: ShareTarget; onClo
             <button className={`btn-ghost justify-center ${canShareFile ? "" : "col-span-2"}`} onClick={copy}><Icon name="link" size={18} />Copy link</button>
           </div>
         </div>
-        <p className="mt-3 text-[13px] text-muted">The picture links back to this page on PsyHuddle. People who aren&apos;t members yet are asked to join first.</p>
+        <p className="mt-3 text-[0.8125rem] text-muted">The picture links back to this page on PsyHuddle. People who aren&apos;t members yet are asked to join first.</p>
       </div>
     </div>
   );

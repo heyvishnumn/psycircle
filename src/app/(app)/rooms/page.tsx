@@ -1,4 +1,5 @@
 "use client";
+import { EmptyState, TilesLoading } from "@/components/Skeleton";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useLive } from "@/lib/useLive";
@@ -19,7 +20,7 @@ const recent = (r: Room) => r.room_participants.filter((p) => Date.now() - new D
 export default function Rooms() {
   const { me } = useAuth();
   const router = useRouter();
-  const [rooms, setRooms] = useState<Room[]>([]);
+  const [rooms, setRooms] = useState<Room[] | null>(null);
   const [title, setTitle] = useState("");
   const [priv, setPriv] = useState(false);
   const [show, setShow] = useState(false);
@@ -46,7 +47,7 @@ export default function Rooms() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <div className="flex items-center gap-2"><h1 className="h1">Voice rooms</h1>{!show && <Link href="/rooms/upcoming/new" aria-label="Schedule a room" className="btn-ghost ml-auto !px-3.5 min-[420px]:!px-5"><Icon name="bell" size={18} /><span className="hidden min-[420px]:inline">Schedule</span></Link>}<button className={`${show ? "btn-ghost ml-auto" : "btn-primary"}`} onClick={() => setShow(!show)}>{show ? "Cancel" : <><Icon name="plus" size={18} />Start a room</>}</button></div>
-      {ended && <div role="status" className="card slidein bg-c2 text-[15px] font-semibold">The host ended that room.</div>}
+      {ended && <div role="status" className="card slidein bg-c2 text-[0.9375rem] font-semibold">The host ended that room.</div>}
       <p className="muted">Live audio conversations. Rooms aren&apos;t recorded. Public rooms: anyone can listen and raise a hand to speak. Private rooms: only people you invite can join, and everyone can speak.</p>
       {!show && <CirclesEntry />}
       {show && (
@@ -67,19 +68,21 @@ export default function Rooms() {
           {err && <p className="rounded-2xl bg-danger/10 px-3 py-2 text-sm text-danger">{err}</p>}
         </form>
       )}
-      {rooms.length === 0 && <div className="card py-10 text-center"><div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-brand text-onbrand"><Icon name="mic" size={26} /></div><div className="font-bold">No live rooms right now</div><p className="muted">Start one and your connections can drop in.</p></div>}
+      {rooms === null && <TilesLoading n={2} label="Loading live rooms" />}
+      {rooms?.length === 0 && !show && <EmptyState icon="mic" title="No live rooms right now" text="Start one and your connections can drop in. Rooms aren't recorded."
+        action={{ label: "Start a room", icon: "plus", onClick: () => setShow(true) }} more={{ label: "Schedule one", href: "/rooms/upcoming/new" }} />}
       <div className="grid gap-3 sm:grid-cols-2">
-        {rooms.map((r, i) => (
+        {(rooms || []).map((r, i) => (
           <Link key={r.id} href={`/rooms/${r.id}`} style={{ "--i": i } as React.CSSProperties} data-haptic="join" className="tap rise relative flex min-h-[190px] flex-col overflow-hidden rounded-[28px] bg-surface p-[18px] shadow-card">
             <span className={`aura ${i % 2 ? "peach" : ""}`} aria-hidden />
             <span className="relative flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-[13px] font-extrabold text-onaccent"><span className="eq" aria-hidden><i /><i /><i /><i /></span>{recent(r)} in room</span>
-              {r.is_private && <span className="rounded-full border-[1.5px] border-mist px-3 py-1 text-[13px] font-bold text-muted">Private</span>}
+              <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-[0.8125rem] font-extrabold text-onaccent"><span className="eq" aria-hidden><i /><i /><i /><i /></span>{recent(r)} in room</span>
+              {r.is_private && <span className="rounded-full border-[1.5px] border-mist px-3 py-1 text-[0.8125rem] font-bold text-muted">Private</span>}
             </span>
-            <h2 className="relative mb-auto mt-3.5 line-clamp-3 font-display text-[22px] font-extrabold leading-tight tracking-tight">{r.title}</h2>
+            <h2 className="relative mb-auto mt-3.5 line-clamp-3 font-display text-[1.375rem] font-extrabold leading-tight tracking-tight">{r.title}</h2>
             <div className="relative mt-4 flex items-center justify-between gap-2">
-              <span className="flex min-w-0 items-center gap-2"><Avatar p={r.host} size={32} className="ring-2 ring-surface" /><span className="min-w-0"><span className="block truncate text-sm text-ink2">{displayName(r.host)}</span><span className="block text-[13px] text-muted">started {timeAgo(r.created_at)}</span></span></span>
-              <span className="rounded-full bg-brand px-5 py-2.5 text-[15px] font-bold text-onbrand">Join</span>
+              <span className="flex min-w-0 items-center gap-2"><Avatar p={r.host} size={32} className="ring-2 ring-surface" /><span className="min-w-0"><span className="block truncate text-sm text-ink2">{displayName(r.host)}</span><span className="block text-[0.8125rem] text-muted">started {timeAgo(r.created_at)}</span></span></span>
+              <span className="rounded-full bg-brand px-5 py-2.5 text-[0.9375rem] font-bold text-onbrand">Join</span>
             </div>
           </Link>
         ))}

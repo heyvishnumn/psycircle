@@ -48,7 +48,7 @@ export function TopicHit({ t, q, following, onToggle, onGo }: { t: Topic; q: str
       </Link>
       {onToggle && (
         <button data-haptic={following ? "soft" : "tick"} aria-pressed={following} onClick={onToggle}
-          className={`${following ? "chip-on" : "chip-off"} !min-h-9 shrink-0 !px-3 !text-sm`}>
+          className={`${following ? "chip-on" : "chip-off"} !min-h-10 shrink-0 !px-3 !text-sm`}>
           <Icon name={following ? "check" : "plus"} size={14} />{following ? "Following" : "Follow"}
         </button>
       )}
@@ -62,7 +62,7 @@ export function PostHit({ p, q, onGo }: { p: Post; q: string; onGo?: () => void 
       <Avatar p={p.author} size={36} />
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm"><span className="font-semibold">{displayName(p.author)}</span> <span className="text-muted">· {timeAgo(p.created_at)}</span></div>
-        <div className="line-clamp-2 text-[14px] text-ink2"><Hl text={snippet(p.body, q)} q={q} /></div>
+        <div className="line-clamp-2 text-[0.875rem] text-ink2"><Hl text={snippet(p.body, q)} q={q} /></div>
       </div>
     </Link>
   );

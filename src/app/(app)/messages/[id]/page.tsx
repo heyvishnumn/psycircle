@@ -204,19 +204,19 @@ export default function Chat({ params }: { params: Promise<{ id: string }> }) {
           <button className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl text-left" onClick={() => setInfo(true)} aria-label="Group info">
             <div className="grid h-11 w-11 shrink-0 place-items-center rounded-[16px] bg-c2 text-lg font-extrabold text-ink">{(conv!.title || "G")[0].toUpperCase()}</div>
             <div className="min-w-0">
-              <div className="truncate text-[16px] font-extrabold">{title}</div>
+              <div className="truncate text-[1rem] font-extrabold">{title}</div>
               {typingText ? <div className="truncate text-xs font-semibold text-brandink">{typingText}</div>
-                : <div className="truncate text-xs text-ink/50">{listShown ? people.map((m) => (m.id === me!.id ? "You" : m.full_name.split(" ")[0])).join(", ") : `${total ?? "Group"} members · tap for group info`}</div>}
+                : <div className="truncate text-xs text-muted">{listShown ? people.map((m) => (m.id === me!.id ? "You" : m.full_name.split(" ")[0])).join(", ") : `${total ?? "Group"} members · tap for group info`}</div>}
             </div>
           </button>
         ) : others[0] ? (
           <Link href={`/u/${others[0].username}`} className="flex min-w-0 flex-1 items-center gap-3">
             <span className="relative shrink-0"><Avatar p={others[0]} size={44} /><OnlineDot last={seen[others[0].id]} size={12} /></span>
             <div className="min-w-0">
-              <div className="truncate text-[16px] font-extrabold">{title}</div>
+              <div className="truncate text-[1rem] font-extrabold">{title}</div>
               {typingText ? <div className="text-xs font-semibold text-brandink">{typingText}</div>
-                : status ? <div className={`truncate text-xs ${isOnline(seen[others[0].id]) ? "font-semibold text-ok" : "text-ink/50"}`}>{status}</div>
-                : others[0].headline ? <div className="truncate text-xs text-ink/50">{others[0].headline}</div> : null}
+                : status ? <div className={`truncate text-xs ${isOnline(seen[others[0].id]) ? "font-semibold text-ok" : "text-muted"}`}>{status}</div>
+                : others[0].headline ? <div className="truncate text-xs text-muted">{others[0].headline}</div> : null}
             </div>
           </Link>
         ) : <div className="flex-1 font-bold">{title}</div>}
@@ -238,7 +238,7 @@ export default function Chat({ params }: { params: Promise<{ id: string }> }) {
       {/* Messages */}
       <div className="chat-wall relative min-h-0 flex-1">
         <div ref={list} onScroll={onScroll} className="absolute inset-0 overflow-y-auto px-3 pb-3 pt-2 sm:px-4" onClick={(e) => { if (e.target === e.currentTarget) { setPicked(null); setEmoji(false); } }}>
-          {msgs === null && <div className="space-y-3 pt-6">{[60, 40, 70].map((w, i) => <div key={i} className={`h-12 animate-pulse rounded-[20px] bg-surface/70 ${i % 2 ? "ml-auto" : ""}`} style={{ width: `${w}%` }} />)}</div>}
+          {msgs === null && <div className="space-y-3 pt-6">{[60, 40, 70].map((w, i) => <div key={i} className={`sk h-12 rounded-[20px] ${i % 2 ? "ml-auto" : ""}`} style={{ width: `${w}%` }} />)}</div>}
           {msgs?.length === 0 && (
             <div className="pop mx-auto mt-8 max-w-sm rounded-[26px] bg-surface/95 px-6 py-7 text-center shadow-card">
               {isGroup ? <div className="mx-auto grid h-16 w-16 place-items-center rounded-[22px] bg-c2 text-2xl font-extrabold">{(conv!.title || "G")[0]}</div>
@@ -267,10 +267,10 @@ export default function Chat({ params }: { params: Promise<{ id: string }> }) {
                   <div className={`flex w-full items-end gap-2 ${mine ? "justify-end" : ""}`}>
                     {!mine && isGroup && (endsGroup && who ? <Avatar p={who} size={28} /> : <span className="w-7 shrink-0" />)}
                     <button type="button" onClick={() => setPicked(open ? null : m.id)} aria-expanded={open}
-                      className={`relative max-w-[78%] px-3.5 pb-1.5 pt-2 text-left text-[15.5px] leading-snug transition md:max-w-[65%] ${shape} ${open || flash === m.id ? "ring-4 ring-accent/40" : ""}`}>
-                      {!mine && isGroup && startsGroup && <span className="mb-0.5 block text-[13px] font-extrabold text-brandink">{who ? displayName(who) : "Member"}</span>}
+                      className={`relative max-w-[78%] px-3.5 pb-1.5 pt-2 text-left text-[0.9688rem] leading-snug transition md:max-w-[65%] ${shape} ${open || flash === m.id ? "ring-4 ring-accent/40" : ""}`}>
+                      {!mine && isGroup && startsGroup && <span className="mb-0.5 block text-[0.8125rem] font-extrabold text-brandink">{who ? displayName(who) : "Member"}</span>}
                       <span className="whitespace-pre-wrap break-words">{m.body}</span>
-                      <span className={`float-right ml-2.5 mt-1.5 inline-flex translate-y-0.5 items-center gap-1 text-[11px] ${mine ? "text-onbrand/60" : "text-ink/40"}`}>
+                      <span className={`float-right ml-2.5 mt-1.5 inline-flex translate-y-0.5 items-center gap-1 text-[0.75rem] ${mine ? "text-onbrand/80" : "text-muted"}`}>
                         {isPinned && <Icon name="pushpin" size={11} className="opacity-80" />}
                         {clockTime(m.created_at)}
                         {mine && <Ticks state={tickState(m.created_at, receipt)} group={isGroup} tone="text-onbrand" />}
@@ -299,7 +299,7 @@ export default function Chat({ params }: { params: Promise<{ id: string }> }) {
         {away && (
           <button onClick={toBottom} className="pop absolute bottom-3 right-3 grid h-11 w-11 place-items-center rounded-full bg-surface text-ink shadow-pop" aria-label="Go to newest message">
             <Icon name="back" className="-rotate-90" />
-            {missed > 0 && <span className="absolute -top-1.5 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] font-extrabold text-onbrand">{missed}</span>}
+            {missed > 0 && <span className="absolute -top-1.5 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[0.75rem] font-extrabold text-onbrand">{missed}</span>}
           </button>
         )}
       </div>
@@ -312,7 +312,7 @@ export default function Chat({ params }: { params: Promise<{ id: string }> }) {
           <>
             <div className="fixed inset-0 z-20" onClick={() => setEmoji(false)} />
             <div className="pop absolute bottom-full left-2 z-30 mb-2 grid w-[min(330px,calc(100%-16px))] grid-cols-7 gap-0.5 rounded-3xl border border-mist bg-surface p-2.5 shadow-pop" role="dialog" aria-label="Emoji">
-              {EMOJI.map((e) => <button key={e} type="button" className="grid h-10 place-items-center rounded-xl text-[22px] transition hover:bg-soft active:scale-90" onClick={() => addEmoji(e)}>{e}</button>)}
+              {EMOJI.map((e) => <button key={e} type="button" className="grid h-10 place-items-center rounded-xl text-[1.375rem] transition hover:bg-soft active:scale-90" onClick={() => addEmoji(e)}>{e}</button>)}
             </div>
           </>
         )}

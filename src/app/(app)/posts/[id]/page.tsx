@@ -1,4 +1,5 @@
 "use client";
+import { PostsLoading } from "@/components/Skeleton";
 import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -43,7 +44,7 @@ export default function PostPage({ params }: { params: Promise<{ id: string }> }
         <button onClick={() => (history.length > 1 ? router.back() : router.push("/feed"))} className="grid h-11 w-11 place-items-center rounded-full text-ink hover:bg-surface" aria-label="Back"><Icon name="back" /></button>
         <h1 className="font-display text-2xl font-extrabold tracking-tight">Post</h1>
       </div>
-      {post === undefined && <p className="muted px-1">Loading…</p>}
+      {post === undefined && <PostsLoading n={1} />}
       {post === null && (
         <div className="card py-10 text-center">
           <div className="font-bold">This post isn&apos;t available</div>
