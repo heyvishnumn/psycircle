@@ -4,25 +4,18 @@ import { useState } from "react";
 import { sb } from "@/lib/supabase";
 import { toast } from "@/lib/toast";
 import { useAuth } from "@/components/Auth";
-import { CheckinReply, FeelingPicker, Helplines, PeerSupport, useWellbeing } from "@/components/Wellbeing";
-import { FEELINGS, checkIn, feelingLabel, savePrefs, type Checkin, type Feeling } from "@/lib/wellbeing";
+import { Helplines, MoodCheckinSheet, MoodHeader, MoodRow, PeerSupport, TodaySummary, useWellbeing } from "@/components/Wellbeing";
+import { MoodFace } from "@/components/MoodArt";
+import { dueTo, feelingLabel, greeting, isToday, savePrefs, type Checkin, type Feeling } from "@/lib/wellbeing";
 
 /** Your wellbeing: check in any time, see your own recent answers, and find peer support and helplines. */
 export default function Wellbeing() {
   const { me } = useAuth();
   const { w, setW } = useWellbeing();
-  const [answer, setAnswer] = useState<Feeling | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const pick = async (f: Feeling) => {
-    if (!w) return;
-    setBusy(true);
-    const { data, error } = await checkIn(me!.id, f);
-    setBusy(false);
-    if (error) return toast.error(error.message.includes("a lot today") ? error.message : "Couldn't save that. Please try again.");
-    setAnswer(f);
-    setW({ ...w, last: [data as Checkin, ...w.last].slice(0, 14) });
-  };
+  const [sheet, setSheet] = useState<{ start: Feeling; editing: Checkin | null } | null>(null);
+  const saved = (c: Checkin) => { if (w) setW({ ...w, last: [c, ...w.last.filter((x) => x.id !== c.id)].slice(0, 14) }); };
+  const today = w && w.last[0] && isToday(w.last[0].created_at) ? w.last[0] : null;
+  const first = (me!.full_name || "").trim().split(/\s+/)[0] || "there";
   const toggle = async (on: boolean) => {
     if (!w) return;
     setW({ ...w, prefs: { ...w.prefs, prompts_on: on } });
@@ -35,7 +28,6 @@ export default function Wellbeing() {
     if (error) return toast.error("Couldn't delete. Please try again.");
     setW({ ...w, last: [] }); toast.ok("Your check-in history is deleted");
   };
-  const dot = (f: Feeling) => FEELINGS.find((x) => x.key === f)?.dot || "bg-mist";
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
@@ -45,13 +37,15 @@ export default function Wellbeing() {
       </div>
 
       {w !== false && (
-        <section className="card space-y-3" aria-labelledby="ci-h">
-          <h2 id="ci-h" className="sec">How are you doing?</h2>
-          <p className="-mt-2 text-[13px] text-muted">Private. Only you see your answers, not admins or other members.</p>
-          {answer ? <><CheckinReply feeling={answer} country={me!.country} /><button className="btn-ghost w-full" onClick={() => setAnswer(null)}>Done</button></>
-            : <FeelingPicker onPick={pick} busy={busy || w === null} />}
-        </section>
+        today
+          ? <MoodHeader sub={`Hey ${first},`} title="Today's check-in"><TodaySummary c={today} onEdit={() => setSheet({ start: today.feeling, editing: today })} /></MoodHeader>
+          : <MoodHeader sub={`${greeting()},`} title={first}>
+              <p className="mb-3 text-[13px] font-bold uppercase tracking-wide text-muted">How are you feeling?</p>
+              <MoodRow onPick={(f) => setSheet({ start: f, editing: null })} />
+              <p className="mt-3 text-[12px] text-muted">Private. Only you see your answers, not admins or other members.</p>
+            </MoodHeader>
       )}
+      {sheet && <MoodCheckinSheet start={sheet.start} editing={sheet.editing} onClose={() => setSheet(null)} onSaved={saved} />}
 
       <section className="card space-y-2" aria-labelledby="peer-h">
         <h2 id="peer-h" className="sec">Peer support</h2>
@@ -66,14 +60,17 @@ export default function Wellbeing() {
 
       {w && (
         <section className="card space-y-3" aria-labelledby="hist-h">
-          <h2 id="hist-h" className="sec">Your recent check-ins</h2>
+          <h2 id="hist-h" className="sec">Your past moods</h2>
           {w.last.length === 0 ? <p className="muted">No check-ins yet. Your answers will show here, only to you.</p> : (
-            <ul className="space-y-1.5">
+            <ul className="space-y-2">
               {w.last.map((c) => (
-                <li key={c.id} className="flex items-center gap-3 text-[15px]">
-                  <span aria-hidden className={`h-3 w-3 shrink-0 rounded-full ${dot(c.feeling)}`} />
-                  <span className="flex-1 font-semibold">{feelingLabel(c.feeling)}</span>
-                  <span className="text-[13px] text-muted">{new Date(c.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>
+                <li key={c.id} className="flex items-center gap-3 rounded-full border-[1.5px] border-mist py-1.5 pl-1.5 pr-4">
+                  <MoodFace feeling={c.feeling} size={36} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-bold leading-tight">{feelingLabel(c.feeling)}</span>
+                    {dueTo(c.reasons) && <span className="block truncate text-[13px] text-muted">{dueTo(c.reasons)}</span>}
+                  </span>
+                  <span className="shrink-0 text-right text-[12px] leading-tight text-muted">{new Date(c.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}<br />{new Date(c.created_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span>
                 </li>
               ))}
             </ul>
