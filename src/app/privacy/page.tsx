@@ -15,7 +15,7 @@ export default function Privacy() {
       <h2>Error reports</h2>
       <p>If something in the app crashes, we automatically record the technical error message, the page (without any search terms or links you opened), a short device summary such as &quot;Android · Chrome&quot;, the app version and whether you were signed in. We blank out anything that looks like an email address, phone number or ID before saving, and we never record your name, your messages or what you posted. Only the PsyHuddle team sees these reports, and they are used only to fix problems. Individual reports are deleted after 30 days.</p>
       <h2>Where it is stored</h2>
-      <p>On Supabase servers in Mumbai, India. Voice audio passes through LiveKit servers in real time and is not stored. Emails are sent through Google (Gmail).</p>
+      <p>On Supabase servers in Mumbai, India. Voice audio passes through LiveKit servers in real time and is not stored. Emails are sent through Zoho ZeptoMail (earlier through Google Gmail).</p>
       <h2>Weekly digest email</h2>
       <p>Each Monday we email members a short round-up of new posts in the topics they follow, upcoming rooms, events and job openings, built only from what members can already see in the app. You can turn it off in Settings or with the unsubscribe link in every email.</p>
       <h2>Help finishing sign-up</h2>
