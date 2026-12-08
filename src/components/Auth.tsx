@@ -11,7 +11,7 @@ type Ctx = { session: Session | null; me: Profile | null; reload: () => Promise<
 const AuthCtx = createContext<Ctx>({ session: null, me: null, reload: async () => {} });
 export const useAuth = () => useContext(AuthCtx);
 
-/** Wraps signed-in pages: sends visitors to login, new members to onboarding, members who haven't agreed to the Community guidelines to /agree, held accounts to /hold, and people waiting for a pilot place to /waitlist. */
+/** Wraps signed-in pages: sends visitors to login, new members to onboarding, members who haven't agreed to the Community guidelines to /agree, held accounts to /hold, and people waiting for a place to /waitlist. */
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const path = usePathname();

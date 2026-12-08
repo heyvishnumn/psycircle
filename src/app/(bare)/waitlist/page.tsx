@@ -7,7 +7,7 @@ import { sb } from "@/lib/supabase";
 import { enablePush, pushStatus } from "@/lib/push";
 import { redeemInvite } from "@/lib/invite";
 
-/** Shown to people who signed up after the pilot filled. An admin lets them in from the Admin tab. */
+/** Shown to people who signed up after the member cap was reached. An admin lets them in from the Admin tab. */
 export default function Waitlist() {
   const { me } = useAuth();
   const router = useRouter();
@@ -45,7 +45,7 @@ export default function Waitlist() {
       <div className="card space-y-3 text-center">
         <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-brand text-onbrand"><Icon name="ticket" size={30} /></div>
         <h1 className="h1">You&apos;re on the waiting list</h1>
-        <p>Thanks for joining PsyHuddle{first ? `, ${first}` : ""}. Our pilot is full right now, so we&apos;re letting people in a few at a time.</p>
+        <p>Thanks for joining PsyHuddle{first ? `, ${first}` : ""}. We&apos;re letting new members in a few at a time right now.</p>
         <p className="rounded-2xl bg-soft px-4 py-3 font-semibold">We&apos;ll onboard you to the live app within 7 working days.</p>
       </div>
 

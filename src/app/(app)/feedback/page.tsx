@@ -71,7 +71,7 @@ function FeedbackForm() {
       {sent ? (
         <div className="card space-y-3">
           <div className="flex items-center gap-2 font-bold"><span className="grid h-8 w-8 place-items-center rounded-full bg-brand text-onbrand"><Icon name="check" size={18} /></span>Thank you, it reached the PsyHuddle team.</div>
-          <p className="muted">We read every note during the pilot. You&apos;ll see below when it has been seen or fixed.</p>
+          <p className="muted">We read every note. You&apos;ll see below when it has been seen or fixed.</p>
           <div className="flex gap-2"><button className="btn-ghost flex-1" onClick={() => setSent(false)}>Send another</button>{page && <Link href={page} className="btn-primary flex-1">Back to where I was</Link>}</div>
         </div>
       ) : (

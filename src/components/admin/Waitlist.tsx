@@ -20,7 +20,7 @@ function workingDaysSince(iso: string) {
   return n;
 }
 
-/** Pilot cap and the waiting list: who is waiting, letting them in, changing the cap. */
+/** Member cap and the waiting list: who is waiting, letting them in, changing the cap. */
 export function WaitlistPanel({ onChange }: { onChange?: (p: Pilot) => void }) {
   const [pilot, setPilot] = useState<Pilot | null>(null);
   const [list, setList] = useState<Waiting[]>([]);
@@ -45,16 +45,22 @@ export function WaitlistPanel({ onChange }: { onChange?: (p: Pilot) => void }) {
     if (!ids.length) return;
     setBusy(true);
     const { data, error } = await sb().rpc("admin_let_in", { ids });
-    setBusy(false);
-    if (error) { toast.error("Couldn't let them in. Please try again."); return; }
+    if (error) { setBusy(false); toast.error("Couldn't let them in. Please try again."); return; }
     pushSoon();
-    toast.ok(data === 1 ? "Let in. They've been notified." : `${data} people let in. They've been notified.`);
     setPicked(new Set()); load();
+    // One-time welcome email (fix 043). The in-app notification has already gone, so a failed email only gets a note.
+    const { data: { session } } = await sb().auth.getSession();
+    const res = await fetch("/api/welcome-email", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${session?.access_token || ""}` }, body: JSON.stringify({ ids }) }).catch(() => null);
+    const j = res ? await res.json().catch(() => ({})) : {};
+    setBusy(false);
+    const who = data === 1 ? "Let in" : `${data} people let in`;
+    if (res?.ok) toast.ok(j.failed ? `${who}. ${j.sent} welcome emails sent, ${j.failed} couldn't be sent.` : `${who}. They've been notified${j.sent ? " and emailed" : ""}.`);
+    else toast.error(`${who} and notified, but the welcome email didn't go: ${j.error || "please try again later"}`);
   };
   const saveCap = async (cap: number | null) => {
     const { error } = await sb().rpc("admin_set_pilot_cap", { new_cap: cap });
     if (error) { toast.error(error.message.includes("at least") ? "The cap must be 1 or more." : "Couldn't save the cap."); return; }
-    toast.ok(cap ? `Pilot cap set to ${cap}` : "Cap removed. New sign-ups go straight in.");
+    toast.ok(cap ? `Member cap set to ${cap}` : "Cap removed. New sign-ups go straight in.");
     load();
   };
   const room = pilot.cap ? Math.max(pilot.cap - pilot.members, 0) : null;
@@ -65,11 +71,11 @@ export function WaitlistPanel({ onChange }: { onChange?: (p: Pilot) => void }) {
     <div className="space-y-3">
       <div className="card space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div className="font-bold">Pilot places</div>
+          <div className="font-bold">Member places</div>
           <div className="text-sm text-muted">{pilot.cap ? `${pilot.members} of ${pilot.cap} used` : `${pilot.members} members, no cap`}{pilot.waiting ? ` · ${pilot.waiting} waiting` : ""}</div>
         </div>
         {pilot.cap && <div className="h-2.5 overflow-hidden rounded-full bg-soft"><div className="h-full rounded-full bg-brand" style={{ width: `${Math.min(100, (pilot.members / pilot.cap) * 100)}%` }} /></div>}
-        <p className="muted">When the pilot is full, new sign-ups finish their profile and then see a waiting list screen that says they&apos;ll be onboarded within 7 working days. Raising the cap doesn&apos;t let anyone in by itself. Use the buttons below.</p>
+        <p className="muted">When the cap is reached, new sign-ups finish their profile and then see a waiting list screen that says they&apos;ll be onboarded within 7 working days. Raising the cap doesn&apos;t let anyone in by itself. Use the buttons below.</p>
         <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); const n = parseInt(capText, 10); if (!n || n < 1) { toast.error("Enter a number of 1 or more."); return; } saveCap(n); }}>
           <label className="text-sm font-semibold" htmlFor="cap">Cap</label>
           <input id="cap" className="input w-24 py-2" inputMode="numeric" value={capText} onChange={(e) => setCapText(e.target.value.replace(/\D/g, ""))} placeholder="None" />
@@ -81,7 +87,8 @@ export function WaitlistPanel({ onChange }: { onChange?: (p: Pilot) => void }) {
       {list.length === 0 ? <div className="card muted">Nobody is waiting.</div> : (
         <>
           <div className="flex flex-wrap gap-2">
-            {fill.length > 0 && <button className="btn-primary" disabled={busy} onClick={() => letIn(fill)}>Let in next {fill.length} (fills the pilot)</button>}
+            {!pilot.cap && <button className="btn-primary" disabled={busy} onClick={() => letIn(list.map((w) => w.id))}>Let everyone in ({list.length})</button>}
+            {fill.length > 0 && <button className="btn-primary" disabled={busy} onClick={() => letIn(fill)}>Let in next {fill.length} (up to the cap)</button>}
             {picked.size > 0 && <button className="btn-primary" disabled={busy} onClick={() => letIn([...picked])}>Let in {picked.size} selected</button>}
             {list.length > 1 && <button className="btn-ghost" disabled={busy} onClick={() => setPicked(picked.size === list.length ? new Set() : new Set(list.map((w) => w.id)))}>{picked.size === list.length ? "Clear selection" : "Select all"}</button>}
           </div>

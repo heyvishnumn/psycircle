@@ -44,7 +44,7 @@ export default function Onboarding() {
         const agreed = "guidelines_accepted_at" in me! ? { guidelines_accepted_at: now } : {};
         const { error } = await sb().from("profiles").update({ ...cleanProfile(v), consent_at: now, consent_marketing: marketing, ...agreed }).eq("id", me!.id);
         if (error) { setBusy(false); return setErr(guidelinesError(error) || error.message); }
-        // If the pilot is full, the database has just put this person on the waiting list.
+        // If the member cap is reached, the database has just put this person on the waiting list.
         const { data: st } = await sb().from("profiles").select("status").eq("id", me!.id).single();
         if (st?.status === "waitlisted") { await reload(); router.replace("/waitlist"); return; }
         await redeemInvite(me!.id);

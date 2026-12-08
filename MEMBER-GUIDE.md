@@ -1,6 +1,6 @@
-# Welcome to the PsyHuddle pilot
+# Welcome to PsyHuddle
 
-Thank you for helping test PsyHuddle, a free community for psychologists, psychology professionals, researchers and students. This is an early test version, so you may find rough edges. Your feedback shapes what we build next.
+PsyHuddle is a free community for psychologists, psychology professionals, researchers and students. Your feedback shapes what we build next.
 
 **Link:** https://psyhuddle.com
 
@@ -19,7 +19,7 @@ Next time, just sign in with your email and password.
 PsyHuddle then opens full screen from its own icon.
 
 ## 3. Things to try
-- **Network:** find colleagues and send connection requests. You can only message people you're connected with.
+- **Network:** find people you know and send connection requests. You can only message people you're connected with.
 - **Messages:** chat one to one, or create a group (3 to 50 people).
 - **Feed:** post a question or insight under a topic, comment, and mark posts as helpful.
 - **Referrals:** registered and practising professionals can refer a client to a registered psychologist. Never include anything that identifies the client.
