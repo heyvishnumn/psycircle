@@ -6,7 +6,7 @@ PsyHuddle is a free community for psychologists, psychology professionals, resea
 
 ## 1. Join (2 minutes)
 1. Open the link and tap **Join PsyHuddle**.
-2. Enter your email and tap **Send me a code**. The email comes from *psycircle.team@gmail.com* (check spam if you don't see it within a minute).
+2. Enter your email and tap **Send me a code**. The email comes from *PsyHuddle* (info@psyhuddle.com, or the older psycircle.team@gmail.com) (check spam if you don't see it within a minute).
 3. Type the code from the email, then choose a password.
 4. Fill in your profile: pick your role (Registered psychologist, Psychology professional, Researcher or Student), add your city, experience and, if registered, your licence number. Tick the consent box and tap **Enter PsyHuddle**.
 

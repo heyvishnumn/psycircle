@@ -1,7 +1,8 @@
 // Server-only: the "need a hand finishing your sign-up?" email (fix 036). Sent through the same Gmail
 // account as the sign-up codes and the weekly digest (SMTP_USER / SMTP_PASS in Vercel).
-// Replies go to SIGNUP_HELP_REPLY_TO if set in Vercel, otherwise to the sending Gmail address.
+// Replies go to SIGNUP_HELP_REPLY_TO if set in Vercel, otherwise to CONTACT_EMAIL (info@psyhuddle.com).
 import { C, FONT, esc, firstName, mailer } from "./digest";
+import { CONTACT_EMAIL } from "./contact";
 import { REASONS, STEPS, stepButton, stepLink, type SignupStep } from "./signupSteps";
 
 export type NudgeRow = { user_id: string; email: string; name: string | null; step: SignupStep; token: string; sent_count: number; started_at: string };
@@ -91,7 +92,7 @@ export async function sendSignupHelp(row: NudgeRow, site: string) {
   const from = process.env.SMTP_FROM || `PsyHuddle <${process.env.SMTP_USER}>`;
   await mailer().sendMail({
     from, to: row.email, subject: d.subject, html: d.html, text: d.text,
-    replyTo: process.env.SIGNUP_HELP_REPLY_TO || process.env.SMTP_USER,
+    replyTo: process.env.SIGNUP_HELP_REPLY_TO || CONTACT_EMAIL,
     headers: {
       "List-Unsubscribe": `<${site.replace(/\/$/, "")}/api/signup-help/stop?t=${encodeURIComponent(row.token)}>`,
       "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",

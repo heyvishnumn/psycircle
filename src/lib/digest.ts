@@ -1,6 +1,7 @@
 // Server-only: builds and sends the weekly email digest (fix 027). Email goes through the same Gmail
 // account that sends the sign-up codes, using SMTP_USER and SMTP_PASS (a Google app password) from Vercel.
 import nodemailer, { type Transporter } from "nodemailer";
+import { CONTACT_EMAIL } from "./contact";
 
 export type DigestPost = { id: string; body: string; more: boolean; created_at: string; likes: number; helpful: number; comments: number; topic: string; author: string; role: string };
 export type DigestRoom = { id: string; title: string; starts_at: string; duration_min: number; is_private: boolean; host: string; going: number };
@@ -130,12 +131,12 @@ export function buildDigest(row: DigestRow, site: string, opts: { sample?: boole
   ${parts.join("")}
   <tr><td style="padding:26px 24px 8px 24px;" align="center"><a href="${esc(u("/feed"))}" style="display:inline-block;background:${C.ink};color:#fff;text-decoration:none;font:700 15px/1 ${FONT};padding:14px 26px;border-radius:999px;">Open PsyHuddle</a></td></tr>
   <tr><td style="padding:18px 24px 24px 24px;border-top:1px solid ${C.line};font:400 12px/1.6 ${FONT};color:${C.muted};">
-    You get this every Monday because you're a PsyHuddle member. Posts from people you've blocked are never included.<br>
+    You get this every Monday because you're a PsyHuddle member. Posts from people you've blocked are never included. Questions? Reply to this email or write to <a href="mailto:${CONTACT_EMAIL}" style="color:${C.muted};text-decoration:underline;">${CONTACT_EMAIL}</a>.<br>
     <a href="${esc(unsub)}" style="color:${C.muted};text-decoration:underline;">Unsubscribe from the weekly digest</a> · <a href="${esc(u("/settings"))}" style="color:${C.muted};text-decoration:underline;">Email settings</a> · <a href="${esc(u("/privacy"))}" style="color:${C.muted};text-decoration:underline;">Privacy</a>
   </td></tr>
 </table></td></tr></table></body></html>`;
 
-  text.push(`Open PsyHuddle: ${u("/feed")}`, "", `Unsubscribe from the weekly digest: ${unsub}`, `Email settings: ${u("/settings")}`);
+  text.push(`Open PsyHuddle: ${u("/feed")}`, "", `Unsubscribe from the weekly digest: ${unsub}`, `Email settings: ${u("/settings")}`, `Questions? Write to ${CONTACT_EMAIL}`);
   return { subject, html, text: text.join("\n"), unsub };
 }
 
@@ -144,6 +145,7 @@ export async function sendDigest(row: DigestRow, site: string, opts: { sample?: 
   const from = process.env.SMTP_FROM || `PsyHuddle <${process.env.SMTP_USER}>`;
   await mailer().sendMail({
     from, to: row.email, subject: d.subject, html: d.html, text: d.text,
+    replyTo: process.env.SIGNUP_HELP_REPLY_TO || CONTACT_EMAIL,
     headers: {
       "List-Unsubscribe": `<${site.replace(/\/$/, "")}/api/email-digest/unsubscribe?t=${encodeURIComponent(row.unsub_token)}>`,
       "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
