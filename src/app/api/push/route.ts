@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   const { data, error } = await db.rpc("claim_my_pushes");
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
-  webpush.setVapidDetails("https://psyhuddle.vercel.app", PUBLIC, priv);
+  webpush.setVapidDetails("https://psyhuddle.com", PUBLIC, priv);
   const rows = (data || []) as { endpoint: string; p256dh: string; auth: string; title: string; body: string; link: string }[];
   let sent = 0;
   await Promise.all(rows.map(async (r) => {

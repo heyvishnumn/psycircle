@@ -2,7 +2,7 @@
 
 Thank you for helping test PsyHuddle, a free community for psychologists, psychology professionals, researchers and students. This is an early test version, so you may find rough edges. Your feedback shapes what we build next.
 
-**Link:** https://psyhuddle.vercel.app
+**Link:** https://psyhuddle.com
 
 ## 1. Join (2 minutes)
 1. Open the link and tap **Join PsyHuddle**.

@@ -1777,7 +1777,7 @@ create table if not exists app_private (name text primary key, value text not nu
 alter table app_private enable row level security;
 revoke all on app_private from anon, authenticated;
 insert into app_private (name, value) values ('reminder_key', encode(gen_random_bytes(24), 'hex')) on conflict do nothing;
-insert into app_private (name, value) values ('app_url', 'https://psycircle.vercel.app') on conflict do nothing;
+insert into app_private (name, value) values ('app_url', 'https://psyhuddle.com') on conflict do nothing;
 
 -- ---------- Who can see what ----------
 create or replace function blocked_between(a uuid, b uuid) returns boolean
@@ -2882,7 +2882,7 @@ create table if not exists app_private (name text primary key, value text not nu
 alter table app_private enable row level security;
 revoke all on app_private from anon, authenticated;
 insert into app_private (name, value) values ('digest_key', encode(gen_random_bytes(24), 'hex')) on conflict do nothing;
-insert into app_private (name, value) values ('app_url', 'https://psycircle.vercel.app') on conflict do nothing;
+insert into app_private (name, value) values ('app_url', 'https://psyhuddle.com') on conflict do nothing;
 
 -- One member's digest content as JSON (posts, rooms, events, jobs). Empty lists when nothing is new.
 create or replace function digest_content(uid uuid) returns jsonb
@@ -3970,7 +3970,7 @@ create table if not exists app_private (name text primary key, value text not nu
 alter table app_private enable row level security;
 revoke all on app_private from anon, authenticated;
 insert into app_private (name, value) values ('digest_key', encode(gen_random_bytes(24), 'hex')) on conflict do nothing;
-insert into app_private (name, value) values ('app_url', 'https://psycircle.vercel.app') on conflict do nothing;
+insert into app_private (name, value) values ('app_url', 'https://psyhuddle.com') on conflict do nothing;
 
 -- Private: one row per person we've emailed (or who answered). Only the database and admins (via functions) read it.
 create table if not exists signup_nudges (
