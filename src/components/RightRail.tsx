@@ -75,7 +75,7 @@ export function RightRail() {
         <p className="relative mt-1 text-sm text-ink2">Know someone who studies, practises or researches psychology? Share your personal link and bring them in.</p>
         <span className="relative mt-3 inline-block rounded-xl bg-accent px-3 py-1.5 text-xs font-bold text-onaccent">Get my link</span>
       </Link>
-      <p className="px-2 text-xs text-muted"><Link href="/privacy" className="hover:underline">Privacy</Link> · <Link href="/terms" className="hover:underline">Terms</Link> · <Link href="/guidelines" className="hover:underline">Guidelines</Link> · PsyHuddle pilot</p>
+      <p className="px-2 text-xs text-muted"><Link href="/privacy" className="hover:underline">Privacy</Link> · <Link href="/terms" className="hover:underline">Terms</Link> · <Link href="/guidelines" className="hover:underline">Guidelines</Link> · PsyHuddle</p>
       {/* Doodle in the leftover space at the bottom; hidden when the column is already full. */}
       <div className="doodle-slot flex min-h-0 flex-1 items-end justify-center"><RailDoodle /></div>
     </aside>

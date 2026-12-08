@@ -136,7 +136,7 @@ export function JobForm({ edit, onSaved, onCancel }: { edit?: Job; onSaved: (id:
 
   const save = async (ev: React.FormEvent) => {
     ev.preventDefault(); setErr("");
-    if (me!.status !== "active") return setErr(me!.status === "waitlisted" ? "You're on the pilot waiting list, so you can't post openings yet. You'll be able to once you're let in." : "Your account is on hold, so you can't post openings right now.");
+    if (me!.status !== "active") return setErr(me!.status === "waitlisted" ? "You're on the waiting list, so you can't post openings yet. You'll be able to once you're let in." : "Your account is on hold, so you can't post openings right now.");
     const row = {
       title: f.title.trim(), organisation: f.organisation.trim(), job_type: f.job_type, workplace: f.workplace,
       city: f.city.trim() || null, country: f.country || null, open_to: f.open_to, experience: f.experience.trim() || null,

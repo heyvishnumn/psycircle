@@ -52,7 +52,7 @@ export default function Settings() {
       <h1 className="h1">Settings</h1>
       <Link href="/feedback?from=/settings" className="card flex items-center gap-3 hover:brightness-[0.98]">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand text-onbrand"><Icon name="flag" size={20} /></span>
-        <span className="min-w-0 flex-1"><span className="block font-bold">Report a problem or give feedback</span><span className="block text-[0.8125rem] text-muted">Goes straight to the PsyHuddle team during the pilot.</span></span>
+        <span className="min-w-0 flex-1"><span className="block font-bold">Report a problem or give feedback</span><span className="block text-[0.8125rem] text-muted">Goes straight to the PsyHuddle team.</span></span>
         <Icon name="back" size={18} className="rotate-180 text-muted" />
       </Link>
       {!installed && (

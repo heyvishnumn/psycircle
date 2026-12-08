@@ -72,7 +72,7 @@ export default function Jobs() {
         {canPost && <button className={`ml-auto ${show ? "btn-ghost" : "btn-primary"}`} onClick={() => setShow(!show)}>{show ? "Cancel" : <><Icon name="plus" size={18} />Post an opening</>}</button>}
       </div>
       <p className="muted">Openings in clinics, hospitals, schools, NGOs and labs, from members of PsyHuddle. Internships and research assistant posts too.</p>
-      {!canPost && <p className="rounded-2xl bg-c2/60 px-3 py-2 text-sm">{me!.status === "waitlisted" ? "You're on the pilot waiting list. You can look around, and you'll be able to post openings once you're let in." : "Your account is on hold, so you can't post openings right now."}</p>}
+      {!canPost && <p className="rounded-2xl bg-c2/60 px-3 py-2 text-sm">{me!.status === "waitlisted" ? "You're on the waiting list. You can look around, and you'll be able to post openings once you're let in." : "Your account is on hold, so you can't post openings right now."}</p>}
       {show && <JobForm onCancel={() => setShow(false)} onSaved={(id) => { setShow(false); router.push(`/jobs/${id}`); }} />}
 
       <Seg items={tabs} value={tab} onChange={setTab} />

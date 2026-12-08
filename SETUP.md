@@ -1,6 +1,6 @@
 # Putting PsyHuddle live (step by step)
 
-All services below are free at pilot size. Do them in this order. Claude can do most of the clicking with you if you share your screen in the Claude app.
+All services below have free plans (see the limits in the README of this setup). Do them in this order. Claude can do most of the clicking with you if you share your screen in the Claude app.
 
 ## 1. Supabase (accounts, database, chat) — about 10 minutes
 1. Go to https://supabase.com, sign up, click **New project**.
@@ -16,7 +16,7 @@ Supabase's built-in email only sends a few emails an hour, which isn't enough fo
 1. Sign up at https://resend.com. Create an API key.
 2. In Supabase: **Authentication → Emails → SMTP Settings → Enable custom SMTP**.
    Host `smtp.resend.com`, port `465`, user `resend`, password = your Resend API key, sender `PsyHuddle <onboarding@resend.dev>`.
-   **Pilot setup actually used:** Gmail. Host `smtp.gmail.com`, port `465`, username and sender = `psycircle.team@gmail.com`, password = a Google app password created in that account (myaccount.google.com/apppasswords, needs 2-Step Verification), with spaces removed.
+   **Setup actually used:** Gmail. Host `smtp.gmail.com`, port `465`, username and sender = `psycircle.team@gmail.com`, password = a Google app password created in that account (myaccount.google.com/apppasswords, needs 2-Step Verification), with spaces removed.
    (Until you own a domain, Resend's test sender only delivers to your own email. Buying a domain later removes this limit. See the note at the end.)
 
 ## 3. Vercel (the website) — about 5 minutes

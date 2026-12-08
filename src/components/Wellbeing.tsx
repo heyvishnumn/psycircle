@@ -26,7 +26,7 @@ function LineRow({ h }: { h: Helpline }) {
   );
 }
 
-/** Free helplines for the member's country, India's Tele MANAS for the pilot, and a directory for everywhere else. */
+/** Free helplines for the member's country, India's Tele MANAS, and a directory for everywhere else. */
 export function Helplines({ country, allCountries = false }: { country: string | null; allCountries?: boolean }) {
   const mine = helpFor(country);
   const shown = mine || { country: "India", help: HELPLINES.India };
