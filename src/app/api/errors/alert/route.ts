@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { smtpReady } from "@/lib/digest";
+import { CONTACT_EMAIL } from "@/lib/contact";
 import { sendErrorAlert, type AlertError } from "@/lib/errorAlerts";
 
 export const runtime = "nodejs";
@@ -23,7 +24,8 @@ export async function POST(req: Request) {
 
   const extra = (process.env.ERROR_ALERT_TO || "").split(",").map((s) => s.trim()).filter((s) => s.includes("@"));
   const to = [...new Set([...(claim.to || []), ...extra])];
-  if (!to.length && process.env.SMTP_USER) to.push(process.env.SMTP_USER);
+  // SMTP_USER is not an address with some providers (ZeptoMail uses "emailapikey"), so fall back to the contact inbox.
+  if (!to.length) to.push(CONTACT_EMAIL);
   try {
     await sendErrorAlert(claim.errors, to, process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin);
   } catch {

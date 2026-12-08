@@ -1,6 +1,7 @@
 // Server-only: the "You're in" welcome email for people let in from the waiting list (fix 043).
 // Sent through the same Gmail account as the sign-up codes and the weekly digest (SMTP_USER / SMTP_PASS).
 import { C, FONT, esc, firstName, mailer } from "./digest";
+import { CONTACT_EMAIL } from "./contact";
 
 export type WelcomeRow = { user_id: string; email: string; name: string | null };
 
@@ -54,6 +55,6 @@ export async function sendWelcome(row: WelcomeRow, site: string) {
   await mailer().sendMail({
     from: process.env.SMTP_FROM || `PsyHuddle <${process.env.SMTP_USER}>`,
     to: row.email, subject: d.subject, html: d.html, text: d.text,
-    replyTo: process.env.SIGNUP_HELP_REPLY_TO || process.env.SMTP_USER,
+    replyTo: process.env.SIGNUP_HELP_REPLY_TO || CONTACT_EMAIL,
   });
 }

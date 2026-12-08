@@ -58,3 +58,16 @@ It then opens full screen with the PsyHuddle icon, like a normal app.
 2. In Vercel -> Project -> Settings -> Environment Variables add `SMTP_USER` (the Gmail address that sends sign-up codes) and `SMTP_PASS` (its Google app password, the same one used in Supabase SMTP settings). Redeploy.
 3. Test: Settings -> Weekly email digest -> "Email me a sample now".
 The digest goes out on Mondays from 9:30 AM India time, 20 emails every 10 minutes (Gmail allows about 500 a day).
+
+## Contact address and sending from psyhuddle.com
+- The public contact address is `info@psyhuddle.com` (a Zoho Mail mailbox). It lives in `src/lib/contact.ts` and is shown on Privacy, Terms, Guidelines, the landing page footer and in the weekly digest. Replies to the digest, sign-up help and welcome emails go there (override with `SIGNUP_HELP_REPLY_TO` in Vercel).
+- Zoho Mail's Forever Free plan has no SMTP/IMAP/POP, and even paid Zoho Mail forbids bulk sending (50 to 500 external emails an hour, depending on reputation), so it is not used to send app email.
+- psyhuddle.com has a DMARC record with `p=quarantine`. Do NOT set the sender to an @psyhuddle.com address while emails still go through Gmail: they would fail DMARC and land in spam. Only switch the sender once a sending service (for example Zoho ZeptoMail, Brevo or Resend) has its DKIM/SPF records added in GoDaddy.
+- The app reads `SMTP_HOST`, `SMTP_PORT` (465 = SSL, 587 = STARTTLS), `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM` (e.g. `PsyHuddle <info@psyhuddle.com>`) from Vercel, so changing provider needs no code change. Use the same host/port/user/password in Supabase -> Authentication -> Emails -> SMTP Settings for the sign-up codes.
+
+### Chosen: Zoho ZeptoMail (2026-12-08)
+1. Sign up at zeptomail.zoho.in with the same Zoho account (India data centre). Add domain `psyhuddle.com` and add the DKIM (TXT) and bounce (CNAME) records it shows in GoDaddy DNS. Keep the Zoho Mail MX/SPF/DKIM records.
+2. Fill in the Customer Validation form (account review). Describe the emails as: sign-up codes, welcome and sign-up help emails, error alerts to admins, and a weekly digest of activity in topics members follow (members can turn it off).
+3. Mail Agents -> SMTP: copy the host shown (India: `smtp.zeptomail.in`), username `emailapikey` and the password (send mail token).
+4. Supabase -> Authentication -> Emails -> SMTP Settings: host as above, port 465, username `emailapikey`, password = token, sender email `info@psyhuddle.com`, sender name `PsyHuddle`.
+5. Vercel env vars: `SMTP_HOST` = host, `SMTP_PORT` = `465`, `SMTP_USER` = `emailapikey`, `SMTP_PASS` = token, `SMTP_FROM` = `PsyHuddle <info@psyhuddle.com>` (required: with ZeptoMail SMTP_USER is not an address). Redeploy, then Settings -> "Email me a sample now".

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CONTACT_EMAIL } from "@/lib/contact";
 
 /** The five points members see at sign-up, before they tick "I'll follow the Community guidelines". */
 export const GUIDELINE_POINTS: [string, string][] = [
@@ -57,7 +58,7 @@ export function GuidelinesBody() {
       <p><b>Word filter.</b> PsyHuddle checks posts, comments, room chat, jobs, events, research posts, library items, messages and profiles for abusive words in English and Hindi (including Hinglish). Some words are blocked, and you&apos;ll be asked to rephrase before anything is posted. Others are posted but sent to an admin to check, because they can be used innocently. Private and group messages are only ever blocked, never sent to admins.</p>
       <p><b>Reports.</b> Anyone can report a member, post, job or event and give a reason. If 3 different members who have been here at least 7 days report the same account, it is put on hold automatically. You&apos;ll see the reasons and can appeal once, and an admin decides within 48 hours.</p>
       <p><b>Admins.</b> Admins can remove content that breaks these guidelines and will tell you when they do. Serious or repeated breaches can lead to your account being suspended.</p>
-      <p>See also our <Link href="/terms" className="underline">Terms</Link> and <Link href="/privacy" className="underline">Privacy notice</Link>. Questions or something we missed? Use Report a problem in the app.</p>
+      <p>See also our <Link href="/terms" className="underline">Terms</Link> and <Link href="/privacy" className="underline">Privacy notice</Link>. Questions or something we missed? Use Report a problem in the app, or email <a href={`mailto:${CONTACT_EMAIL}`} className="underline">{CONTACT_EMAIL}</a>.</p>
     </>
   );
 }
