@@ -14,11 +14,22 @@ const display = localFont({ src: "../fonts/bricolage.woff2", variable: "--font-d
 const THEME = "citrus";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://psyhuddle.com"),
   title: "PsyHuddle",
   description: "A trusted community for psychologists, researchers and students.",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "PsyHuddle", statusBarStyle: "default" },
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  // Link previews (WhatsApp, LinkedIn, email) when someone shares psyhuddle.com.
+  openGraph: {
+    type: "website",
+    siteName: "PsyHuddle",
+    url: "/",
+    title: "PsyHuddle",
+    description: "A trusted circle for the psychology community. Free for psychologists, researchers and students.",
+    images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: "PsyHuddle" }],
+  },
+  twitter: { card: "summary", title: "PsyHuddle", images: ["/icons/icon-512.png"] },
 };
 export const viewport: Viewport = { themeColor: "#F3F5EE", colorScheme: "light dark", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
