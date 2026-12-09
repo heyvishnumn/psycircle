@@ -24,7 +24,7 @@ export const ROLE_BADGE: Record<Role, string> = {
   student: "bg-[#FFE7A3] text-[#5C4300] border-[#FFE7A3]",
 };
 export const REPORT_REASONS = [
-  "Harassment or abuse", "Misinformation", "Impersonation or fake credentials",
+  "Harassment or abuse", "Child safety concern", "Misinformation", "Impersonation or fake credentials",
   "Breach of client confidentiality", "Spam or promotion", "Unprofessional conduct", "Other",
 ];
 export function displayName(p: Pick<Profile, "salutation" | "full_name">) {

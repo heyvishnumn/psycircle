@@ -46,7 +46,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
           </div>
         ))}
       </div>
-      <p className="mx-auto max-w-5xl px-6 py-10 text-xs text-muted">Free for the psychology community. <Link className="underline" href="/privacy">Privacy &amp; data</Link> · <Link className="underline" href="/terms">Terms</Link> · <Link className="underline" href="/guidelines">Community guidelines</Link> · <a className="underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
+      <p className="mx-auto max-w-5xl px-6 py-10 text-xs text-muted">Free for the psychology community. <Link className="underline" href="/privacy">Privacy &amp; data</Link> · <Link className="underline" href="/terms">Terms</Link> · <Link className="underline" href="/guidelines">Community guidelines</Link> · <Link className="underline" href="/child-safety">Child safety</Link> · <a className="underline" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
     </div>
   );
 }
