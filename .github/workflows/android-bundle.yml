@@ -1,0 +1,36 @@
+# Builds the Google Play app (a Trusted Web Activity that opens psyhuddle.com).
+# The bundle is built UNSIGNED: it is signed afterwards with the private upload key,
+# which is never stored in this public repository.
+name: Android app bundle
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "android/**"
+      - ".github/workflows/android-bundle.yml"
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Build unsigned release bundle
+        working-directory: android
+        run: ./gradlew --no-daemon bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psyhuddle-unsigned-aab
+          path: android/app/build/outputs/bundle/release/*.aab
+          retention-days: 30
+      # The unsigned bundle is also printed (base64) so it can be fetched from the
+      # job log and signed offline with the private upload key.
+      - name: Print bundle checksum and base64
+        working-directory: android/app/build/outputs/bundle/release
+        run: |
+          sha256sum *.aab
+          echo "BEGIN-AAB"; base64 -w 100 *.aab; echo "END-AAB"

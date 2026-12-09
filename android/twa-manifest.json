@@ -1,0 +1,42 @@
+{
+  "packageId": "com.psyhuddle.app",
+  "host": "psyhuddle.com",
+  "name": "PsyHuddle",
+  "launcherName": "PsyHuddle",
+  "display": "standalone",
+  "themeColor": "#F3F5EE",
+  "themeColorDark": "#0F3D2E",
+  "navigationColor": "#F3F5EE",
+  "navigationColorDark": "#0F3D2E",
+  "navigationDividerColor": "#F3F5EE",
+  "navigationDividerColorDark": "#0F3D2E",
+  "backgroundColor": "#F3F5EE",
+  "enableNotifications": true,
+  "startUrl": "/feed",
+  "iconUrl": "https://psyhuddle.com/icons/icon-512.png",
+  "maskableIconUrl": "https://psyhuddle.com/icons/icon-512.png",
+  "monochromeIconUrl": "https://psyhuddle.com/icons/icon-monochrome-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./psyhuddle-upload.keystore",
+    "alias": "psyhuddle"
+  },
+  "appVersionCode": 1,
+  "appVersionName": "1.0.0",
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "displayOverride": []
+}
