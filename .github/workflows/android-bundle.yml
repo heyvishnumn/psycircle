@@ -27,3 +27,10 @@ jobs:
           name: psyhuddle-unsigned-aab
           path: android/app/build/outputs/bundle/release/*.aab
           retention-days: 30
+      # The unsigned bundle is also printed (base64) so it can be fetched from the
+      # job log and signed offline with the private upload key.
+      - name: Print bundle checksum and base64
+        working-directory: android/app/build/outputs/bundle/release
+        run: |
+          sha256sum *.aab
+          echo "BEGIN-AAB"; base64 -w 100 *.aab; echo "END-AAB"
