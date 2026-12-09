@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.psyhuddle.app",
+      "sha256_cert_fingerprints": [
+        "09:61:1C:F6:14:74:B5:45:A0:3C:A5:6A:BF:A2:90:11:94:A7:F1:D3:A2:47:57:7E:6E:6E:78:C9:DE:0B:D4:A2"
+      ]
+    }
+  }
+]
