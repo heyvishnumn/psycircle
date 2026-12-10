@@ -186,6 +186,31 @@ select option { background: rgb(var(--surface)); color: rgb(var(--ink)); }
   background-repeat: no-repeat; background-position: left 6px bottom 4px, right 8px top 8px;
 }
 
+/* ---------- Opening logo (src/lib/intro.ts) ----------
+   Starts as the same 112px tile the Android splash shows, so the hand-over is seamless. */
+#psy-intro { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: rgb(var(--bg)); cursor: pointer;
+  animation: pi-out .38s ease-in 1.28s forwards; }
+#psy-intro.pi-skip { animation: pi-out .2s ease-in forwards; }
+#psy-intro .pi-wrap { display: flex; flex-direction: column; align-items: center; gap: 18px; transform: translateY(31px);
+  animation: pi-lift .55s cubic-bezier(.2,.9,.3,1) .5s forwards; }
+#psy-intro .pi-tile { width: 112px; height: 112px; border-radius: 30px; background: #C8F45A; color: #0F3D2E; display: grid; place-items: center;
+  box-shadow: 0 10px 30px -12px rgb(15 61 46 / .45); animation: pi-pop .62s cubic-bezier(.3,1.5,.5,1) .08s both; }
+#psy-intro svg { width: 74px; height: 74px; overflow: visible; }
+#psy-intro svg * { transform-box: fill-box; transform-origin: center; }
+#psy-intro .pi-tail { transform-origin: 0 0; animation: pi-wag .5s ease-in-out .3s both; }
+#psy-intro .pi-dot { animation: pi-dot .5s cubic-bezier(.3,1.8,.5,1) .28s both; }
+#psy-intro .pi-ping { opacity: 0; animation: pi-ping .7s ease-out .36s both; }
+#psy-intro .pi-word { font-family: var(--font-display), var(--font-body), system-ui, sans-serif; font-weight: 800; font-size: 32px; letter-spacing: -.02em;
+  color: rgb(var(--ink)); opacity: 0; transform: translateY(12px); animation: pi-word .5s cubic-bezier(.2,.9,.3,1) .62s forwards; }
+#psy-intro .pi-word span { color: rgb(var(--brandink)); }
+@keyframes pi-pop { 0% { transform: scale(1); } 28% { transform: scale(.86) rotate(-4deg); } 68% { transform: scale(1.08) rotate(2deg); } 100% { transform: scale(1); } }
+@keyframes pi-wag { 0%, 100% { transform: rotate(0); } 35% { transform: rotate(-14deg); } 70% { transform: rotate(8deg); } }
+@keyframes pi-dot { 0% { transform: scale(1); } 40% { transform: scale(.4); } 75% { transform: scale(1.5); } 100% { transform: scale(1); } }
+@keyframes pi-ping { 0% { opacity: .7; transform: scale(1); } 100% { opacity: 0; transform: scale(4.2); } }
+@keyframes pi-lift { to { transform: translateY(0); } }
+@keyframes pi-word { to { opacity: 1; transform: translateY(0); } }
+@keyframes pi-out { to { opacity: 0; transform: scale(1.04); visibility: hidden; } }
+
 /* Motion off: the device asks for less motion, or the member turned animations off in Settings. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

@@ -5,6 +5,7 @@ import "./globals.css";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { ErrorReporter } from "@/components/ErrorReporter";
 import { CATCH_INSTALL_EVENT } from "@/lib/install";
+import { PLAY_INTRO } from "@/lib/intro";
 
 // Fonts are stored in the repo (Latin, variable weight; both SIL Open Font License) so builds never depend on fetching from Google.
 const body = localFont({ src: "../fonts/dm-sans.woff2", variable: "--font-body", weight: "400 800", display: "swap" });
@@ -45,6 +46,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: APPLY_APPEARANCE }} />
       </head>
       <body className={`${body.variable} ${display.variable} font-sans antialiased`}>
+        {/* Opening logo animation for the installed app (see src/lib/intro.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: PLAY_INTRO }} />
         {children}
         <InstallPrompt />
         <ErrorReporter />
